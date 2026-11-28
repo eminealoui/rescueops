@@ -3,10 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  AffectationModification,
   AffectationRequest,
   AffectationResponse,
   RecommandationRequest,
   RecommandationResponse,
+  StatistiquesDispatch,
   StatutAffectation,
 } from './models';
 
@@ -83,7 +85,35 @@ export class DispatchApi {
       .pipe(map((rep) => (rep ? this.affectationDepuisApi(rep) : null)));
   }
 
-  private readonly affectationDepuisApi = (a: AffectationBrute): AffectationResponse => ({
+  // ── Back-office (ADMIN) ──────────────────────────────────────────────────
+
+  statistiques() {
+    return this.http
+      .get<StatistiquesDispatch>(`${this.base}/admin/statistiques`)
+      .pipe(map((s) => ({ ...s, scoreMoyen: s.scoreMoyen === null ? null : Math.round(s.scoreMoyen * 100) })));
+  }
+
+  modifierAffectation(id: string, modification: AffectationModification) {
+    return this.http
+      .put<AffectationBrute>(`${this.base}/admin/affectations/${id}`, modification)
+      .pipe(map(this.affectationDepuisApi));
+  }
+
+  supprimerAffectation(id: string) {
+    return this.http.delete<void>(`${this.base}/admin/affectations/${id}`);
+  }
+
+  listerRecommandations() {
+    return this.http
+      .get<RecommandationBrute[]>(`${this.base}/admin/recommandations`)
+      .pipe(map((liste) => liste.map(this.recommandationDepuisApi)));
+  }
+
+  purgerRecommandations(incidentId: string) {
+    return this.http.delete<void>(`${this.base}/admin/recommandations/${encodeURIComponent(incidentId)}`);
+  }
+
+  private readonly affectationDepuisApi =(a: AffectationBrute): AffectationResponse => ({
     ...a,
     score: a.score === null || a.score === undefined ? null : Math.round(a.score * 100),
   });

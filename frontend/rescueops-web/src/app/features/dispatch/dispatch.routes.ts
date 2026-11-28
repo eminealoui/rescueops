@@ -8,6 +8,7 @@ const SOUS_PAGES: { label: string; path: string; roles: readonly Role[] }[] = [
   { label: 'Recommandations', path: 'recommandations', roles: ['OPERATEUR', 'ADMIN'] },
   { label: 'Affectations', path: 'affectations', roles: ['OPERATEUR', 'ADMIN'] },
   { label: 'Nouvelle affectation', path: 'nouvelle-affectation', roles: ['OPERATEUR', 'ADMIN'] },
+  { label: 'Administration', path: 'administration', roles: ['ADMIN'] },
 ];
 
 /** Module 3 · Dispatching intelligent : sous-navigation par rôle. */
@@ -59,6 +60,12 @@ export const DISPATCH_ROUTES: Routes = [
         title: 'Nouvelle affectation · RescueOps',
         canActivate: [roleGuard('OPERATEUR', 'ADMIN')],
         loadComponent: () => import('./nouvelle-affectation').then((m) => m.NouvelleAffectation),
+      },
+      {
+        path: 'administration',
+        title: 'Administration du dispatch · RescueOps',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./administration').then((m) => m.AdministrationDispatch),
       },
     ],
   },

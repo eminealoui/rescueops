@@ -29,6 +29,9 @@ class PingControllerTest {
     AffectationService affectationService;
 
     @MockitoBean
+    tn.esprit.rescueops.dispatch.service.AdminDispatchService adminDispatchService;
+
+    @MockitoBean
     ScoringService scoringService;
 
     @MockitoBean

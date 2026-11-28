@@ -52,6 +52,9 @@ class AffectationControllerTest {
     private AffectationService affectationService;
 
     @MockitoBean
+    private tn.esprit.rescueops.dispatch.service.AdminDispatchService adminDispatchService;
+
+    @MockitoBean
     private ScoringService scoringService;
 
     @MockitoBean
