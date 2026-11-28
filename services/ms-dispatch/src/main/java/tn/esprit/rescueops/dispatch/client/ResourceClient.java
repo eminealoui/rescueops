@@ -17,7 +17,7 @@ import java.util.List;
  * <p>
  * Contrat : on accède à ms-resource via son API REST, jamais via sa base de données.
  */
-@FeignClient(name = "ms-resource", path = "/api/resources")
+@FeignClient(name = "ms-resource", path = "/api/resources", primary = false) // laisse DemoResourceClient prioritaire
 public interface ResourceClient {
 
     /**
