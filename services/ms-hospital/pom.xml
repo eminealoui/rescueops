@@ -17,6 +17,11 @@
     <description>RescueOps - Module 5 : Coordination hospitalière (port 8085)</description>
 
     <dependencies>
+        <dependency>
+            <!-- Traces distribuées vers Zipkin (désactivées par défaut, voir config-repo) -->
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-zipkin</artifactId>
+        </dependency>
         <!-- Socle commun : sécurité JWT Keycloak, erreurs ProblemDetail, corrélation, événements -->
         <dependency>
             <groupId>tn.esprit.rescueops</groupId>
@@ -50,6 +55,11 @@
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+        </dependency>
+        <dependency>
+            <!-- Appels REST vers les autres services par leur nom Eureka (ex. ms-user) -->
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -166,6 +166,8 @@ export interface Transfert {
   statut: StatutTransfert;
   expireAt: string | null;
   demandeurUserId: string;
+  /** Nom du demandeur, lu dans ms-user (OpenFeign) ; seulement sur le détail, null si indisponible. */
+  demandeurNom?: string | null;
   traiteParUserId: string | null;
   motifRefus: string | null;
   createdAt: string;

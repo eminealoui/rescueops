@@ -84,6 +84,46 @@ class TransfertControllerTest extends ApiTestBase {
     }
 
     @Test
+    void leDetailAfficheLeNomDuDemandeurLuDansMsUser() throws Exception {
+        UUID id = UUID.randomUUID();
+        var transfert = new tn.esprit.rescueops.hospital.dto.TransfertResponse(id, UUID.randomUUID(),
+                tn.esprit.rescueops.hospital.domain.Specialite.CARDIOLOGIE, tn.esprit.rescueops.hospital.domain.Gravite.ELEVEE,
+                36.8, 10.18, null, null, tn.esprit.rescueops.hospital.domain.StatutTransfert.DEMANDEE, null,
+                "sub-demandeur", null, null, null, java.time.Instant.now(), java.util.List.of());
+        when(transferts.trouver(id)).thenReturn(transfert);
+        when(annuaire.nomAffichable("sub-demandeur")).thenReturn(java.util.Optional.of("Ines Gharbi"));
+
+        mvc.perform(get("/api/transfers/" + id).with(as("COORDINATEUR_HOSPITALIER")))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.demandeurNom")
+                        .value("Ines Gharbi"));
+    }
+
+    @Test
+    void navigateurDeconnecteDuFluxDirectNEstPasUneErreurServeur() throws Exception {
+        // Exception levée par Tomcat quand le navigateur a fermé la page (IOException : passée par une Answer).
+        org.mockito.BDDMockito.given(fluxDirect.abonner()).willAnswer(invocation -> {
+            throw new org.springframework.web.context.request.async.AsyncRequestNotUsableException(
+                    "Servlet container error notification for disconnected client");
+        });
+
+        mvc.perform(get("/api/transfers/feed/stream").with(as("COORDINATEUR_HOSPITALIER")))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(""));
+    }
+
+    @Test
+    void fluxDirectRefuseAuxCitoyensEtOuvertAuxOperationnels() throws Exception {
+        org.mockito.BDDMockito.given(fluxDirect.abonner())
+                .willReturn(new org.springframework.web.servlet.mvc.method.annotation.SseEmitter());
+        mvc.perform(get("/api/transfers/feed/stream").with(as("CITOYEN"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/transfers/feed/stream").with(as("COORDINATEUR_HOSPITALIER")))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("X-Accel-Buffering", "no"));
+    }
+
+    @Test
     void tableauDeBordLisibleParTousLesAuthentifies() throws Exception {
         mvc.perform(get("/api/hospitals/capacities").with(as("CITOYEN"))).andExpect(status().isOk());
     }
