@@ -243,6 +243,8 @@ Invoke-RestMethod http://localhost:8080/api/xxx/atelier/qui-suis-je -Headers @{ 
 
 **Vérification attendue :** `displayName : Ines Gharbi`. Un `404` avec `RESSOURCE_INTROUVABLE` veut dire que le profil n'existe pas encore : refais l'étape 3.
 
+**Exemple complet dans le projet :** `services/ms-hospital/src/main/java/.../client/` (`UserClient` + `AnnuaireUtilisateurs`, qui renvoie « vide » si ms-user ne répond pas, au lieu de faire échouer la requête).
+
 **À retenir :**
 - `name = "ms-user"` : l'adresse vient d'Eureka, rien n'est codé en dur ;
 - le jeton et le `X-Correlation-Id` sont transmis **automatiquement** (intercepteur de `rescueops-common`) ;

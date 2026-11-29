@@ -287,6 +287,6 @@ public class TransfertService {
         return new TransfertResponse(d.getId(), d.getMissionId(), d.getSpecialiteRequise(), d.getGravite(),
                 d.getLatitudeOrigine(), d.getLongitudeOrigine(), s == null ? null : s.getId(),
                 s == null || s.getHopital() == null ? null : s.getHopital().getNom(), d.getStatut(), d.getExpireAt(),
-                d.getDemandeurUserId(), d.getTraiteParUserId(), d.getMotifRefus(), d.getCreatedAt(), etapes);
+                d.getDemandeurUserId(), null, d.getTraiteParUserId(), d.getMotifRefus(), d.getCreatedAt(), etapes);
     }
 }

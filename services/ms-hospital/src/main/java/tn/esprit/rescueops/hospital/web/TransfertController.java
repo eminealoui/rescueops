@@ -14,6 +14,7 @@ import tn.esprit.rescueops.common.security.CurrentUser;
 import tn.esprit.rescueops.hospital.domain.StatutTransfert;
 import tn.esprit.rescueops.hospital.dto.CreerTransfertRequest;
 import tn.esprit.rescueops.hospital.dto.TransfertResponse;
+import tn.esprit.rescueops.hospital.client.AnnuaireUtilisateurs;
 import tn.esprit.rescueops.hospital.service.FluxDirect;
 import tn.esprit.rescueops.hospital.service.FluxService;
 import tn.esprit.rescueops.hospital.service.TransfertService;
@@ -41,11 +42,14 @@ public class TransfertController {
     private final TransfertService service;
     private final FluxService flux;
     private final FluxDirect fluxDirect;
+    private final AnnuaireUtilisateurs annuaire;
 
-    public TransfertController(TransfertService service, FluxService flux, FluxDirect fluxDirect) {
+    public TransfertController(TransfertService service, FluxService flux, FluxDirect fluxDirect,
+                               AnnuaireUtilisateurs annuaire) {
         this.service = service;
         this.flux = flux;
         this.fluxDirect = fluxDirect;
+        this.annuaire = annuaire;
     }
 
     /** Ticker « EN DIRECT » : réservé aux rôles opérationnels, sans données personnelles. */
@@ -82,7 +86,9 @@ public class TransfertController {
     @GetMapping("/{id}")
     @PreAuthorize(OPERATIONNEL)
     public TransfertResponse trouver(@PathVariable UUID id) {
-        return service.trouver(id);
+        TransfertResponse transfert = service.trouver(id);
+        // Appel OpenFeign vers ms-user, HORS transaction : le nom du demandeur n'est pas dans notre base.
+        return transfert.avecDemandeurNom(annuaire.nomAffichable(transfert.demandeurUserId()).orElse(null));
     }
 
     @PostMapping("/{id}/reserve")

@@ -10,6 +10,8 @@ Dynamique. Angular appelle `/api/...` (chemin relatif, `environment.apiBase`). N
 
 **Comment un service en appelle un autre ?**
 Par OpenFeign (`@FeignClient(name = "ms-user")`), résolu par Eureka et réparti par Spring Cloud LoadBalancer. Un intercepteur de `rescueops-common` transmet le jeton et le `X-Correlation-Id`. Les échanges asynchrones passent par RabbitMQ.
+Exemple réel : le détail d'un transfert affiche le nom du demandeur, lu dans ms-user (ms-hospital n'a pas accès à `user_db`). Si ms-user est arrêté, le détail s'affiche quand même, sans le nom (délai de 2 à 3 s maximum).
+→ `services/ms-hospital/.../client/UserClient.java`, `AnnuaireUtilisateurs.java`, et `TransfertController.trouver`
 
 **Pourquoi Eureka ?**
 Les services s'enregistrent eux-mêmes avec leur adresse et envoient un battement toutes les 10 s. Sans battement pendant 30 s, ils sont retirés : la Gateway, Feign et Prometheus ne les appellent plus. Une 2e instance est prise en compte sans rien configurer.

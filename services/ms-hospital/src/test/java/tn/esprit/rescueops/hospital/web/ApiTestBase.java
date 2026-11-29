@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tn.esprit.rescueops.hospital.WebSliceTest;
+import tn.esprit.rescueops.hospital.client.AnnuaireUtilisateurs;
 import tn.esprit.rescueops.hospital.event.HospitalEventPublisher;
 import tn.esprit.rescueops.hospital.event.MissionTermineeListener;
 import tn.esprit.rescueops.hospital.service.CompatibiliteService;
@@ -38,6 +39,9 @@ abstract class ApiTestBase {
 
     @MockitoBean
     protected FluxDirect fluxDirect;
+
+    @MockitoBean
+    protected AnnuaireUtilisateurs annuaire;
 
     @MockitoBean
     protected ExpirationJob expirationJob;

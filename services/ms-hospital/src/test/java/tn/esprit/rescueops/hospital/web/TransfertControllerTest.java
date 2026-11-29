@@ -84,6 +84,22 @@ class TransfertControllerTest extends ApiTestBase {
     }
 
     @Test
+    void leDetailAfficheLeNomDuDemandeurLuDansMsUser() throws Exception {
+        UUID id = UUID.randomUUID();
+        var transfert = new tn.esprit.rescueops.hospital.dto.TransfertResponse(id, UUID.randomUUID(),
+                tn.esprit.rescueops.hospital.domain.Specialite.CARDIOLOGIE, tn.esprit.rescueops.hospital.domain.Gravite.ELEVEE,
+                36.8, 10.18, null, null, tn.esprit.rescueops.hospital.domain.StatutTransfert.DEMANDEE, null,
+                "sub-demandeur", null, null, null, java.time.Instant.now(), java.util.List.of());
+        when(transferts.trouver(id)).thenReturn(transfert);
+        when(annuaire.nomAffichable("sub-demandeur")).thenReturn(java.util.Optional.of("Ines Gharbi"));
+
+        mvc.perform(get("/api/transfers/" + id).with(as("COORDINATEUR_HOSPITALIER")))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.demandeurNom")
+                        .value("Ines Gharbi"));
+    }
+
+    @Test
     void navigateurDeconnecteDuFluxDirectNEstPasUneErreurServeur() throws Exception {
         // Exception levée par Tomcat quand le navigateur a fermé la page (IOException : passée par une Answer).
         org.mockito.BDDMockito.given(fluxDirect.abonner()).willAnswer(invocation -> {

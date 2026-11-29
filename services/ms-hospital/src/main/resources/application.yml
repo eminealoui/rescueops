@@ -38,6 +38,15 @@ spring:
           max-attempts: 3
           initial-interval: 1s
 
+  # Appels OpenFeign vers ms-user : délais courts, l'écran ne doit pas attendre si ms-user est lent.
+  cloud:
+    openfeign:
+      client:
+        config:
+          ms-user:
+            connect-timeout: 2000
+            read-timeout: 3000
+
 eureka:
   client:
     service-url:

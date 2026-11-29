@@ -19,6 +19,7 @@
       <div><dt>Spécialité</dt><dd>{{ libSpec[t.specialiteRequise] }}</dd></div>
       <div><dt>Gravité</dt><dd>{{ libGrav[t.gravite] }}</dd></div>
       <div><dt>Établissement</dt><dd>{{ t.hopitalNom ?? 'Pas encore choisi' }}</dd></div>
+      <div><dt>Demandé par</dt><dd>{{ t.demandeurNom ?? 'Nom indisponible' }}</dd></div>
       <div><dt>Créée le</dt><dd>{{ t.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
     </dl>
 
