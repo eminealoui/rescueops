@@ -86,6 +86,7 @@ Ouvre http://localhost:4200. Comptes de démo : `admin@rescueops.test`, `operate
 | Document | Pour quoi |
 |---|---|
 | [README du projet](../README.md) | Vue d'ensemble, comptes de démo, dépannage |
+| [Atelier équipe](ATELIER-EQUIPE.md) | 5 exercices pour brancher ton service sur le socle (config, logs, rôles, Feign) |
 | [Charte de design](design/README.md) | Couleurs (bleu pétrole), polices, composants, règles |
 | [Maquette validée](design/maquette-v3.html) | Le modèle visuel à suivre (à télécharger et ouvrir dans le navigateur) |
 | [Document de conception](superpowers/specs/2026-11-21-rescueops-socle-hospital-design.md) | Toutes les décisions d'architecture |
