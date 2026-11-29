@@ -80,6 +80,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
       CONFIG_SERVER_URL: http://config-server:8888
+      # Le navigateur envoie "Origin" sur chaque POST/PUT/DELETE : l'application servie par Nginx
+      # (https://localhost:8443) doit être autorisée, sinon la Gateway répond 403 (CORS).
+      CORS_ALLOWED_ORIGINS: http://localhost:4200,https://localhost:8443
       ZIPKIN_URL: http://zipkin:9411
       ZIPKIN_ENABLED: ${ZIPKIN_ENABLED:-false}
     depends_on:
