@@ -84,6 +84,19 @@ class TransfertControllerTest extends ApiTestBase {
     }
 
     @Test
+    void navigateurDeconnecteDuFluxDirectNEstPasUneErreurServeur() throws Exception {
+        // Exception levée par Tomcat quand le navigateur a fermé la page (IOException : passée par une Answer).
+        org.mockito.BDDMockito.given(fluxDirect.abonner()).willAnswer(invocation -> {
+            throw new org.springframework.web.context.request.async.AsyncRequestNotUsableException(
+                    "Servlet container error notification for disconnected client");
+        });
+
+        mvc.perform(get("/api/transfers/feed/stream").with(as("COORDINATEUR_HOSPITALIER")))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(""));
+    }
+
+    @Test
     void fluxDirectRefuseAuxCitoyensEtOuvertAuxOperationnels() throws Exception {
         org.mockito.BDDMockito.given(fluxDirect.abonner())
                 .willReturn(new org.springframework.web.servlet.mvc.method.annotation.SseEmitter());
