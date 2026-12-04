@@ -1,0 +1,220 @@
+<section class="card qualification">
+
+  <div class="eyebrow">
+    Qualification opérationnelle
+  </div>
+
+  <h2>Évaluer et prioriser l'incident</h2>
+
+  <form [formGroup]="formulaire"
+        (ngSubmit)="simuler()">
+
+    <div class="field">
+
+      <label for="qualification-type">
+        Type d'urgence
+      </label>
+
+      <select
+        id="qualification-type"
+        class="input"
+        formControlName="type">
+
+        <option [ngValue]="null">
+          Sélectionner un type
+        </option>
+
+        @for (type of types; track type) {
+
+          <option [ngValue]="type">
+            {{ libellesType[type] }}
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+    <div class="field">
+
+      <label for="gravite">
+        Niveau de gravité
+      </label>
+
+      <select
+        id="gravite"
+        class="input"
+        formControlName="gravite">
+
+        <option [ngValue]="null">
+          Sélectionner la gravité
+        </option>
+
+        @for (g of gravites; track g) {
+
+          <option [ngValue]="g">
+            {{ libellesGravite[g] }}
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+    <div class="field">
+
+      <label for="qualification-victimes">
+        Nombre de victimes
+      </label>
+
+      <input
+        id="qualification-victimes"
+        class="input"
+        type="number"
+        min="0"
+        step="1"
+        formControlName="nombreVictimes">
+
+    </div>
+
+    <label class="critere">
+
+      <input
+        type="checkbox"
+        formControlName="dangerImmediat">
+
+      Danger immédiat
+
+    </label>
+
+    <label class="critere">
+
+      <input
+        type="checkbox"
+        formControlName="personnesVulnerables">
+
+      Présence de personnes vulnérables
+
+    </label>
+
+    <button
+      type="submit"
+      class="btn btn-outline"
+      [disabled]="chargement()">
+
+      Calculer la priorité
+
+    </button>
+
+  </form>
+
+  @if (resultat(); as r) {
+
+    <div
+      class="resultat"
+      [attr.data-priorite]="r.priorite">
+
+      <div class="resultat-entete">
+
+        <div>
+
+          <small>Score calculé</small>
+
+          <div class="num score">
+            {{ r.score }}/100
+          </div>
+
+        </div>
+
+        <div>
+
+          <small>Priorité suggérée</small>
+
+          <h3>
+            {{ libellesPriorite[r.priorite] }}
+          </h3>
+
+        </div>
+
+      </div>
+
+      <div class="progression">
+
+        <div
+          class="progression-valeur"
+          [style.width.%]="r.score">
+        </div>
+
+      </div>
+
+      <p>{{ r.explication }}</p>
+
+    </div>
+
+    <div class="field">
+
+      <label for="priorite-finale">
+        Priorité finale
+      </label>
+
+      <select
+        id="priorite-finale"
+        class="input"
+        [formControl]="prioriteManuelle">
+
+        <option [ngValue]="null">
+          Conserver la priorité automatique
+        </option>
+
+        @for (p of priorites; track p) {
+
+          <option [ngValue]="p">
+            {{ libellesPriorite[p] }}
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+    @if (
+      prioriteManuelle.value !== null &&
+      prioriteManuelle.value !== r.priorite
+    ) {
+
+      <div class="field">
+
+        <label for="motif-ajustement">
+          Motif de modification *
+        </label>
+
+        <textarea
+          id="motif-ajustement"
+          class="textarea"
+          maxlength="500"
+          rows="3"
+          [formControl]="motif">
+        </textarea>
+
+      </div>
+
+    }
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="chargement()"
+      (click)="valider()">
+
+      {{ chargement()
+        ? 'Traitement en cours...'
+        : 'Valider l’incident' }}
+
+    </button>
+
+  }
+
+</section>

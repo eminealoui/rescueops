@@ -1,0 +1,195 @@
+.statistiques {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 15px;
+  margin: 24px 0;
+}
+
+.kpi {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+}
+
+.kpi small {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.kpi strong {
+  font-size: 42px;
+  line-height: 1;
+}
+
+.critique strong {
+  color: var(--danger);
+}
+
+.haute strong {
+  color: var(--warn);
+}
+
+.moyenne strong {
+  color: var(--brand);
+}
+
+.faible strong {
+  color: var(--ok);
+}
+
+.inconnue strong {
+  color: var(--text-3);
+}
+
+.panneau,
+.selection,
+.liste {
+  margin-top: 24px;
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+}
+
+.card:hover {
+  transform: none;
+}
+
+.filtres {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.field {
+  flex: 1;
+  min-width: 160px;
+  display: grid;
+  gap: 6px;
+}
+
+label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.carte {
+  height: 500px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  z-index: 0;
+}
+
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.legende span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.legende i,
+.point {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.aide {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.erreur {
+  color: var(--danger);
+}
+
+.selection a {
+  justify-self: start;
+}
+
+h2 {
+  font-size: 21px;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.incident {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.incident:last-child {
+  border-bottom: none;
+}
+
+.incident-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.incident-info small {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 850px) {
+
+  .statistiques {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .carte {
+    height: 400px;
+  }
+
+}
+
+@media (max-width: 450px) {
+
+  .filtres {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .carte {
+    height: 320px;
+  }
+
+  .incident {
+    flex-wrap: wrap;
+  }
+
+}

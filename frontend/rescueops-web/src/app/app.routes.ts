@@ -38,6 +38,16 @@ export const routes: Routes = [
         loadChildren: () => import('./features/hospital/hospital.routes').then((m) => m.HOSPITAL_ROUTES),
       },
       {
+        path: 'urgences',
+        canActivate: [
+          roleGuard('CITOYEN', 'OPERATEUR', 'ADMIN')
+        ],
+        loadChildren: () =>
+          import('./features/emergency/emergency.routes').then(
+            (m) => m.EMERGENCY_ROUTES
+          ),
+      },
+      {
         path: 'modules/:code',
         title: 'Module · RescueOps',
         loadComponent: () => import('./features/modules/module-placeholder').then((m) => m.ModulePlaceholder),
@@ -50,6 +60,8 @@ export const routes: Routes = [
       },
     ],
   },
+
+
   {
     path: '**',
     title: 'Page introuvable · RescueOps',

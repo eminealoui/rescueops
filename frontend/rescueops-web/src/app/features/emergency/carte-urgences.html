@@ -1,0 +1,301 @@
+<div class="eyebrow">
+  Module 01 — Gestion des urgences
+</div>
+
+<h1 class="page-title">
+  Carte des urgences
+</h1>
+
+<p class="page-sub">
+  Visualisez la répartition géographique
+  des incidents actifs.
+</p>
+
+<section class="statistiques">
+
+  <div class="card kpi critique">
+    <small>Critiques</small>
+    <strong class="num">
+      {{ compter('CRITIQUE') }}
+    </strong>
+  </div>
+
+  <div class="card kpi haute">
+    <small>Hautes</small>
+    <strong class="num">
+      {{ compter('HAUTE') }}
+    </strong>
+  </div>
+
+  <div class="card kpi moyenne">
+    <small>Moyennes</small>
+    <strong class="num">
+      {{ compter('MOYENNE') }}
+    </strong>
+  </div>
+
+  <div class="card kpi faible">
+    <small>Faibles</small>
+    <strong class="num">
+      {{ compter('FAIBLE') }}
+    </strong>
+  </div>
+
+  <div class="card kpi inconnue">
+    <small>Non évaluées</small>
+    <strong class="num">
+      {{ compter(null) }}
+    </strong>
+  </div>
+
+</section>
+
+<section class="card panneau">
+
+  <div class="filtres">
+
+    <div class="field">
+
+      <label for="carte-statut">Statut</label>
+
+      <select
+        id="carte-statut"
+        class="input"
+        [ngModel]="statut()"
+        (ngModelChange)="statut.set($event)"
+        [disabled]="chargement()">
+
+        <option [ngValue]="null">
+          Tous les incidents actifs
+        </option>
+
+        @for (s of statutsActifs; track s) {
+
+          <option [ngValue]="s">
+            {{ libellesStatut[s] }}
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+    <div class="field">
+
+      <label for="carte-type">
+        Type d'urgence
+      </label>
+
+      <select
+        id="carte-type"
+        class="input"
+        [ngModel]="type()"
+        (ngModelChange)="type.set($event)"
+        [disabled]="chargement()">
+
+        <option [ngValue]="null">
+          Tous les types
+        </option>
+
+        @for (t of types; track t) {
+
+          <option [ngValue]="t">
+            {{ libellesType[t] }}
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="chargement()"
+      (click)="charger()">
+
+      {{ chargement()
+        ? 'Chargement...'
+        : 'Actualiser la carte' }}
+
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-outline"
+      [disabled]="chargement()"
+      (click)="reinitialiser()">
+
+      Réinitialiser
+
+    </button>
+
+  </div>
+
+  @if (erreur()) {
+
+    <p class="erreur">
+      Impossible d'actualiser les incidents.
+      Les anciennes données peuvent être affichées.
+    </p>
+
+  }
+
+  <p class="aide">
+
+    {{ nombreGeolocalises() }}
+    incident(s) géolocalisé(s)
+    sur {{ incidents().length }}
+
+  </p>
+
+  <div
+    #zone
+    class="carte"
+    role="region"
+    aria-label="Carte globale des urgences">
+  </div>
+
+  <div class="legende">
+
+    <span>
+      <i style="background: #c8331f"></i>
+      Critique
+    </span>
+
+    <span>
+      <i style="background: #d99a00"></i>
+      Haute
+    </span>
+
+    <span>
+      <i style="background: #17698a"></i>
+      Moyenne
+    </span>
+
+    <span>
+      <i style="background: #1e7a52"></i>
+      Faible
+    </span>
+
+    <span>
+      <i style="background: #8a9490"></i>
+      Non évaluée
+    </span>
+
+  </div>
+
+</section>
+
+@if (selection(); as i) {
+
+  <section class="card selection">
+
+    <div class="eyebrow">
+      Incident sélectionné
+    </div>
+
+    <h2>
+      {{ i.titre || 'Incident sans titre' }}
+    </h2>
+
+    <p>{{ i.description }}</p>
+
+    <p>
+      <strong>Adresse :</strong>
+      {{ i.adresse || 'Non renseignée' }}
+    </p>
+
+    <p>
+      <strong>Statut :</strong>
+      {{ libellesStatut[i.statut] }}
+    </p>
+
+    <p>
+      <strong>Priorité :</strong>
+
+      {{ i.priorite
+        ? libellesPriorite[i.priorite]
+        : 'Non évaluée' }}
+    </p>
+
+    <p>
+      <strong>Victimes :</strong>
+      {{ i.nombreVictimes ?? 'Inconnu' }}
+    </p>
+
+    <a
+      class="btn btn-primary"
+      [routerLink]="[
+        '/urgences/incidents',
+        i.id
+      ]">
+
+      Consulter la fiche complète
+
+    </a>
+
+  </section>
+
+}
+
+<section class="card liste">
+
+  <h2>Incidents actifs</h2>
+
+  @for (i of incidents(); track i.id) {
+
+    <article class="incident">
+
+      <span
+        class="point"
+        [style.background]="couleur(i.priorite)">
+      </span>
+
+      <button
+        type="button"
+        class="incident-info"
+        (click)="centrer(i)">
+
+        <strong>
+          {{ i.titre || 'Incident sans titre' }}
+        </strong>
+
+        <small>
+          {{ i.adresse || 'Adresse inconnue' }}
+        </small>
+
+        <small>
+          {{ i.creeLe | date:'dd/MM/yyyy HH:mm' }}
+        </small>
+
+      </button>
+
+      <a
+        class="btn btn-outline"
+        [routerLink]="[
+          '/urgences/incidents',
+          i.id
+        ]">
+
+        Détails
+
+      </a>
+
+    </article>
+
+  } @empty {
+
+    @if (!chargement()) {
+
+      <p class="aide">
+        Aucun incident actif trouvé.
+      </p>
+
+    }
+
+  }
+
+</section>

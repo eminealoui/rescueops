@@ -20,7 +20,7 @@ const RACCOURCIS: Raccourci[] = [
     roles: ['OPERATEUR', 'AMBULANCIER', 'COORDINATEUR_HOSPITALIER', 'ADMIN'] },
   { titre: 'Admissions', texte: 'Admettre les patients attendus et déclarer les sorties.', lien: '/hopitaux/admissions', icone: '⌂',
     roles: ['COORDINATEUR_HOSPITALIER', 'ADMIN'] },
-  { titre: 'Signaler une urgence', texte: 'Déclarer un incident et suivre son traitement.', lien: '/modules/ms1', icone: '⚠', roles: ['CITOYEN', 'OPERATEUR'] },
+  { titre: 'Signaler une urgence', texte: 'Déclarer un incident et suivre son traitement.', lien: '/urgences/declarer', icone: '⚠', roles: ['CITOYEN', 'OPERATEUR'] },
   { titre: 'Ressources', texte: 'Ambulances, équipes et maintenances.', lien: '/modules/ms2', icone: '⛟', roles: ['GESTIONNAIRE_RESSOURCES'] },
   { titre: 'Formations', texte: 'Sessions, évaluations et certifications.', lien: '/modules/ms6', icone: '✎', roles: ['FORMATEUR', 'APPRENANT'] },
   { titre: 'Utilisateurs', texte: 'Rechercher, activer ou désactiver les comptes.', lien: '/admin/utilisateurs', icone: '☰', roles: ['ADMIN'] },

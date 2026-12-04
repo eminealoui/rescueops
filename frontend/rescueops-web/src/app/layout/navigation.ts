@@ -13,7 +13,7 @@ export interface EntreeNav {
  */
 export const NAVIGATION: readonly EntreeNav[] = [
   { label: 'Accueil', path: '/accueil', roles: [] },
-  { label: 'Urgences', path: '/modules/ms1', roles: ['CITOYEN', 'OPERATEUR', 'ADMIN'] },
+  { label: 'Urgences', path: '/urgences', roles: ['CITOYEN', 'OPERATEUR', 'ADMIN'] },
   { label: 'Ressources', path: '/modules/ms2', roles: ['GESTIONNAIRE_RESSOURCES', 'ADMIN'] },
   { label: 'Dispatch', path: '/modules/ms3', roles: ['OPERATEUR', 'ADMIN'] },
   { label: 'Interventions', path: '/modules/ms4', roles: ['OPERATEUR', 'AMBULANCIER', 'ADMIN'] },
