@@ -38,6 +38,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/hospital/hospital.routes').then((m) => m.HOSPITAL_ROUTES),
       },
       {
+        path: 'ressources',
+        canActivate: [roleGuard('GESTIONNAIRE_RESSOURCES', 'OPERATEUR', 'AMBULANCIER', 'ADMIN')],
+        loadChildren: () => import('./features/resources/resources.routes').then((m) => m.RESOURCES_ROUTES),
+      },
+      {
         path: 'modules/:code',
         title: 'Module · RescueOps',
         loadComponent: () => import('./features/modules/module-placeholder').then((m) => m.ModulePlaceholder),

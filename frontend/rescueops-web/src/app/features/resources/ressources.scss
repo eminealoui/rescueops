@@ -1,0 +1,22 @@
+/* Styles communs aux écrans du module (couleurs : tokens.css). */
+:host { display: block; }
+.entete { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.fiche { display: grid; gap: 10px; align-content: start; }
+.fiche:hover, .tableau:hover, .kpi:hover { transform: none; }
+.haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+h2 { font-size: 17px; font-weight: 600; }
+.meta { font-size: 12.5px; color: var(--text-2); }
+.outils { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+.mini { padding: 6px 12px; font-size: 12px; }
+.danger { color: var(--danger); border-color: var(--danger); }
+.tableau { padding: 0; overflow: hidden; }
+.scroll { overflow-x: auto; }
+.vide { text-align: center; color: var(--text-3); padding: 32px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.kpi b { display: block; font-size: 34px; line-height: 1.1; }
+.motifs { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-2); }
+.etiquettes { display: flex; gap: 6px; flex-wrap: wrap; }
+.etiquette { font-size: 11.5px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--line); }
+.retard { color: var(--danger); font-weight: 600; }
