@@ -247,7 +247,7 @@ class MissionServiceTest {
             );
 
             verify(eventPublisher, never())
-                .publierMissionTerminee(any());
+                .publierMissionTerminee(any(), any());
 
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
@@ -269,6 +269,7 @@ class MissionServiceTest {
         mission.setId(missionId);
         mission.setStatut(StatutMission.SUR_PLACE);
         mission.setAmbulancierKeycloakId(ambulancierId);
+        mission.setAmbulanceId(UUID.randomUUID());
         mission.setCommentaire("Intervention de test");
         mission.setCreeLe(Instant.now());
 
@@ -320,7 +321,8 @@ class MissionServiceTest {
 
             // 9. Vérifier l'événement mission.terminee
             verify(eventPublisher).publierMissionTerminee(
-                missionId
+                missionId,
+                mission.getAmbulanceId()
             );
 
         } finally {

@@ -1,8 +1,10 @@
 
 package tn.esprit.rescueops.intervention.web;
 
+import tn.esprit.rescueops.intervention.dto.MissionContexteResponse;
 import tn.esprit.rescueops.intervention.dto.MissionRequest;
 import tn.esprit.rescueops.intervention.dto.MissionResponse;
+import tn.esprit.rescueops.intervention.service.MissionContexteService;
 import tn.esprit.rescueops.intervention.service.MissionService;
 
 import org.springframework.http.HttpStatus;
@@ -41,9 +43,14 @@ import tn.esprit.rescueops.intervention.dto.HistoriqueMissionResponse;
 public class MissionController {
 
     private final MissionService service;
+    private final MissionContexteService contexteService;
 
-    public MissionController(MissionService service) {
+    public MissionController(
+        MissionService service,
+        MissionContexteService contexteService
+    ) {
         this.service = service;
+        this.contexteService = contexteService;
     }
 
     // Créer une mission
@@ -60,6 +67,20 @@ public class MissionController {
     @PreAuthorize("hasAnyRole('AMBULANCIER', 'OPERATEUR', 'ADMIN')")
     public MissionResponse trouver(@PathVariable UUID id) {
         return service.trouver(id);
+    }
+
+    // Mission avec son incident, son ambulance et son ambulancier (OpenFeign)
+    @GetMapping("/{id}/contexte")
+    @PreAuthorize("hasAnyRole('AMBULANCIER', 'OPERATEUR', 'ADMIN')")
+    public MissionContexteResponse contexte(@PathVariable UUID id) {
+        return contexteService.consulter(id);
+    }
+
+    // Missions d'un incident
+    @GetMapping("/incident/{incidentId}")
+    @PreAuthorize("hasAnyRole('OPERATEUR', 'ADMIN')")
+    public List<MissionResponse> parIncident(@PathVariable UUID incidentId) {
+        return service.parIncident(incidentId);
     }
 
     @PatchMapping("/{id}/statut")

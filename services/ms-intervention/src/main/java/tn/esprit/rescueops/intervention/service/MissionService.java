@@ -112,6 +112,13 @@ public class MissionService {
     }
 
 
+    // Missions d'un incident (lues par ms-emergency et ms-resource via OpenFeign)
+    @Transactional(readOnly = true)
+    public List<MissionResponse> parIncident(UUID incidentId) {
+        return repository.findByIncidentIdOrderByCreeLeDesc(incidentId)
+            .stream().map(this::toResponse).toList();
+    }
+
     // Convertir Mission en MissionResponse
     private MissionResponse toResponse(Mission mission) {
 
@@ -211,6 +218,7 @@ public class MissionService {
 
         // 7. Préparer les données des événements
         UUID missionId = mission.getId();
+        UUID ambulanceId = mission.getAmbulanceId();
         String ancien = ancienStatut.name();
         String nouveau = prochainStatut.name();
 
@@ -231,7 +239,8 @@ public class MissionService {
                     // Publier également la fin de mission
                     if ("TERMINEE".equals(nouveau)) {
                         eventPublisher.publierMissionTerminee(
-                            missionId
+                            missionId,
+                            ambulanceId
                         );
                     }
                 }

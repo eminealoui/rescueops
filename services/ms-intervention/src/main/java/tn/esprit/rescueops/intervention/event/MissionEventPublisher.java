@@ -40,11 +40,15 @@ public class MissionEventPublisher {
         );
     }
 
-    public void publierMissionTerminee(UUID missionId) {
+    /** ambulanceId (null pour une mission créée à la main) permet à ms-resource de libérer l'ambulance. */
+    public void publierMissionTerminee(UUID missionId, UUID ambulanceId) {
 
-        Map<String, String> payload = Map.of(
-            "missionId", missionId.toString()
-        );
+        Map<String, String> payload = ambulanceId == null
+            ? Map.of("missionId", missionId.toString())
+            : Map.of(
+                "missionId", missionId.toString(),
+                "ambulanceId", ambulanceId.toString()
+            );
 
         RescueOpsEvent<Map<String, String>> event =
             RescueOpsEvent.of("mission.terminee", payload);
