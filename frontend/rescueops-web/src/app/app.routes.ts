@@ -53,6 +53,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'dispatch',
+        canActivate: [roleGuard('OPERATEUR', 'ADMIN')],
+        loadChildren: () => import('./features/dispatch/dispatch.routes').then((m) => m.DISPATCH_ROUTES),
+      },
+      {
         path: 'modules/:code',
         title: 'Module · RescueOps',
         loadComponent: () => import('./features/modules/module-placeholder').then((m) => m.ModulePlaceholder),
