@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.rescueops.common.error.BusinessRuleException;
 import tn.esprit.rescueops.common.error.ConflictException;
+import tn.esprit.rescueops.common.error.NotFoundException;
 import tn.esprit.rescueops.resource.domain.*;
 import tn.esprit.rescueops.resource.dto.MotifIndisponibilite;
 import tn.esprit.rescueops.resource.dto.ReservationResponse;
@@ -59,6 +60,12 @@ public class ReservationService {
     public List<ReservationResponse> historique(UUID ambulanceId, StatutReservation statut) {
         return reservations.historique(ambulanceId, statut, TAILLE_HISTORIQUE).stream()
                 .map(ReservationResponse::de).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ReservationResponse trouver(UUID id) {
+        return reservations.findById(id).map(ReservationResponse::de).orElseThrow(
+                () -> new NotFoundException("RESERVATION_INTROUVABLE", "Cette réservation n'existe pas."));
     }
 
     /** 409 si l'ambulance est déjà prise, 422 si elle est libre mais ne peut pas partir (équipage, matériel...). */

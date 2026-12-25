@@ -38,6 +38,9 @@ abstract class ApiTestBase {
     protected ReservationService reservations;
 
     @MockitoBean
+    protected SuiviReservationService suivi;
+
+    @MockitoBean
     protected ResourceEventPublisher eventPublisher;
 
     @MockitoBean

@@ -25,10 +25,13 @@ public class ReservationController {
 
     private final DisponibiliteService disponibilites;
     private final ReservationService reservations;
+    private final SuiviReservationService suivi;
 
-    public ReservationController(DisponibiliteService disponibilites, ReservationService reservations) {
+    public ReservationController(DisponibiliteService disponibilites, ReservationService reservations,
+                                 SuiviReservationService suivi) {
         this.disponibilites = disponibilites;
         this.reservations = reservations;
+        this.suivi = suivi;
     }
 
     @GetMapping({"/available", "/ambulances/disponibles"})
@@ -47,6 +50,12 @@ public class ReservationController {
     public List<ReservationResponse> historique(@RequestParam(required = false) UUID ambulanceId,
                                                 @RequestParam(required = false) StatutReservation statut) {
         return reservations.historique(ambulanceId, statut);
+    }
+
+    /** Réservation avec son incident, sa mission et les noms, lus dans les autres services (OpenFeign). */
+    @GetMapping("/reservations/{id}/suivi")
+    public SuiviReservationResponse suivre(@PathVariable UUID id) {
+        return suivi.suivre(id);
     }
 
     @PostMapping({"/{id}/reserve", "/ambulances/{id}/reserver"})

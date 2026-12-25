@@ -27,7 +27,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
     List<UUID> ambulancesDeLaMission(@Param("missionId") UUID missionId, @Param("statut") StatutReservation statut);
 
     @Query("""
-            SELECT r FROM Reservation r JOIN FETCH r.ambulance
+            SELECT r FROM Reservation r JOIN FETCH r.ambulance a LEFT JOIN FETCH a.equipe
             WHERE (:ambulanceId IS NULL OR r.ambulance.id = :ambulanceId) AND (:statut IS NULL OR r.statut = :statut)
             ORDER BY r.reserveeLe DESC
             """)

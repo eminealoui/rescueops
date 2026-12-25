@@ -152,4 +152,12 @@ class ResourceApiTest extends ApiTestBase {
                 .andExpect(jsonPath("$[0].longitude").value(10.18))
                 .andExpect(jsonPath("$[0].competences[0]").value("REANIMATION"));
     }
+
+    @Test
+    void leSuiviDUneReservationEstReserveAuxGestionnairesEtOperateurs() throws Exception {
+        String url = "/api/resources/reservations/" + java.util.UUID.randomUUID() + "/suivi";
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mvc.perform(get(url).with(as("CITOYEN"))).andExpect(status().isForbidden());
+        mvc.perform(get(url).with(as("OPERATEUR"))).andExpect(status().isOk());
+    }
 }

@@ -10,6 +10,14 @@ spring:
     name: ms-resource
   config:
     import: classpath:rescueops-logging.properties,optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  # Appels OpenFeign : délais courts, un service lent ne doit pas bloquer les autres.
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 5000
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3307/resource_db}
     username: ${DB_USER:resource_svc}
