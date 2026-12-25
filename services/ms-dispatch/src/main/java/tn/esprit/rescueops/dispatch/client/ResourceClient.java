@@ -4,6 +4,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
@@ -36,7 +37,13 @@ public interface ResourceClient {
      * @param id identifiant de la ressource à réserver
      */
     @PostMapping("/{id}/reserve")
-    void reserverRessource(@PathVariable String id);
+    ReservationDto reserverRessource(@PathVariable("id") String id, @RequestBody ReservationRequete requete);
+
+    /** Relie la réservation à l'incident : ms-resource peut alors afficher l'incident et la mission. */
+    record ReservationRequete(String incidentId) {}
+
+    /** ambulancierKeycloakId : chef de l'équipe de l'ambulance, null si l'équipe n'en a pas. */
+    record ReservationDto(String ambulanceId, String ambulancierKeycloakId) {}
 
     /**
      * Libère une ressource précédemment réservée.
