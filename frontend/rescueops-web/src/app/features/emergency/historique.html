@@ -1,0 +1,138 @@
+<section class="card historique">
+
+  <div class="entete">
+
+    <div>
+
+      <div class="eyebrow">
+        Traçabilité
+      </div>
+
+      <h2>Historique des événements</h2>
+
+      <p class="aide">
+        Retrouvez toutes les actions effectuées
+        sur cet incident.
+      </p>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-outline"
+      [disabled]="chargement()"
+      (click)="actualiser()">
+
+      Actualiser
+
+    </button>
+
+  </div>
+
+  @if (chargement()) {
+
+    <p class="aide">
+      Chargement de l'historique...
+    </p>
+
+  } @else if (erreur()) {
+
+    <p class="aide">
+      Impossible de charger l'historique.
+    </p>
+
+  } @else {
+
+    <div class="timeline">
+
+      @for (h of historique(); track h.id) {
+
+        <article class="evenement">
+
+          <div
+            class="point"
+            [attr.data-action]="h.action">
+          </div>
+
+          <div class="contenu">
+
+            <div class="date">
+              {{ h.dateAction | date:'dd/MM/yyyy HH:mm:ss' }}
+            </div>
+
+            <h3>
+              {{ libellesAction[h.action] || h.action }}
+            </h3>
+
+            @if (h.details) {
+
+              <p>{{ h.details }}</p>
+
+            }
+
+            <div class="transition">
+
+              @if (
+                h.ancienStatut &&
+                h.ancienStatut !== h.nouveauStatut
+              ) {
+
+                <span class="tag">
+                  {{ statuts[h.ancienStatut] }}
+                </span>
+
+                <span aria-hidden="true">→</span>
+
+              }
+
+              @if (h.nouveauStatut) {
+
+                <span class="tag statut"
+                      [attr.data-statut]="h.nouveauStatut">
+
+                  {{ statuts[h.nouveauStatut] }}
+
+                </span>
+
+              }
+
+            </div>
+
+            <small class="auteur">
+
+              Auteur :
+
+              @if (h.auteur.startsWith('SYSTEME:')) {
+
+                Système — {{ h.auteur.slice(8) }}
+
+              } @else {
+
+                <span class="mono">
+                  {{ h.auteur }}
+                </span>
+
+              }
+
+            </small>
+
+          </div>
+
+        </article>
+
+      } @empty {
+
+        <div class="vide">
+
+          Aucun historique disponible
+          pour cet incident.
+
+        </div>
+
+      }
+
+    </div>
+
+  }
+
+</section>
