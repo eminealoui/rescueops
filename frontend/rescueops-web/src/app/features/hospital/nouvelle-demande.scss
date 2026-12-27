@@ -2,7 +2,9 @@
 .panneau { display: grid; gap: 14px; align-content: start; }
 .panneau:hover { transform: none; }
 .ligne { display: flex; gap: 8px; }
-.ligne .input { flex: 1; min-width: 0; font-size: 12px; }
+.ligne .input, .ligne .select { flex: 1; min-width: 0; font-size: 12px; }
+.aide.erreur { color: var(--danger, #b42318); }
+.lien { background: none; border: 0; padding: 0; color: var(--accent, inherit); text-decoration: underline; cursor: pointer; font: inherit; }
 .petit { padding: 7px 12px; font-size: 12px; }
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .aide, .facultatif { font-size: 11.5px; color: var(--text-3); font-weight: 400; }
