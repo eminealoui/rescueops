@@ -128,6 +128,7 @@ public class MissionService {
             mission.getCommentaire(),
             mission.getStatut(),
             mission.getCreeLe(),
+            mission.getCreePar(),
 
             mission.getAffectationId(),
             mission.getIncidentId(),

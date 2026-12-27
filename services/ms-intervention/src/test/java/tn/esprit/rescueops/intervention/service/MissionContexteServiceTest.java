@@ -28,8 +28,14 @@ class MissionContexteServiceTest {
     @Test
     void contexteCompletMemeSiUnServiceRefuse() {
         UUID id = UUID.randomUUID(), incident = UUID.randomUUID(), ambulance = UUID.randomUUID();
-        when(missions.trouver(id)).thenReturn(new MissionResponse(id, "Test", StatutMission.ACCEPTEE, Instant.now(),
-            UUID.randomUUID(), incident, ambulance, "amb-1", null, null, null));
+        when(missions.trouver(id)).thenReturn(
+            new MissionResponse(
+                id, "Test", StatutMission.ACCEPTEE, Instant.now(),
+                "SYSTEM_DISPATCH",
+                UUID.randomUUID(), incident, ambulance,
+                "amb-1", null, null, null
+            )
+        );
         when(incidents.trouver(incident.toString())).thenThrow(erreur(403));
         when(ressources.ambulance(ambulance.toString())).thenReturn(new ResourceClient.Ambulance(ambulance,
             "214 TU 1190", "REANIMATION", "RESERVEE", "Lac 1", 36.8, 10.2, "Alpha"));
