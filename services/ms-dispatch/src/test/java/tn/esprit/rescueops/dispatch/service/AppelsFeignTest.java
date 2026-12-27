@@ -14,11 +14,13 @@ import java.util.UUID;
 import org.mockito.ArgumentCaptor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import tn.esprit.rescueops.common.error.BusinessRuleException;
+import tn.esprit.rescueops.common.error.ConflictException;
 import tn.esprit.rescueops.common.error.NotFoundException;
 import tn.esprit.rescueops.common.event.RescueOpsEvent;
 import tn.esprit.rescueops.dispatch.client.IncidentClient;
 import tn.esprit.rescueops.dispatch.client.ResourceClient;
 import tn.esprit.rescueops.dispatch.domain.Affectation;
+import tn.esprit.rescueops.dispatch.domain.StatutAffectation;
 import tn.esprit.rescueops.dispatch.repository.AffectationRepository;
 import tn.esprit.rescueops.dispatch.repository.RecommandationRepository;
 
@@ -95,6 +97,25 @@ class AppelsFeignTest {
         assertThat(UUID.fromString(payload.affectationId()).getLeastSignificantBits()).isEqualTo(12L);
         assertThat(payload.ambulanceId()).isEqualTo("a-1");
         assertThat(payload.ambulancierKeycloakId()).isEqualTo("amb-1");
+    }
+
+    @Test
+    void unRefusDeReservationEstExpliqueSansDetailTechnique() {
+        Affectation a = new Affectation();
+        a.setId(13L);
+        a.setIncidentId("i-1");
+        a.setRessourceId("a-1");
+        given(affectations.findById(13L)).willReturn(Optional.of(a));
+        given(ressources.reserverRessource(eq("a-1"), any()))
+                .willThrow(erreur(404)).willThrow(erreur(409)).willThrow(erreur(422)).willThrow(new IllegalStateException("panne"));
+
+        for (String attendu : List.of("n'existe pas", "n'est plus disponible", "ne peut pas partir", "n'a pas répondu")) {
+            assertThatThrownBy(() -> service.confirmerAffectation(13L, "op-1"))
+                    .isInstanceOf(ConflictException.class)
+                    .hasMessageContaining(attendu)
+                    .hasMessageNotContainingAny("during", "panne", "a-1");
+        }
+        assertThat(a.getStatut()).isEqualTo(StatutAffectation.PROPOSEE);
     }
 
     private static FeignException erreur(int statut) {
