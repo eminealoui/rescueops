@@ -1,0 +1,143 @@
+@let attente = ecriture.attente();
+@let bloque = ecriture.verificationRequise();
+@let tentative = historique.valeur();
+@let retour = progression();
+<header>
+  <div>
+    <div class="eyebrow">{{ vue() === 'historique' ? 'Détail de l’exécution' : 'Simulation' }}</div>
+    <h2 id="simulation-drawer-title">{{ titre }}</h2>
+  </div>
+  <button type="button" class="close" aria-label="Fermer la simulation" (click)="ref.close()">×</button>
+</header>
+
+<div class="body" #contenu tabindex="-1">
+  @if (!autorise()) {
+    <p role="alert">Votre compte ne permet pas d’accéder à cette exécution.</p>
+  } @else if (vue() === 'presentation' && data.mode === 'demarrage') {
+    <div class="line">
+      <span class="tag tag-ok">Publiée</span>
+      <span>Révision {{ data.scenario.revision }}</span>
+      @if (data.scenario.niveau !== null) { <span>Niveau {{ data.scenario.niveau }}</span> }
+    </div>
+    <p class="muted">{{ data.formationTitre }}</p>
+    @if (data.scenario.description) { <p class="prose">{{ data.scenario.description }}</p> }
+    <section class="step">
+      <h3>Déroulement</h3>
+      <p>Lisez la consigne et choisissez une action à chaque étape. Une fois votre choix validé, découvrez le retour associé.</p>
+      <p>Pour continuer une tentative déjà commencée, ouvrez votre historique.</p>
+    </section>
+    <details>
+      <summary>Références techniques</summary>
+      <p class="mono">Formation · {{ data.scenario.formationId }}</p>
+      <p class="mono">Scénario · {{ data.scenario.scenarioKey }}</p>
+      <p class="mono">Révision · {{ revisionId }}</p>
+    </details>
+  } @else if (vue() === 'parcours') {
+    @if (retour && retour.pointsObtenusPourEtapePrecedente !== null) {
+      <section class="notice feedback" role="status" data-etape tabindex="-1">
+        <strong>Retour sur votre choix · {{ retour.pointsObtenusPourEtapePrecedente }} pts</strong>
+        <p class="prose">{{ retour.feedbackEtapePrecedente }}</p>
+      </section>
+    }
+    @if (situation(); as s) {
+      <section class="question">
+        <div class="eyebrow">Situation {{ s.ordre }}</div>
+        <h3 tabindex="-1" data-etape>{{ s.titre }}</h3>
+        <p class="prose" id="simulation-consigne">{{ s.consigne }}</p>
+      </section>
+      <fieldset [disabled]="attente || bloque" aria-describedby="simulation-consigne">
+        <legend>Quelle action choisissez-vous ?</legend>
+        @for (a of s.actions; track a.id) {
+          <label class="option" [class.active]="choix() === a.id">
+            <input type="radio" name="choix" [value]="a.id" [checked]="choix() === a.id" (change)="choix.set(a.id)" />
+            <span>{{ a.libelle }}</span>
+          </label>
+        }
+      </fieldset>
+      <p class="muted">Chaque choix validé est définitif.</p>
+    } @else if (retour?.statut === 'TERMINEE') {
+      <section class="step result">
+        <h3>Simulation terminée</h3>
+        <p>Score final</p>
+        <p><strong class="num score">{{ retour?.scoreSur100 | number:'1.2-2' }}</strong> / 100</p>
+        <p class="muted mono">Terminée le {{ retour?.termineeLe | date:'d MMM y · HH:mm' }}</p>
+      </section>
+    }
+  } @else if (vue() === 'historique') {
+    @if (historique.attente()) {
+      <p role="status">Lecture de l’exécution…</p>
+    } @else if (historique.erreur(); as erreur) {
+      <p role="alert">{{ erreur }}</p>
+      <button type="button" class="btn btn-outline" (click)="consulter()">Réessayer</button>
+    } @else if (tentative) {
+      <div class="line">
+        <span class="tag" [class.tag-ok]="tentative.statut === 'TERMINEE'" [class.tag-warn]="tentative.statut === 'EN_COURS'">
+          {{ tentative.statut === 'TERMINEE' ? 'Terminée' : 'En cours' }}
+        </span>
+        <span>Révision {{ tentative.revision }}</span>
+        <span class="mono">{{ tentative.commenceeLe | date:'d MMM y · HH:mm' }}</span>
+      </div>
+      @if (tentative.statut === 'TERMINEE' && tentative.scoreSur100 !== null) {
+        <div class="line">
+          <span>Score final</span>
+          <strong class="num score">{{ tentative.scoreSur100 | number:'1.2-2' }}</strong> / 100
+        </div>
+        <p class="mono">Terminée le {{ tentative.termineeLe | date:'d MMM y · HH:mm' }}</p>
+      }
+      <h3>Réponses enregistrées</h3>
+      @for (item of tentative.reponses; track item.situationId) {
+        <section class="step">
+          <div class="line">
+            <span class="eyebrow">Situation {{ $index + 1 }}</span>
+            <span class="mono">{{ item.repondueLe | date:'d MMM y · HH:mm' }}</span>
+          </div>
+          <h3>{{ item.situationTitre }}</h3>
+          <p class="prose">{{ item.actionChoisie }}</p>
+          <div class="answer">
+            <strong>{{ item.pointsObtenus }} pts</strong>
+            <p class="prose">{{ item.feedback }}</p>
+          </div>
+        </section>
+      } @empty { <p class="muted">Aucune réponse enregistrée pour cette tentative.</p> }
+      <details>
+        <summary>Références techniques</summary>
+        <p class="mono">Formation · {{ tentative.formationId }}</p>
+        <p class="mono">Scénario · {{ tentative.scenarioKey }}</p>
+        <p class="mono">Révision · {{ tentative.scenarioRevisionId }}</p>
+        <p class="mono">Exécution · {{ tentative.id }}</p>
+        <p class="mono">Apprenant · {{ tentative.apprenantUserId }}</p>
+      </details>
+    }
+  }
+</div>
+
+@if (autorise()) {
+  <footer>
+    @if (ecriture.erreur(); as erreur) { <p role="alert">{{ erreur }}</p> }
+    @if (vue() === 'historique') {
+      @if (reprise.erreur(); as erreur) {
+        <p role="alert">{{ erreur }} Reprise impossible sans la révision d’origine et les réponses correspondantes.</p>
+      }
+      <button type="button" class="btn btn-outline" (click)="ref.close()">Fermer</button>
+      @if (personnel && tentative?.statut === 'EN_COURS') {
+        <button type="button" class="btn btn-primary" [disabled]="reprise.attente()" (click)="reprendre()">
+          {{ reprise.attente() ? 'Vérification…' : reprise.erreur() ? 'Réessayer la reprise' : 'Reprendre' }}
+        </button>
+      }
+    } @else if (vue() === 'presentation') {
+      <button type="button" class="btn btn-outline" [disabled]="attente" (click)="ref.close('historique')">Mon historique</button>
+      @if (!bloque) {
+        <button type="button" class="btn btn-primary" [attr.aria-disabled]="attente" (click)="demarrer()">Démarrer</button>
+      } @else { <p>Consultez votre historique pour vérifier si la tentative existe.</p> }
+    } @else if (bloque) {
+      <button type="button" class="btn btn-outline" (click)="consulter()">Vérifier l’exécution</button>
+    } @else if (situation()) {
+      <button type="button" class="btn btn-primary" [disabled]="attente || !choix()" (click)="repondre()">
+        {{ attente ? 'Envoi…' : 'Valider mon choix' }}
+      </button>
+    } @else if (retour?.statut === 'TERMINEE') {
+      <button type="button" class="btn btn-outline" (click)="consulter()">Voir mes réponses</button>
+      <button type="button" class="btn btn-primary" (click)="ref.close('historique')">Mon historique</button>
+    }
+  </footer>
+}

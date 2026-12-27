@@ -29,6 +29,19 @@ spring:
     port: 5672
     username: ${RABBITMQ_USER:rescueops}
     password: ${RABBITMQ_PASSWORD:dev_rabbitmq}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
+rescueops:
+  training:
+    events:
+      enabled: true
+      poll-interval-ms: 60000
+      confirm-timeout-ms: 5000
+    certificates:
+      verification-url: ${RESCUEOPS_CERTIFICATE_VERIFICATION_URL:http://localhost:4200/verification/certifications}
 
 eureka:
   client:

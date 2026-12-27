@@ -1,0 +1,277 @@
+<main class="statistiques" [attr.aria-busy]="chargement()">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Module 06 · Formations</div>
+      <h1>Statistiques des <em>formations</em></h1>
+      <p>Activité, évaluations, simulations et certifications sur le périmètre autorisé.</p>
+    </div>
+    @if (donnees(); as response) {
+      <div class="perimetre">
+        <span>Périmètre</span>
+        <strong>{{ portee() }}</strong>
+        <span>{{ date(response.periode.du) }} – {{ date(response.periode.au) }} · UTC</span>
+      </div>
+    }
+  </header>
+
+  <form class="card filtres" aria-label="Filtres des statistiques" (submit)="$event.preventDefault(); appliquerFiltres()">
+    <div class="champ">
+      <label for="statistiques-du">Du</label>
+      <input class="input" id="statistiques-du" type="date" [formControl]="du"
+        [attr.aria-invalid]="erreurFiltres() !== null" aria-describedby="aide-periode" />
+    </div>
+    <div class="champ">
+      <label for="statistiques-au">Au</label>
+      <input class="input" id="statistiques-au" type="date" [formControl]="au"
+        [attr.aria-invalid]="erreurFiltres() !== null" aria-describedby="aide-periode" />
+    </div>
+    <div class="champ champ-formation">
+      <label for="statistiques-formation">Formation</label>
+      <select class="input" id="statistiques-formation" [formControl]="formationId"
+        (change)="choisirFormation(formationId.value)">
+        <option value="">Toutes les formations autorisées</option>
+        @for (formation of optionsFormations(); track formation.id) {
+          <option [value]="formation.id">{{ titre(formation) }}</option>
+        }
+      </select>
+      @if (chargementChoix()) {
+        <span class="aide" role="status">Chargement des formations…</span>
+      } @else if (erreurChoix()) {
+        <span class="aide erreur-texte" role="alert">
+          {{ messageErreur(erreurChoix()) }}
+          <button type="button" class="lien" (click)="chargerFormations(pageChoixCourante)">Réessayer</button>
+        </span>
+      } @else if (pageChoix(); as choix) {
+        @if (choix.totalPages > 1) {
+          <nav class="choix-pages" aria-label="Parcourir les formations autorisées">
+            <button type="button" class="lien" [disabled]="!choixPeutReculer" (click)="chargerFormations(pageChoixCourante - 1)">Précédentes</button>
+            <span aria-live="polite">{{ choix.page + 1 }} / {{ choix.totalPages }}</span>
+            <button type="button" class="lien" [disabled]="!choixPeutAvancer" (click)="chargerFormations(pageChoixCourante + 1)">Suivantes</button>
+          </nav>
+        }
+      }
+    </div>
+    <div class="actions-filtres">
+      <button type="submit" class="btn btn-primary" [disabled]="chargement()">Appliquer</button>
+      <button type="button" class="btn btn-outline" [disabled]="chargement()" (click)="reinitialiserFiltres()">Réinitialiser</button>
+    </div>
+    <p id="aide-periode" class="aide aide-periode">Dates UTC incluses. La période peut couvrir jusqu’à 366 jours.</p>
+    @if (erreurFiltres(); as validation) {
+      <p class="erreur-texte message-filtres" role="alert">{{ validation }}</p>
+    }
+    @if (formationSelectionnee(); as selection) {
+      <p class="selection" aria-live="polite">Formation sélectionnée : {{ titre(selection) }}</p>
+    }
+  </form>
+
+  @if (chargement()) {
+    <section class="card etat" role="status">Chargement des statistiques…</section>
+  } @else if (erreur(); as erreurApi) {
+    <section class="card etat" role="alert">
+      <p>{{ messageErreur(erreurApi) }}</p>
+      <button type="button" class="btn btn-outline" (click)="reessayer()">Réessayer</button>
+    </section>
+  } @else if (donnees(); as response) {
+    @let kpi = response.indicateurs;
+    @if (response.formations.totalElements === 0) {
+      <p class="card aucun-perimetre" role="status">Aucune formation dans ce périmètre.</p>
+    }
+
+    <section class="indicateurs" aria-label="Indicateurs de la période">
+      <article class="card indicateur">
+        <span class="eyebrow">Formations</span>
+        <strong class="num valeur">{{ nombre(kpi.formations.total) }}</strong>
+        <span class="aide">{{ nombre(kpi.formations.creeesSurPeriode) }} créée{{ kpi.formations.creeesSurPeriode === 1 ? '' : 's' }} sur la période</span>
+        <span class="repartition">{{ nombre(kpi.formations.publiees) }} publiées · {{ nombre(kpi.formations.brouillons) }} brouillons · {{ nombre(kpi.formations.archivees) }} archivées</span>
+      </article>
+
+      <article class="card indicateur">
+        <span class="eyebrow">Inscriptions</span>
+        <strong class="num valeur">{{ nombre(kpi.inscriptions.inscriptions) }}</strong>
+        <span class="aide">{{ nombre(kpi.inscriptions.apprenantsDistincts) }} apprenant{{ kpi.inscriptions.apprenantsDistincts === 1 ? '' : 's' }} distinct{{ kpi.inscriptions.apprenantsDistincts === 1 ? '' : 's' }}</span>
+        <span class="repartition">Inscriptions enregistrées pendant la période</span>
+      </article>
+
+      <article class="card indicateur">
+        <span class="eyebrow">Évaluations QCM</span>
+        <strong class="num valeur">{{ pourcentage(kpi.qcm.tauxReussite) }}</strong>
+        <span class="aide">Réussite sur {{ nombre(kpi.qcm.tentatives) }} tentative{{ kpi.qcm.tentatives === 1 ? '' : 's' }} · {{ nombre(kpi.qcm.reussies) }} réussie{{ kpi.qcm.reussies === 1 ? '' : 's' }}</span>
+        <span class="repartition">Score moyen : {{ score(kpi.qcm.scoreMoyen) }}</span>
+      </article>
+
+      <article class="card indicateur">
+        <span class="eyebrow">Simulations</span>
+        <strong class="num valeur">{{ nombre(kpi.simulations.demarrees) }}</strong>
+        <span class="aide">Démarrées · {{ nombre(kpi.simulations.terminees) }} terminées</span>
+        <span class="repartition">Score moyen des terminées : {{ score(kpi.simulations.scoreMoyenTerminees) }}</span>
+      </article>
+
+      <article class="card indicateur">
+        <span class="eyebrow">Certifications</span>
+        <strong class="num valeur">{{ nombre(kpi.certifications.delivreesSurPeriode) }}</strong>
+        <span class="aide">Délivrées sur la période</span>
+        <span class="repartition">{{ nombre(kpi.certifications.validesALaDateDuCalcul) }} valides au {{ date(response.calculeLe.slice(0, 10)) }}</span>
+      </article>
+
+      <article class="card indicateur">
+        <span class="eyebrow">Sessions</span>
+        <strong class="num valeur">{{ pourcentage(kpi.sessions.tauxRemplissage) }}</strong>
+        <span class="aide">Remplissage actuel des {{ nombre(kpi.sessions.sessions) }} sessions de la période</span>
+        <span class="repartition">{{ nombre(kpi.sessions.inscriptionsRetenues) }} inscriptions · {{ nombre(kpi.sessions.placesOffertes) }} places · {{ nombre(kpi.sessions.sessionsSansInscrit) }} sans inscrit</span>
+      </article>
+    </section>
+
+    <section class="bloc card" aria-labelledby="evolution-titre">
+      <div class="entete-bloc">
+        <div>
+          <div class="eyebrow">Activité</div>
+          <h2 id="evolution-titre">Évolution dans le temps</h2>
+          <p class="aide">{{ response.periode.granularite === 'JOUR' ? 'Par jour' : 'Par semaine' }} · {{ response.periode.nombreJours }} jours</p>
+        </div>
+        <div class="champ champ-indicateur">
+          <label for="statistiques-indicateur">Indicateur affiché</label>
+          <select class="input" id="statistiques-indicateur" [formControl]="indicateurChoisi">
+            @for (option of indicateursSerie; track option.id) {
+              <option [value]="option.id">{{ option.libelle }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      @if (pointsSerie().length === 0 || !pointsSerie().some(point => point.valeur !== null)) {
+        <p class="etat-graphique" role="status">Aucune valeur disponible pour cet indicateur et cette période.</p>
+      } @else {
+        <ol class="barres-evolution" [attr.aria-label]="'Évolution : ' + libelleIndicateur()">
+          @for (point of pointsSerie(); track $index) {
+            <li class="ligne-barre">
+              <span class="libelle-barre">{{ point.libelle }}</span>
+              <span class="piste" aria-hidden="true"><span class="barre" [style.width.%]="point.largeur"></span></span>
+              <strong class="valeur-barre">{{ valeurPoint(point.valeur) }}</strong>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+    <div class="graphiques-detail">
+      <section class="bloc card" aria-labelledby="performances-titre">
+        <div class="eyebrow">Évaluations et simulations</div>
+        <h2 id="performances-titre">Performances par formation</h2>
+        <p class="aide">Résultats de la page de détail affichée.</p>
+        @if (performances().length === 0) {
+          <p class="etat-graphique" role="status">Aucune formation sur cette page.</p>
+        } @else {
+          <ul class="graphique-formations">
+            @for (item of performances(); track item.formation.formationId) {
+              <li class="formation-graphique">
+                <h3>{{ titre(item.formation) }}</h3>
+                @for (mesure of [
+                  { libelle: 'Réussite QCM', valeur: item.tauxReussiteQcm },
+                  { libelle: 'Score moyen QCM', valeur: item.scoreMoyenQcm },
+                  { libelle: 'Score moyen simulations terminées', valeur: item.scoreMoyenSimulation },
+                ]; track mesure.libelle) {
+                  <div class="ligne-barre performance">
+                    <span class="libelle-barre">{{ mesure.libelle }}</span>
+                    <span class="piste" aria-hidden="true"><span class="barre" [style.width.%]="largeurPerformance(mesure.valeur)"></span></span>
+                    <strong class="valeur-barre">{{ mesure.libelle === 'Réussite QCM' ? pourcentage(mesure.valeur) : score(mesure.valeur) }}</strong>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="bloc card" aria-labelledby="certifications-titre">
+        <div class="eyebrow">Délivrances et validité</div>
+        <h2 id="certifications-titre">Certifications par formation</h2>
+        <p class="aide">Comparaison des délivrances sur la période et du stock valide à la date du calcul, pour la page affichée.</p>
+        <ul class="legende" aria-label="Légende du graphique des certifications">
+          <li><span class="pastille delivrees" aria-hidden="true"></span>Délivrées sur la période</li>
+          <li><span class="pastille valides" aria-hidden="true"></span>Valides à la date du calcul</li>
+        </ul>
+        @if (performances().length === 0) {
+          <p class="etat-graphique" role="status">Aucune formation sur cette page.</p>
+        } @else if (maximumCertifications() === 0) {
+          <p class="etat-graphique" role="status">Aucune délivrance ni certification valide sur cette page.</p>
+        } @else {
+          <ul class="graphique-formations">
+            @for (formation of response.formations.content; track formation.formationId) {
+              <li class="formation-graphique certifications-graphique">
+                <h3>{{ titre(formation) }}</h3>
+                <div class="ligne-barre">
+                  <span class="libelle-barre">Délivrées</span>
+                  <span class="piste" aria-hidden="true"><span class="barre delivrees" [style.width.%]="largeurCertification(formation.certifications.delivreesSurPeriode)"></span></span>
+                  <strong class="valeur-barre">{{ nombre(formation.certifications.delivreesSurPeriode) }}</strong>
+                </div>
+                <div class="ligne-barre">
+                  <span class="libelle-barre">Valides au {{ date(response.calculeLe.slice(0, 10)) }}</span>
+                  <span class="piste" aria-hidden="true"><span class="barre valides" [style.width.%]="largeurCertification(formation.certifications.validesALaDateDuCalcul)"></span></span>
+                  <strong class="valeur-barre">{{ nombre(formation.certifications.validesALaDateDuCalcul) }}</strong>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <section class="bloc detail" aria-labelledby="detail-titre" [attr.aria-busy]="chargement()">
+      <div class="entete-bloc">
+        <div>
+          <div class="eyebrow">Données détaillées</div>
+          <h2 id="detail-titre" tabindex="-1">Par formation</h2>
+          <p class="aide">{{ nombre(response.formations.totalElements) }} formation{{ response.formations.totalElements === 1 ? '' : 's' }} dans ce résultat.</p>
+        </div>
+      </div>
+      @if (response.formations.content.length === 0) {
+        <p class="card etat-graphique" role="status">Aucun détail de formation à afficher.</p>
+      } @else {
+        <div class="tableau-defilement" role="region" aria-label="Détail statistique par formation" tabindex="0">
+          <table>
+            <caption class="sr-only">Statistiques des formations pour {{ date(response.periode.du) }} au {{ date(response.periode.au) }}.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Formation</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Sessions</th>
+                <th scope="col">Remplissage</th>
+                <th scope="col">Inscriptions</th>
+                <th scope="col">Apprenants</th>
+                <th scope="col">Tentatives QCM</th>
+                <th scope="col">Réussite QCM</th>
+                <th scope="col">Score QCM</th>
+                <th scope="col">Simulations</th>
+                <th scope="col">Simulations terminées</th>
+                <th scope="col">Score simulations</th>
+                <th scope="col">Certifications délivrées</th>
+                <th scope="col">Certifications valides</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (formation of response.formations.content; track formation.formationId) {
+                <tr>
+                  <th scope="row">{{ titre(formation) }}</th>
+                  <td><span class="tag" [class.tag-ok]="formation.statut === 'PUBLIEE'" [class.tag-warn]="formation.statut === 'BROUILLON'">{{ statut(formation.statut) }}</span></td>
+                  <td>{{ nombre(formation.sessions.sessions) }}</td>
+                  <td>{{ pourcentage(formation.sessions.tauxRemplissage) }}</td>
+                  <td>{{ nombre(formation.inscriptions.inscriptions) }}</td>
+                  <td>{{ nombre(formation.inscriptions.apprenantsDistincts) }}</td>
+                  <td>{{ nombre(formation.qcm.tentatives) }}</td>
+                  <td>{{ pourcentage(formation.qcm.tauxReussite) }}</td>
+                  <td>{{ score(formation.qcm.scoreMoyen) }}</td>
+                  <td>{{ nombre(formation.simulations.demarrees) }}</td>
+                  <td>{{ nombre(formation.simulations.terminees) }}</td>
+                  <td>{{ score(formation.simulations.scoreMoyenTerminees) }}</td>
+                  <td>{{ nombre(formation.certifications.delivreesSurPeriode) }}</td>
+                  <td>{{ nombre(formation.certifications.validesALaDateDuCalcul) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <app-training-pagination [page]="response.formations" libelle="Pages des formations statistiques"
+        (changer)="changerPage($event)" />
+    </section>
+  }
+</main>

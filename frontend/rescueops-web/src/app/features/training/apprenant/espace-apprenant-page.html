@@ -1,0 +1,227 @@
+<section class="hero rise" aria-labelledby="learner-title">
+  <div class="eyebrow">MODULE 06 · FORMATIONS</div>
+  <h1 id="learner-title">Votre parcours, <em>en un regard</em></h1>
+  <p>Retrouvez vos inscriptions, résultats, certifications et simulations depuis leurs historiques personnels.</p>
+  <div class="indicators" aria-label="Totaux retournés par les historiques serveur">
+    @for (item of indicateurs(); track item.titre) {
+      <div class="indicator">
+        <div class="indicator-title">{{ item.titre }}</div>
+        <div class="num value">{{ item.valeur }}</div>
+        <div class="indicator-detail">{{ item.detail }}</div>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="section-head rise" aria-labelledby="history-title">
+  <div>
+    <div class="eyebrow">Espace personnel</div>
+    <h2 id="history-title">Mes <em>historiques</em></h2>
+  </div>
+  <p class="server-note">Les totaux proviennent des résultats paginés retournés par le serveur.</p>
+</section>
+
+<div class="history-tabs" role="tablist" aria-label="Historiques personnels" aria-orientation="horizontal">
+  @for (onglet of onglets; track onglet.id) {
+    <button
+      type="button"
+      class="chip history-tab"
+      [class.on]="sectionActive() === onglet.id"
+      [attr.id]="'onglet-espace-' + onglet.id"
+      [attr.aria-selected]="sectionActive() === onglet.id"
+      [attr.aria-controls]="'panneau-espace-' + onglet.id"
+      [attr.tabindex]="sectionActive() === onglet.id ? 0 : -1"
+      role="tab"
+      (click)="selectionnerSection($event, onglet.id)"
+      (keydown)="naviguerOnglets($event, onglet.id)">
+      {{ onglet.label }} <span class="mono tab-count">{{ totalOnglet(onglet.id) }}</span>
+    </button>
+  }
+</div>
+
+<section class="history-panel" id="panneau-espace-inscriptions" role="tabpanel" aria-labelledby="onglet-espace-inscriptions" tabindex="0" [hidden]="sectionActive() !== 'inscriptions'" [attr.aria-busy]="inscriptions.chargement()">
+  <div class="panel-heading"><div class="eyebrow">Sessions suivies</div><h3>Mes inscriptions</h3></div>
+  @if (inscriptions.chargement()) {
+    <div class="card state" role="status" aria-live="polite">Chargement des inscriptions…</div>
+  } @else if (inscriptions.erreur()) {
+    <div class="card state" role="alert"><p>Les inscriptions n’ont pas pu être chargées. Le détail de l’erreur est transmis par la notification commune.</p><button type="button" class="btn btn-outline" (click)="reessayer('inscriptions')">Réessayer</button></div>
+  } @else if (inscriptions.reponse(); as page) {
+    @if (page.totalElements === 0) {
+      <div class="card state empty-state">Aucune inscription enregistrée.</div>
+    } @else if (page.content.length === 0) {
+      <div class="card state empty-state">Aucune inscription sur cette page.</div>
+    } @else {
+      <div class="records-grid" aria-label="Inscriptions personnelles">
+        @for (inscription of page.content; track inscription.inscriptionId) {
+          <article class="card record-card">
+            <div class="record-head"><span class="eyebrow">Inscription à une session</span></div>
+            <h4>{{ titreFormation(inscription.formationTitre) }}</h4>
+            @if (inscription.prerequis.trim()) { <p class="secondary"><span class="field-label">Prérequis</span>{{ inscription.prerequis }}</p> }
+            <dl class="facts">
+              <div><dt>Date de session</dt><dd><time class="mono" [attr.datetime]="inscription.dateDebut">{{ inscription.dateDebut | date: 'EEE d MMM y · HH:mm' }}</time></dd></div>
+              <div><dt>Date d’inscription</dt><dd><time class="mono" [attr.datetime]="inscription.inscritLe">{{ inscription.inscritLe | date: 'd MMM y · HH:mm' }}</time></dd></div>
+              <div><dt>Capacité</dt><dd>{{ inscription.capacite }}</dd></div>
+            </dl>
+            <details class="technical-reference">
+              <summary>Références techniques</summary>
+              <dl class="technical-identifiers">
+                <div><dt>Inscription</dt><dd><code class="mono uuid-value">{{ inscription.inscriptionId }}</code></dd></div>
+                <div><dt>Session</dt><dd><code class="mono uuid-value">{{ inscription.sessionId }}</code></dd></div>
+                <div><dt>Formation</dt><dd><code class="mono uuid-value">{{ inscription.formationId }}</code></dd></div>
+              </dl>
+            </details>
+            <button type="button" class="btn btn-outline detail-action" (click)="ouvrirDetailInscription(inscription)">Détail de la session</button>
+          </article>
+        }
+      </div>
+    }
+    @if (page.totalPages > 1) {
+      <nav class="pagination" aria-label="Pagination des inscriptions">
+        <button type="button" class="btn btn-outline" [disabled]="page.first || inscriptions.chargement()" (click)="pagePrecedente('inscriptions', page)">Page précédente</button>
+        <span class="mono page-summary">Page {{ page.page + 1 }} sur {{ page.totalPages }} · {{ page.totalElements }} inscriptions</span>
+        <button type="button" class="btn btn-outline" [disabled]="page.last || inscriptions.chargement()" (click)="pageSuivante('inscriptions', page)">Page suivante</button>
+      </nav>
+    }
+  }
+</section>
+
+<section class="history-panel" id="panneau-espace-evaluations" role="tabpanel" aria-labelledby="onglet-espace-evaluations" tabindex="0" [hidden]="sectionActive() !== 'evaluations'" [attr.aria-busy]="evaluations.chargement()">
+  <div class="panel-heading"><div class="eyebrow">QCM</div><h3>Mes évaluations</h3></div>
+  @if (evaluations.chargement()) {
+    <div class="card state" role="status" aria-live="polite">Chargement des évaluations…</div>
+  } @else if (evaluations.erreur()) {
+    <div class="card state" role="alert"><p>L’historique QCM n’a pas pu être chargé. Le détail de l’erreur est transmis par la notification commune.</p><button type="button" class="btn btn-outline" (click)="reessayer('evaluations')">Réessayer</button></div>
+  } @else if (evaluations.reponse(); as page) {
+    @if (page.totalElements === 0) {
+      <div class="card state empty-state">Aucune tentative QCM enregistrée.</div>
+    } @else if (page.content.length === 0) {
+      <div class="card state empty-state">Aucune tentative sur cette page.</div>
+    } @else {
+      <div class="records-grid" aria-label="Tentatives QCM personnelles">
+        @for (tentative of page.content; track tentative.id) {
+          <article class="card record-card">
+            <div class="record-head"><span class="eyebrow">Tentative QCM</span>
+              <span class="tag" [class.tag-ok]="tentative.reussie" [class.tag-danger]="!tentative.reussie">{{ tentative.reussie ? 'RÉUSSIE' : 'ÉCHEC' }}</span>
+            </div>
+            <h4>{{ titreFormation(tentative.formationTitre) }}</h4>
+            <div class="score-row"><span class="field-label">Score retourné</span><span class="num score">{{ tentative.scoreSur100 | number: '1.2-2' }}<small>/100</small></span></div>
+            <p class="secondary">Seuil de réussite : {{ tentative.scoreMinimal }}</p>
+            <time class="mono record-date" [attr.datetime]="tentative.soumiseLe">Passée le {{ tentative.soumiseLe | date: 'd MMM y · HH:mm' }}</time>
+            <details class="technical-reference">
+              <summary>Références techniques</summary>
+              <dl class="technical-identifiers">
+                <div><dt>Tentative</dt><dd><code class="mono uuid-value">{{ tentative.id }}</code></dd></div>
+                <div><dt>Évaluation</dt><dd><code class="mono uuid-value">{{ tentative.evaluationId }}</code></dd></div>
+                <div><dt>Formation</dt><dd><code class="mono uuid-value">{{ tentative.formationId }}</code></dd></div>
+              </dl>
+            </details>
+          </article>
+        }
+      </div>
+    }
+    @if (page.totalPages > 1) {
+      <nav class="pagination" aria-label="Pagination des évaluations">
+        <button type="button" class="btn btn-outline" [disabled]="page.first || evaluations.chargement()" (click)="pagePrecedente('evaluations', page)">Page précédente</button>
+        <span class="mono page-summary">Page {{ page.page + 1 }} sur {{ page.totalPages }} · {{ page.totalElements }} tentatives</span>
+        <button type="button" class="btn btn-outline" [disabled]="page.last || evaluations.chargement()" (click)="pageSuivante('evaluations', page)">Page suivante</button>
+      </nav>
+    }
+  }
+</section>
+
+<section class="history-panel" id="panneau-espace-certifications" role="tabpanel" aria-labelledby="onglet-espace-certifications" tabindex="0" [hidden]="sectionActive() !== 'certifications'" [attr.aria-busy]="certifications.chargement()">
+  <div class="panel-heading"><div class="eyebrow">Titres obtenus</div><h3>Mes certifications</h3></div>
+  @if (certifications.chargement()) {
+    <div class="card state" role="status" aria-live="polite">Chargement des certifications…</div>
+  } @else if (certifications.erreur()) {
+    <div class="card state" role="alert"><p>Les certifications n’ont pas pu être chargées. Le détail de l’erreur est transmis par la notification commune.</p><button type="button" class="btn btn-outline" (click)="reessayer('certifications')">Réessayer</button></div>
+  } @else if (certifications.reponse(); as page) {
+    @if (page.totalElements === 0) {
+      <div class="card state empty-state">Aucune certification enregistrée.</div>
+    } @else if (page.content.length === 0) {
+      <div class="card state empty-state">Aucune certification sur cette page.</div>
+    } @else {
+      <div class="records-grid" aria-label="Certifications personnelles">
+        @for (certification of page.content; track certification.id) {
+          <article class="card record-card">
+            <div class="record-head"><span class="eyebrow">Certification</span>
+              <span class="tag" [class.tag-ok]="certification.valide" [class.tag-danger]="!certification.valide">{{ certification.valide ? 'VALIDE' : 'EXPIRÉE' }}</span>
+            </div>
+            <h4>{{ titreFormationCertifiee(certification.formationId) || 'Titre de formation indisponible' }}</h4>
+            <dl class="facts">
+              <div><dt>Délivrée le (UTC)</dt><dd><time class="mono" [attr.datetime]="certification.dateDelivrance">{{ certification.dateDelivrance | date: 'd MMM y · HH:mm' : 'UTC' }}</time></dd></div>
+              <div><dt>Valide jusqu’au</dt><dd><time class="mono" [attr.datetime]="certification.valideJusquAu">{{ dateCivile(certification.valideJusquAu) }}</time></dd></div>
+            </dl>
+            <details class="technical-reference">
+              <summary>Références techniques</summary>
+              <dl class="technical-identifiers">
+                <div><dt>Certification</dt><dd><code class="mono uuid-value">{{ certification.id }}</code></dd></div>
+                <div><dt>Formation</dt><dd><code class="mono uuid-value">{{ certification.formationId }}</code></dd></div>
+                <div><dt>Évaluation</dt><dd><code class="mono uuid-value">{{ certification.evaluationId }}</code></dd></div>
+              </dl>
+            </details>
+            <button type="button" class="btn btn-outline certification-pdf-button"
+              [disabled]="telechargementPdf() !== null"
+              [attr.aria-busy]="telechargementPdf() === certification.id"
+              [attr.aria-label]="'Télécharger le certificat PDF pour ' + (titreFormationCertifiee(certification.formationId) || 'cette formation')"
+              (click)="telechargerCertification(certification)">
+              {{ telechargementPdf() === certification.id ? 'Préparation du PDF…' : 'Télécharger le certificat PDF' }}
+            </button>
+            @if (erreurPdf()?.id === certification.id) {
+              <p class="pdf-error" role="alert">{{ erreurPdf()?.message }}</p>
+            }
+          </article>
+        }
+      </div>
+    }
+    @if (page.totalPages > 1) {
+      <nav class="pagination" aria-label="Pagination des certifications">
+        <button type="button" class="btn btn-outline" [disabled]="page.first || certifications.chargement()" (click)="pagePrecedente('certifications', page)">Page précédente</button>
+        <span class="mono page-summary">Page {{ page.page + 1 }} sur {{ page.totalPages }} · {{ page.totalElements }} certifications</span>
+        <button type="button" class="btn btn-outline" [disabled]="page.last || certifications.chargement()" (click)="pageSuivante('certifications', page)">Page suivante</button>
+      </nav>
+    }
+  }
+</section>
+
+<section class="history-panel" id="panneau-espace-simulations" role="tabpanel" aria-labelledby="onglet-espace-simulations" tabindex="0" [hidden]="sectionActive() !== 'simulations'" [attr.aria-busy]="simulations.chargement()">
+  <div class="panel-heading"><div class="eyebrow">Scénarios</div><h3>Mes simulations</h3></div>
+  @if (simulations.chargement()) {
+    <div class="card state" role="status" aria-live="polite">Chargement des simulations…</div>
+  } @else if (simulations.erreur()) {
+    <div class="card state" role="alert"><p>L’historique des simulations n’a pas pu être chargé. Le détail de l’erreur est transmis par la notification commune.</p><button type="button" class="btn btn-outline" (click)="reessayer('simulations')">Réessayer</button></div>
+  } @else if (simulations.reponse(); as page) {
+    @if (page.totalElements === 0) {
+      <div class="card state empty-state">Aucune simulation enregistrée.</div>
+    } @else if (page.content.length === 0) {
+      <div class="card state empty-state">Aucune simulation sur cette page.</div>
+    } @else {
+      <div class="records-grid" aria-label="Exécutions personnelles">
+        @for (execution of page.content; track execution.id) {
+          <article class="card record-card">
+            <div class="record-head"><span class="eyebrow">Révision {{ execution.revision }}</span>
+              <span class="tag" [class.tag-ok]="execution.statut === 'TERMINEE'" [class.tag-warn]="execution.statut === 'EN_COURS'">{{ libelleStatutSimulation(execution.statut) }}</span>
+            </div>
+            <h4>{{ execution.scenarioTitre }}</h4>
+            <dl class="facts">
+              <div><dt>Commencée le</dt><dd><time class="mono" [attr.datetime]="execution.commenceeLe">{{ execution.commenceeLe | date: 'd MMM y · HH:mm' }}</time></dd></div>
+              @if (execution.termineeLe) { <div><dt>Terminée le</dt><dd><time class="mono" [attr.datetime]="execution.termineeLe">{{ execution.termineeLe | date: 'd MMM y · HH:mm' }}</time></dd></div> }
+            </dl>
+            <div class="score-row"><span class="field-label">Score retourné</span>
+              @if (execution.scoreSur100 !== null) { <span class="num score">{{ execution.scoreSur100 | number: '1.2-2' }}<small>/100</small></span> }
+              @else { <span class="mono score-unavailable">—</span> }
+            </div>
+            <button type="button" class="btn btn-outline detail-action" (click)="ouvrirDetailSimulation(execution)">Détail de l’exécution</button>
+          </article>
+        }
+      </div>
+    }
+    @if (page.totalPages > 1) {
+      <nav class="pagination" aria-label="Pagination des simulations">
+        <button type="button" class="btn btn-outline" [disabled]="page.first || simulations.chargement()" (click)="pagePrecedente('simulations', page)">Page précédente</button>
+        <span class="mono page-summary">Page {{ page.page + 1 }} sur {{ page.totalPages }} · {{ page.totalElements }} exécutions</span>
+        <button type="button" class="btn btn-outline" [disabled]="page.last || simulations.chargement()" (click)="pageSuivante('simulations', page)">Page suivante</button>
+      </nav>
+    }
+  }
+</section>

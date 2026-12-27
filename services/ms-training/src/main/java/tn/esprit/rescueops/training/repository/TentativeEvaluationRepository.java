@@ -1,0 +1,22 @@
+package tn.esprit.rescueops.training.repository;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.rescueops.training.domain.TentativeEvaluation;
+
+import java.util.UUID;
+
+public interface TentativeEvaluationRepository extends JpaRepository<TentativeEvaluation, UUID> {
+
+    boolean existsByEvaluation_IdAndApprenantUserIdAndReussieTrue(UUID evaluationId, String apprenantUserId);
+
+    @EntityGraph(attributePaths = {"evaluation", "evaluation.formation"})
+    Page<TentativeEvaluation> findByApprenantUserIdOrderBySoumiseLeDescIdDesc(String apprenantUserId,
+                                                                               Pageable pageable);
+
+    @EntityGraph(attributePaths = {"evaluation", "evaluation.formation"})
+    Page<TentativeEvaluation> findByEvaluation_IdOrderBySoumiseLeDescIdDesc(UUID evaluationId,
+                                                                            Pageable pageable);
+}

@@ -1,0 +1,110 @@
+@let verrou = attente() || bloque();
+@let selection = tentative();
+<header>
+  <div>
+    <div class="eyebrow">Certifications</div>
+    <h2 id="delivrance-titre">Délivrer une <em>certification</em></h2>
+    <p>{{ formation.titre?.trim() || 'Formation · ' + formation.id }}</p>
+  </div>
+  <button type="button" class="fermer" aria-label="Fermer le formulaire" [disabled]="attente()" (click)="ref.close()">×</button>
+</header>
+
+<form id="delivrance" (submit)="$event.preventDefault(); delivrer()" novalidate>
+  @if (!autorise()) {
+    <p role="alert">Votre compte ne permet pas de délivrer une certification.</p>
+  } @else if (evaluations.isLoading()) {
+    <p role="status">Chargement des évaluations…</p>
+  } @else if (evaluations.error(); as e) {
+    <div role="alert">
+      <p>{{ erreur(e) }}</p>
+      <button type="button" class="btn btn-outline" (click)="evaluations.reload()">Réessayer</button>
+    </div>
+  } @else if (evaluations.hasValue()) {
+    @let qcm = evaluations.value();
+    @if (qcm.length) {
+      <fieldset [disabled]="verrou">
+        <legend>1. Évaluation</legend>
+        <div class="field">
+          <label for="delivrance-qcm">QCM de la formation</label>
+          <select id="delivrance-qcm" #selectQcm class="input" (change)="choisirEvaluation(selectQcm.value)">
+            @for (e of qcm; track e.id) {
+              <option [value]="e.id" [selected]="evaluation()?.id === e.id">
+                QCM {{ $index + 1 }} · {{ e.creeLe | date:'dd/MM/yyyy HH:mm' }} · {{ e.questions.length }} question{{ e.questions.length > 1 ? 's' : '' }}
+              </option>
+            }
+          </select>
+          @if (evaluation(); as e) {
+            <span class="aide mono">{{ e.id }}</span>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset [disabled]="verrou" aria-describedby="aide-tentative">
+        <legend #titreTentatives tabindex="-1">2. Titulaire</legend>
+        <p class="aide" id="aide-tentative">Choisissez une tentative réussie. L’identifiant du titulaire provient du résultat du QCM.</p>
+        @if (resultats.isLoading()) {
+          <p role="status">Chargement des tentatives…</p>
+        } @else if (resultats.error(); as e) {
+          <div role="alert">
+            <p>{{ erreur(e) }}</p>
+            <button type="button" class="btn btn-outline" (click)="resultats.reload()">Réessayer</button>
+          </div>
+        } @else if (resultats.hasValue()) {
+          @let resultatsPage = resultats.value();
+          @for (t of resultatsPage.content; track t.id) {
+            <label class="tentative" [class.choisie]="selection?.id === t.id" [class.indisponible]="!eligible(t)">
+              <input type="radio" name="tentative" [value]="t.id" [checked]="selection?.id === t.id"
+                [disabled]="!eligible(t)" (change)="choisirTentative(t)" />
+              <span class="resultat">
+                <span class="mono">{{ t.apprenantUserId }}</span>
+                <span class="ligne">
+                  <span class="tag" [class.tag-ok]="t.reussie" [class.tag-danger]="!t.reussie">{{ t.reussie ? 'Réussie' : 'Échouée' }}</span>
+                  <strong>{{ t.scoreSur100 | number:'1.0-2' }} / 100</strong>
+                  <time class="aide" [attr.datetime]="t.soumiseLe">{{ t.soumiseLe | date:'dd/MM/yyyy HH:mm' }}</time>
+                </span>
+                @if (t.reussie && !eligible(t)) { <span class="aide">Identifiant du titulaire incompatible avec la délivrance.</span> }
+              </span>
+            </label>
+          } @empty { <p role="status">Aucune tentative pour cette évaluation.</p> }
+          <app-training-pagination [page]="resultatsPage" libelle="Pagination des tentatives"
+            (changer)="titreTentatives.focus(); changerPage($event)" />
+        }
+      </fieldset>
+
+    } @else {
+      <p role="status">Aucune évaluation pour cette formation. Créez un QCM dans l’espace Quiz.</p>
+    }
+  }
+</form>
+
+<footer>
+  @if (autorise() && selection && !bloque()) {
+    <fieldset class="validite" [disabled]="attente()">
+      <legend>3. Validité</legend>
+      <div class="field">
+        <label for="delivrance-expiration">Valide jusqu’au</label>
+        <input class="input" type="date" form="delivrance" id="delivrance-expiration" [formControl]="expiration"
+          [min]="aujourdHui()" required aria-describedby="aide-date"
+          [attr.aria-invalid]="expiration.touched && expiration.invalid" />
+        <div id="aide-date">
+          @if (expiration.touched && expiration.invalid) {
+            <p role="alert">Choisissez une date valide à partir du {{ dateCivile(aujourdHui()) }} inclus.</p>
+          } @else {
+            <p class="aide">Le dernier jour est inclus. Les dates sont vérifiées en UTC.</p>
+          }
+        </div>
+      </div>
+    </fieldset>
+  }
+  @if (erreurEnvoi(); as message) { <p role="alert">{{ message }}</p> }
+  @if (bloque()) {
+    <button class="btn btn-primary" type="button" (click)="ref.close()">Consulter les certifications</button>
+  } @else {
+    <button class="btn btn-outline" type="button" [disabled]="attente()" (click)="ref.close()">Annuler</button>
+    @if (autorise() && evaluation()) {
+      <button type="submit" form="delivrance" class="btn btn-primary" [disabled]="attente() || !selection || expiration.invalid">
+        {{ attente() ? 'En attente…' : 'Délivrer' }}
+      </button>
+    }
+  }
+</footer>

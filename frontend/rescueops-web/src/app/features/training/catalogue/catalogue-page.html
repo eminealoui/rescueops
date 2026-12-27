@@ -1,0 +1,75 @@
+<section class="hero rise" aria-labelledby="catalogue-title">
+  <div class="eyebrow">MODULE 06 · FORMATIONS</div>
+  <h1 id="catalogue-title">Apprendre, <em>se préparer</em>, agir.</h1>
+  <p>Parcourez les formations publiées et consultez leurs prérequis et sessions.</p>
+
+  <div class="indicators" aria-label="Indicateurs du catalogue">
+    @for (item of indicateurs(); track item.titre) {
+      <div class="indicator">
+        <div class="indicator-title">{{ item.titre }}</div>
+        <div class="num value">{{ item.valeur }}</div>
+        <div class="indicator-detail">{{ item.detail }}</div>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="section-head rise" aria-labelledby="list-title">
+  <div>
+    <div class="eyebrow">Formations disponibles</div>
+    <h2 id="list-title">Catalogue <em>des formations</em></h2>
+  </div>
+  <form class="filters" aria-label="Filtres du catalogue" (submit)="$event.preventDefault()">
+    <label class="sr-only" for="catalogue-search">Rechercher par titre ou prérequis</label>
+    <input id="catalogue-search" class="input search" type="search" [formControl]="recherche" placeholder="Titre ou prérequis" autocomplete="off" />
+    <label class="sr-only" for="catalogue-level">Filtrer par niveau de simulation</label>
+    <select id="catalogue-level" class="select" [formControl]="niveauChoisi">
+      <option value="">Tous les niveaux</option>
+      @for (niveau of niveaux(); track niveau) { <option [value]="niveau">Niveau {{ niveau }}</option> }
+    </select>
+    @if (recherche.value || niveauChoisi.value) {
+      <button type="button" class="chip clear" (click)="nettoyerFiltres()">Effacer</button>
+    }
+  </form>
+</section>
+
+@if (chargement()) {
+  <div class="card state" role="status" aria-live="polite">Chargement des formations…</div>
+} @else if (erreurChargement()) {
+  <div class="card state error-state" role="alert">
+    <p>Le catalogue n’a pas pu être chargé. Le détail de l’erreur est affiché par les notifications communes.</p>
+    <button type="button" class="btn btn-outline" (click)="charger()">Réessayer</button>
+  </div>
+} @else if (formations().length === 0) {
+  <div class="card state empty-state">Aucune formation publiée pour le moment.</div>
+} @else if (resultats().length === 0) {
+  <div class="card state empty-state">Aucune formation ne correspond à ces filtres.</div>
+} @else {
+  <section class="cards" aria-label="Formations publiées">
+    @for (formation of resultats(); track formation.id; let i = $index) {
+      <article class="card formation rise" [style.animation-delay.s]="0.03 * i">
+        <div class="card-head">
+          <div class="eyebrow">Formation</div>
+          <span class="tag tag-ok">PUBLIÉE</span>
+        </div>
+        <h3>{{ titre(formation) }}</h3>
+        <p class="prerequis"><span class="label">Prérequis</span>{{ formation.prerequis }}</p>
+        <div class="meta">
+          @if (formation.niveauSimulation !== null) {
+            <span class="chip-static">Niveau de simulation {{ formation.niveauSimulation }}</span>
+          }
+          @if (formation.scenarioSimulation) {
+            <span class="scenario">Scénario décrit</span>
+          }
+        </div>
+        @if (formation.scenarioSimulation) { <p class="scenario-text">{{ formation.scenarioSimulation }}</p> }
+        <div class="card-foot">
+          <span class="mono created">Créée le {{ formation.creeLe | date: 'd MMM y' }}</span>
+          <button type="button" class="btn btn-outline" (click)="ouvrir(formation)" [attr.aria-label]="'Consulter ' + titre(formation)">
+            Détails et sessions <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </article>
+    }
+  </section>
+}

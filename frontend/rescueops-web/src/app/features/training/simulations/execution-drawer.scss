@@ -1,0 +1,10 @@
+.feedback, .question { display: grid; gap: 8px; }
+fieldset { min-width: 0; padding: 0; margin: 0; border: none; }
+legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+.option { display: flex; align-items: flex-start; gap: 12px; margin-top: 10px; padding: 15px; border-radius: var(--radius); border: 1px solid var(--line-2); cursor: pointer; }
+.option:hover, .option.active { border-color: var(--brand); background: var(--brand-soft); }
+.option:focus-within { outline: 2px solid var(--brand); outline-offset: 3px; }
+input { flex: none; margin: 3px 0 0; width: 16px; height: 16px; accent-color: var(--brand); }
+fieldset:disabled .option { cursor: not-allowed; }
+.result { text-align: center; padding-block: 28px; }
+.score { font-size: 42px; line-height: 1; }

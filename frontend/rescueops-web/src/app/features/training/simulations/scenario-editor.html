@@ -1,0 +1,96 @@
+<form id="scenario-form" [formGroup]="form" (ngSubmit)="soumettre()" novalidate>
+  <fieldset class="editor" [disabled]="desactive()">
+    <legend class="sr-only">Contenu du brouillon</legend>
+    <p>Le titre suffit pour enregistrer un brouillon. Pour publier, ajoutez au moins une situation et deux actions par situation.</p>
+    @if (invalide() && form.invalid) {
+      <p class="field-error" role="alert">Corrigez les champs signalés avant d’enregistrer.</p>
+    }
+    <div class="pair">
+      <label class="field">Titre du scénario
+        <input class="input" formControlName="titre" required maxlength="150" [attr.aria-invalid]="erreur(form.controls.titre)" />
+        @if (erreur(form.controls.titre)) { <span class="field-error">Titre obligatoire, 150 caractères maximum.</span> }
+      </label>
+      <label class="field">Niveau (facultatif)
+        <input type="number" step="1" class="input" formControlName="niveau" [attr.aria-invalid]="erreur(form.controls.niveau)" />
+        @if (erreur(form.controls.niveau)) { <span class="field-error">Saisissez un entier de −2 147 483 648 à 2 147 483 647.</span> }
+      </label>
+    </div>
+    <label class="field">Description (facultative)
+      <textarea class="textarea" formControlName="description" rows="3" maxlength="1000"
+        [attr.aria-invalid]="erreur(form.controls.description)"></textarea>
+      @if (erreur(form.controls.description)) { <span class="field-error">1 000 caractères maximum.</span> }
+    </label>
+
+    @for (s of situations.controls; track s; let i = $index) {
+      @let actions = s.controls.actions;
+      <fieldset class="situation" [formGroup]="s">
+        <legend class="eyebrow">Situation {{ i + 1 }}</legend>
+        <div class="tools">
+          @if (situations.length > 1) {
+            <button class="btn btn-outline" type="button" [attr.aria-label]="'Monter la situation ' + (i + 1)"
+              [disabled]="$first" (click)="deplacer(situations, i, i - 1, '#situation-')">↑</button>
+            <button class="btn btn-outline" type="button" [attr.aria-label]="'Descendre la situation ' + (i + 1)"
+              [disabled]="$last" (click)="deplacer(situations, i, i + 1, '#situation-')">↓</button>
+          }
+          <button class="btn btn-outline" type="button" [attr.aria-label]="'Retirer la situation ' + (i + 1)"
+            (click)="retirer(situations, i, '#ajout-situation')">Retirer la situation</button>
+        </div>
+        <div class="pair">
+          <label class="field">Titre de la situation
+            <input class="input" [id]="'situation-' + i" formControlName="titre" required maxlength="150"
+              [attr.aria-invalid]="erreur(s.controls.titre)" />
+            @if (erreur(s.controls.titre)) { <span class="field-error">Titre obligatoire, 150 caractères maximum.</span> }
+          </label>
+          <label class="field">Points maximum
+            <input class="input" type="number" formControlName="pointsMax" min="1" max="100" step="1" required
+              [attr.aria-invalid]="erreur(s.controls.pointsMax)" />
+            @if (erreur(s.controls.pointsMax)) { <span class="field-error">Entier de 1 à 100 requis.</span> }
+          </label>
+        </div>
+        <label class="field">Consigne
+          <textarea class="textarea" formControlName="consigne" rows="3" required maxlength="2000"
+            [attr.aria-invalid]="erreur(s.controls.consigne)"></textarea>
+          @if (erreur(s.controls.consigne)) { <span class="field-error">Consigne obligatoire, 2 000 caractères maximum.</span> }
+        </label>
+
+        @for (a of actions.controls; track a; let j = $index) {
+          @let baseId = 'action-' + i + '-';
+          @let trop = depasse(a.controls.points, s.controls.pointsMax);
+          <fieldset class="action" [formGroup]="a">
+            <legend>Action {{ j + 1 }}</legend>
+            <div class="tools">
+              @if (actions.length > 1) {
+                <button class="btn btn-outline" type="button" [attr.aria-label]="'Monter l’action ' + (j + 1)"
+                  [disabled]="$first" (click)="deplacer(actions, j, j - 1, '#' + baseId)">↑</button>
+                <button class="btn btn-outline" type="button" [attr.aria-label]="'Descendre l’action ' + (j + 1)"
+                  [disabled]="$last" (click)="deplacer(actions, j, j + 1, '#' + baseId)">↓</button>
+              }
+              <button class="btn btn-outline" type="button" [attr.aria-label]="'Retirer l’action ' + (j + 1)"
+                (click)="retirer(actions, j, '#ajout-action-' + i)">Retirer l’action</button>
+            </div>
+            <div class="pair">
+              <label class="field">Libellé de l’action
+                <input class="input" [id]="baseId + j" formControlName="libelle" required maxlength="500"
+                  [attr.aria-invalid]="erreur(a.controls.libelle)" />
+                @if (erreur(a.controls.libelle)) { <span class="field-error">Libellé obligatoire, 500 caractères maximum.</span> }
+              </label>
+              <label class="field">Points
+                <input class="input" type="number" min="0" max="100" step="1" formControlName="points" required
+                  [attr.aria-invalid]="erreur(a.controls.points) || trop" />
+                @if (erreur(a.controls.points)) { <span class="field-error">Entier de 0 à 100 requis.</span> }
+                @else if (trop) { <span class="field-error">Maximum de cette situation dépassé.</span> }
+              </label>
+            </div>
+            <label class="field">Feedback après le choix
+              <textarea class="textarea" formControlName="feedback" rows="2" required maxlength="1000"
+                [attr.aria-invalid]="erreur(a.controls.feedback)"></textarea>
+              @if (erreur(a.controls.feedback)) { <span class="field-error">Feedback obligatoire, 1 000 caractères maximum.</span> }
+            </label>
+          </fieldset>
+        }
+        <button type="button" class="btn btn-outline add" [id]="'ajout-action-' + i" (click)="ajouterAction(i)">Ajouter une action</button>
+      </fieldset>
+    }
+    <button type="button" id="ajout-situation" class="btn btn-outline add" (click)="ajouterSituation()">Ajouter une situation</button>
+  </fieldset>
+</form>
