@@ -1,0 +1,247 @@
+<div class="eyebrow">
+  Module 01 — Gestion des urgences
+</div>
+
+<h1 class="page-title">
+  Signaler une urgence
+</h1>
+
+<p class="page-sub">
+  Renseignez les informations nécessaires
+  pour faciliter la prise en charge de l'incident.
+</p>
+
+<div class="avertissement">
+  En cas de danger immédiat, contactez directement
+  les services de secours. Cette plateforme de
+  démonstration ne remplace pas un appel d'urgence.
+</div>
+
+<form
+  [formGroup]="formulaire"
+  (ngSubmit)="envoyer()"
+  class="declaration">
+
+  <section class="card">
+
+    <div class="eyebrow">
+      01 — Informations
+    </div>
+
+    <h2>Informations sur l'incident</h2>
+
+    <div class="field">
+
+      <label for="titre">
+        Titre de l'incident *
+      </label>
+
+      <input
+        id="titre"
+        class="input"
+        formControlName="titre"
+        maxlength="150"
+        placeholder="Ex. Accident entre deux véhicules">
+
+      @if (
+        formulaire.controls.titre.touched &&
+        formulaire.controls.titre.invalid
+      ) {
+        <small class="erreur">
+          Le titre est obligatoire.
+        </small>
+      }
+
+    </div>
+
+    <div class="field">
+
+      <label for="type">
+        Type d'urgence *
+      </label>
+
+      <select
+        id="type"
+        class="input"
+        formControlName="type">
+
+        <option [ngValue]="null">
+          Sélectionner un type
+        </option>
+
+        @for (type of types; track type) {
+          <option [ngValue]="type">
+            {{ libelles[type] }}
+          </option>
+        }
+
+      </select>
+
+    </div>
+
+    <div class="field">
+
+      <label for="description">
+        Description *
+      </label>
+
+      <textarea
+        id="description"
+        class="textarea"
+        rows="5"
+        maxlength="500"
+        formControlName="description"
+        placeholder="Décrivez la situation avec précision...">
+      </textarea>
+
+      <small class="compteur">
+        {{ formulaire.controls.description.value.length }}
+        / 500 caractères
+      </small>
+
+    </div>
+
+    <div class="field">
+
+      <label for="victimes">
+        Nombre de victimes
+      </label>
+
+      <input
+        id="victimes"
+        type="number"
+        min="0"
+        step="1"
+        class="input"
+        formControlName="nombreVictimes"
+        placeholder="Si connu">
+
+      <small>
+        Laissez vide si le nombre est inconnu.
+      </small>
+
+    </div>
+
+  </section>
+
+  <section class="card">
+
+    <div class="eyebrow">
+      02 — Localisation
+    </div>
+
+    <h2>Position de l'incident</h2>
+
+    <div class="field">
+
+      <label for="adresse">
+        Adresse *
+      </label>
+
+      <input
+        id="adresse"
+        class="input"
+        formControlName="adresse"
+        maxlength="255"
+        placeholder="Rue, quartier, ville...">
+
+    </div>
+
+    <button
+    type="button"
+    class="btn btn-outline"
+    [disabled]="localisation() || rechercheAdresse()"
+    (click)="maPosition()">
+
+    {{
+        localisation()
+        ? 'Localisation GPS en cours...'
+        : rechercheAdresse()
+            ? 'Recherche de votre adresse...'
+            : 'Utiliser ma position GPS'
+    }}
+
+    </button>
+
+    <small>
+    La recherche automatique d'adresse transmet
+    les coordonnées sélectionnées à Geoapify.
+    </small>
+
+    <small>
+    Géocodage fourni par
+    <a href="https://www.geoapify.com/"
+        target="_blank"
+        rel="noopener noreferrer">
+        Geoapify
+    </a>
+    </small>
+
+    <p class="aide">
+      Ou sélectionnez directement la position
+      de l'incident sur la carte.
+    </p>
+
+    <app-carte-incident
+      [latitude]="latitude()"
+      [longitude]="longitude()"
+      (position)="choisirPositionCarte($event)"/>
+
+    <div class="coordonnees">
+
+      <div class="field">
+
+        <label for="latitude">
+          Latitude *
+        </label>
+
+        <input
+          id="latitude"
+          class="input"
+          type="number"
+          step="any"
+          formControlName="latitude"
+          (input)="actualiserCarte()">
+
+      </div>
+
+      <div class="field">
+
+        <label for="longitude">
+          Longitude *
+        </label>
+
+        <input
+          id="longitude"
+          class="input"
+          type="number"
+          step="any"
+          formControlName="longitude"
+          (input)="actualiserCarte()">
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <div class="actions">
+
+    <small>
+      * Champs obligatoires
+    </small>
+
+    <button
+      type="submit"
+      class="btn btn-primary"
+      [disabled]="envoi()">
+
+      {{ envoi()
+        ? 'Envoi en cours...'
+        : 'Envoyer le signalement' }}
+
+    </button>
+
+  </div>
+
+</form>

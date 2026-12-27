@@ -1,0 +1,380 @@
+<div class="eyebrow">
+  Module 01 — Gestion des urgences
+</div>
+
+<h1 class="page-title">
+  Centre opérationnel
+</h1>
+
+<p class="page-sub">
+  Surveillez et coordonnez le traitement
+  des incidents signalés.
+</p>
+
+<section class="statistiques">
+
+  <button
+    type="button"
+    class="card kpi"
+    [disabled]="chargement()"
+    (click)="filtrerStatut(null)">
+
+    <span>Total des incidents</span>
+
+    <strong class="num">
+      {{ statistiques().total }}
+    </strong>
+
+    <small>Tous les signalements</small>
+
+  </button>
+
+  <button
+    type="button"
+    class="card kpi attente"
+    [disabled]="chargement()"
+    (click)="filtrerStatut('SIGNALE')">
+
+    <span>À traiter</span>
+
+    <strong class="num">
+      {{ statistiques().signales }}
+    </strong>
+
+    <small>En attente de validation</small>
+
+  </button>
+
+  <button
+    type="button"
+    class="card kpi cours"
+    [disabled]="chargement()"
+    (click)="filtrerStatut('EN_COURS')">
+
+    <span>En cours</span>
+
+    <strong class="num">
+      {{ statistiques().enCours }}
+    </strong>
+
+    <small>Interventions actives</small>
+
+  </button>
+
+  <button
+    type="button"
+    class="card kpi termine"
+    [disabled]="chargement()"
+    (click)="filtrerStatut('CLOTURE')">
+
+    <span>Clôturés</span>
+
+    <strong class="num">
+      {{ statistiques().clotures }}
+    </strong>
+
+    <small>Incidents terminés</small>
+
+  </button>
+
+</section>
+
+<section class="card panneau">
+
+  <div class="entete">
+
+    <div>
+
+      <h2>Gestion des incidents</h2>
+
+      <p class="aide">
+        Recherchez et consultez les signalements.
+      </p>
+
+    </div>
+
+    <button
+      class="btn btn-outline"
+      [disabled]="chargement()"
+      (click)="actualiser()">
+
+      Actualiser
+
+    </button>
+
+  </div>
+
+  <form
+    class="filtres"
+    (ngSubmit)="charger(0)">
+
+    <div class="field">
+
+      <label for="recherche">
+        Recherche
+      </label>
+
+      <input
+        id="recherche"
+        class="input"
+        name="recherche"
+        placeholder="Titre, description, adresse..."
+        [ngModel]="recherche()"
+        (ngModelChange)="recherche.set($event)">
+
+    </div>
+
+    <div class="field">
+
+      <label for="statut">
+        Statut
+      </label>
+
+      <select
+        id="statut"
+        name="statut"
+        class="input"
+        [ngModel]="statut()"
+        (ngModelChange)="statut.set($event)">
+
+        <option [ngValue]="null">
+          Tous les statuts
+        </option>
+
+        @for (s of statuts; track s) {
+
+          <option [ngValue]="s">
+            {{ libellesStatut[s] }}
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+    <div class="field">
+
+      <label for="type">
+        Type d'urgence
+      </label>
+
+      <select
+        id="type"
+        name="type"
+        class="input"
+        [ngModel]="type()"
+        (ngModelChange)="type.set($event)">
+
+        <option [ngValue]="null">
+          Tous les types
+        </option>
+
+        @for (t of types; track t) {
+
+          <option [ngValue]="t">
+            {{ libellesType[t] }}
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+    <button
+      type="submit"
+      class="btn btn-primary"
+      [disabled]="chargement()">
+
+      Rechercher
+
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-outline"
+      [disabled]="chargement()"
+      (click)="reinitialiser()">
+
+      Réinitialiser
+
+    </button>
+
+  </form>
+
+  @if (chargement()) {
+
+    <p>Chargement des incidents...</p>
+
+  }
+
+  @if (donnees(); as page) {
+
+    <p class="aide">
+      {{ page.totalElements }} incident(s)
+    </p>
+
+    <div class="table-scroll">
+
+      <table class="incidents-table">
+
+        <thead>
+
+          <tr>
+            <th>Incident</th>
+            <th>Type</th>
+            <th>Localisation</th>
+            <th>Victimes</th>
+            <th>Priorité</th>
+            <th>Statut</th>
+            <th>Date</th>
+            <th>Action</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          @for (i of page.content; track i.id) {
+
+            <tr>
+
+              <td>
+
+                <strong>
+                  {{ i.titre || 'Incident sans titre' }}
+                </strong>
+
+                <small class="mono">
+                  {{ i.id.slice(0, 8) }}
+                </small>
+
+              </td>
+
+              <td>
+                {{ i.type
+                  ? libellesType[i.type]
+                  : 'Non classé' }}
+              </td>
+
+              <td>
+                {{ i.adresse || 'Non renseignée' }}
+              </td>
+
+              <td>
+                {{ i.nombreVictimes ?? 'Inconnu' }}
+              </td>
+
+              <td>
+
+                <span
+                  class="priorite"
+                  [attr.data-priorite]="i.priorite">
+
+                  {{ i.priorite
+                    ? libellesPriorite[i.priorite]
+                    : 'Non évaluée' }}
+
+                </span>
+
+                @if (i.scorePriorite !== null) {
+
+                  <small>
+                    {{ i.scorePriorite }}/100
+                  </small>
+
+                }
+
+              </td>
+
+              <td>
+
+                <span
+                  class="statut"
+                  [attr.data-statut]="i.statut">
+
+                  {{ libellesStatut[i.statut] }}
+
+                </span>
+
+              </td>
+
+              <td>
+                {{ i.creeLe |
+                   date:'dd/MM/yyyy HH:mm' }}
+              </td>
+
+              <td>
+
+                <a
+                  class="btn btn-outline"
+                  [routerLink]="[
+                    '/urgences/incidents',
+                    i.id
+                  ]">
+
+                  Détails
+
+                </a>
+
+              </td>
+
+            </tr>
+
+          } @empty {
+
+            <tr>
+
+              <td colspan="8" class="vide">
+
+                Aucun incident trouvé.
+
+              </td>
+
+            </tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    @if (page.totalPages > 1) {
+
+      <div class="pagination">
+
+        <button
+          class="btn btn-outline"
+          [disabled]="page.first || chargement()"
+          (click)="charger(page.page - 1)">
+
+          Précédent
+
+        </button>
+
+        <span>
+
+          Page {{ page.page + 1 }}
+          / {{ page.totalPages }}
+
+        </span>
+
+        <button
+          class="btn btn-outline"
+          [disabled]="page.last || chargement()"
+          (click)="charger(page.page + 1)">
+
+          Suivant
+
+        </button>
+
+      </div>
+
+    }
+
+  }
+
+</section>

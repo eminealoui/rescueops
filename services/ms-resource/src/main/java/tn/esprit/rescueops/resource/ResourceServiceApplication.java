@@ -2,6 +2,7 @@ package tn.esprit.rescueops.resource;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 
 /**
@@ -10,6 +11,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  * Port 8082. Sécurité, erreurs et événements sont fournis automatiquement par rescueops-common.
  */
 @SpringBootApplication
+@ConfigurationPropertiesScan
 @EnableFeignClients
 public class ResourceServiceApplication {
 

@@ -17,6 +17,7 @@ import tn.esprit.rescueops.dispatch.dto.RecommandationResponse;
 import tn.esprit.rescueops.dispatch.repository.AffectationRepository;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Service métier principal du module Dispatching (ms-dispatch).
@@ -38,15 +39,18 @@ public class AffectationService {
 
     private final AffectationRepository affectationRepository;
     private final ScoringService scoringService;
+    private final IncidentService incidentService;
     private final ResourceClient resourceClient;
     private final RabbitTemplate rabbitTemplate;
 
     public AffectationService(AffectationRepository affectationRepository,
                                ScoringService scoringService,
+                               IncidentService incidentService,
                                ResourceClient resourceClient,
                                RabbitTemplate rabbitTemplate) {
         this.affectationRepository = affectationRepository;
         this.scoringService = scoringService;
+        this.incidentService = incidentService;
         this.resourceClient = resourceClient;
         this.rabbitTemplate = rabbitTemplate;
     }
@@ -56,12 +60,16 @@ public class AffectationService {
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * Retourne les recommandations déjà calculées pour un incident (sans recalcul).
-     * Pour déclencher un (re)calcul, utiliser {@link ScoringService#calculerRecommandations}.
+     * Retourne les recommandations d'un incident. S'il n'y en a pas encore, elles sont calculées maintenant :
+     * l'événement incident.priorise arrive sans jeton utilisateur, donc sans accès à ms-resource ni ms-emergency.
+     * Pour forcer un (re)calcul, utiliser {@link ScoringService#calculerRecommandations}.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public List<RecommandationResponse> getRecommandations(String incidentId) {
-        return scoringService.getRecommandations(incidentId);
+        List<RecommandationResponse> existantes = scoringService.getRecommandations(incidentId);
+        return existantes.isEmpty()
+                ? scoringService.calculerRecommandations(incidentId, null, null, null)
+                : existantes;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -78,6 +86,8 @@ public class AffectationService {
      */
     @Transactional
     public AffectationResponse creerAffectation(AffectationRequest request, String operateurId) {
+        incidentService.verifierAffectable(request.incidentId());
+
         // Vérifier qu'il n'existe pas déjà une affectation active pour cette ressource
         boolean dejaAffectee = affectationRepository.existsByRessourceIdAndStatutIn(
                 request.ressourceId(),
@@ -124,8 +134,10 @@ public class AffectationService {
         }
 
         // Réserver la ressource chez ms-resource
+        ResourceClient.ReservationDto reservation;
         try {
-            resourceClient.reserverRessource(affectation.getRessourceId());
+            reservation = resourceClient.reserverRessource(affectation.getRessourceId(),
+                    new ResourceClient.ReservationRequete(affectation.getIncidentId()));
         } catch (Exception e) {
             log.error("[dispatch] Échec réservation ressource {} : {}", affectation.getRessourceId(), e.getMessage());
             throw new ConflictException("RESSOURCE_RESERVATION_ECHOUEE",
@@ -137,7 +149,7 @@ public class AffectationService {
         Affectation saved = affectationRepository.save(affectation);
 
         // Publier l'événement affectation.confirmee
-        publierAffectationConfirmee(saved);
+        publierAffectationConfirmee(saved, reservation);
 
         log.info("[dispatch] Affectation confirmée id={} par operateurId={}", id, operateurId);
         return toResponse(saved);
@@ -246,13 +258,19 @@ public class AffectationService {
     }
 
     /** Publie l'événement affectation.confirmee sur l'exchange RabbitMQ rescueops.events. */
-    private void publierAffectationConfirmee(Affectation affectation) {
+    private void publierAffectationConfirmee(Affectation affectation, ResourceClient.ReservationDto reservation) {
+        if (reservation.ambulancierKeycloakId() == null) {
+            log.warn("[dispatch] Affectation {} : l'équipe n'a pas de chef, ms-intervention ne créera pas la mission",
+                    affectation.getId());
+        }
         AffectationConfirmeePayload payload = new AffectationConfirmeePayload(
-                affectation.getId().toString(),
+                new UUID(0, affectation.getId()).toString(),
                 affectation.getIncidentId(),
                 affectation.getRessourceId(),
                 affectation.getTypeRessource(),
-                affectation.getOperateurId()
+                affectation.getOperateurId(),
+                reservation.ambulanceId(),
+                reservation.ambulancierKeycloakId()
         );
         RescueOpsEvent<AffectationConfirmeePayload> event =
                 RescueOpsEvent.of(RK_AFFECTATION_CONFIRMEE, payload);
@@ -278,12 +296,15 @@ public class AffectationService {
 
     /**
      * Payload de l'événement affectation.confirmee, consommé par ms-intervention et ms-emergency.
+     * affectationId : l'identifiant numérique écrit au format UUID, attendu par ms-intervention (12 donne ...-00000000000c).
      */
     public record AffectationConfirmeePayload(
             String affectationId,
             String incidentId,
             String ressourceId,
             String typeRessource,
-            String operateurId
+            String operateurId,
+            String ambulanceId,
+            String ambulancierKeycloakId
     ) {}
 }

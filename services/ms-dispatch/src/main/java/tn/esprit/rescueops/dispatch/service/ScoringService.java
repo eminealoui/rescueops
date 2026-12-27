@@ -40,11 +40,14 @@ public class ScoringService {
 
     private final ResourceClient resourceClient;
     private final RecommandationRepository recommandationRepository;
+    private final IncidentService incidentService;
 
     public ScoringService(ResourceClient resourceClient,
-                          RecommandationRepository recommandationRepository) {
+                          RecommandationRepository recommandationRepository,
+                          IncidentService incidentService) {
         this.resourceClient = resourceClient;
         this.recommandationRepository = recommandationRepository;
+        this.incidentService = incidentService;
     }
 
     /**
@@ -63,6 +66,15 @@ public class ScoringService {
 
         log.info("[scoring] Calcul des recommandations pour incidentId={} lat={} lon={}",
                 incidentId, latIncident, lonIncident);
+
+        // Coordonnées non fournies : on les lit dans ms-emergency (OpenFeign)
+        if (latIncident == null || lonIncident == null) {
+            var incident = incidentService.chercher(incidentId).orElse(null);
+            latIncident = incident == null ? null : incident.latitude();
+            lonIncident = incident == null ? null : incident.longitude();
+        }
+        final Double lat = latIncident;
+        final Double lon = lonIncident;
 
         // 1. Supprimer les anciennes recommandations pour ce même incident (recalcul propre)
         recommandationRepository.deleteByIncidentId(incidentId);
@@ -83,7 +95,7 @@ public class ScoringService {
 
         // 3. Calculer le score de chaque ressource
         List<Recommandation> recommandations = ressources.stream()
-                .map(r -> calculerScore(incidentId, latIncident, lonIncident, r))
+                .map(r -> calculerScore(incidentId, lat, lon, r))
                 .sorted(Comparator.comparingDouble(Recommandation::getScore).reversed())
                 .toList();
 

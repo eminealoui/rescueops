@@ -1,0 +1,311 @@
+<section class="card doublons">
+
+  <div class="entete">
+
+    <div>
+
+      <div class="eyebrow">
+        Analyse intelligente
+      </div>
+
+      <h2>Détection des doublons</h2>
+
+      <p class="aide">
+        Identifiez les signalements susceptibles
+        de concerner le même événement.
+      </p>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="chargement() || fusionEnCours()"
+      (click)="rechercher()">
+
+      {{ chargement()
+        ? 'Analyse en cours...'
+        : 'Rechercher les doublons' }}
+
+    </button>
+
+  </div>
+
+  <div class="criteres">
+
+    <div>
+      <strong>Distance GPS</strong>
+      <small>40 points</small>
+    </div>
+
+    <div>
+      <strong>Proximité temporelle</strong>
+      <small>20 points</small>
+    </div>
+
+    <div>
+      <strong>Type d'urgence</strong>
+      <small>20 points</small>
+    </div>
+
+    <div>
+      <strong>Similarité textuelle</strong>
+      <small>20 points</small>
+    </div>
+
+  </div>
+
+  @if (chargement()) {
+
+    <p class="aide">
+      Analyse des incidents proches...
+    </p>
+
+  }
+
+  @if (rechercheEffectuee()) {
+
+    <p class="nombre">
+      {{ candidats().length }} doublon(s) potentiel(s)
+    </p>
+
+    @for (d of candidats(); track d.incidentId) {
+
+      <article class="candidat">
+
+        <div class="candidat-entete">
+
+          <div>
+
+            <h3>
+              {{ d.titre || 'Incident sans titre' }}
+            </h3>
+
+            <p class="aide">
+              {{ d.creeLe | date:'dd/MM/yyyy HH:mm' }}
+            </p>
+
+          </div>
+
+          <div class="score-zone">
+
+            <small>Similarité</small>
+
+            <strong
+              class="num score"
+              [class.probable]="d.scoreSimilarite >= 80">
+
+              {{ d.scoreSimilarite }} %
+
+            </strong>
+
+          </div>
+
+        </div>
+
+        <div class="progression">
+
+          <div
+            class="progression-valeur"
+            [style.width.%]="d.scoreSimilarite">
+          </div>
+
+        </div>
+
+        <p class="description">
+
+          {{ d.description }}
+
+        </p>
+
+        <div class="meta">
+
+          <span>
+            {{ d.type
+              ? types[d.type]
+              : 'Non classé' }}
+          </span>
+
+          <span class="tag">
+            {{ statuts[d.statut] }}
+          </span>
+
+        </div>
+
+        <div class="mesures">
+
+          <div>
+
+            <small>Distance</small>
+
+            <strong>
+              {{ d.distanceMetres | number:'1.0-0' }} m
+            </strong>
+
+          </div>
+
+          <div>
+
+            <small>Écart temporel</small>
+
+            <strong>
+              {{ d.ecartMinutes }} min
+            </strong>
+
+          </div>
+
+          <div>
+
+            <small>Similarité textuelle</small>
+
+            <strong>
+
+              {{ d.similariteTexte * 100
+                 | number:'1.0-1' }} %
+
+            </strong>
+
+          </div>
+
+        </div>
+
+        <div
+          class="recommandation"
+          [class.probable]="d.scoreSimilarite >= 80">
+
+          {{ d.scoreSimilarite >= 80
+            ? 'Doublon très probable'
+            : 'Doublon possible' }}
+
+        </div>
+
+        <div class="actions">
+
+          <a
+            class="btn btn-outline"
+            [routerLink]="[
+              '/urgences/incidents',
+              d.incidentId
+            ]">
+
+            Consulter le signalement
+
+          </a>
+
+          @if (d.statut === 'SIGNALE') {
+
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="fusionEnCours()"
+              (click)="selectionner(d)">
+
+              Fusionner
+
+            </button>
+
+          } @else {
+
+            <small class="aide">
+              Seuls les signalements non validés
+              peuvent être fusionnés comme secondaires.
+            </small>
+
+          }
+
+        </div>
+
+        @if (
+          selection()?.incidentId === d.incidentId
+        ) {
+
+          <div class="confirmation">
+
+            <h3>Confirmer la fusion</h3>
+
+            <p>
+              Ce signalement sera rattaché
+              à l'incident principal et passera
+              au statut Fusionné.
+            </p>
+
+            <label [for]="'motif-' + d.incidentId">
+
+              Motif de fusion *
+
+            </label>
+
+            <textarea
+              [id]="'motif-' + d.incidentId"
+              class="textarea"
+              rows="3"
+              maxlength="500"
+              [ngModel]="motif()"
+              (ngModelChange)="motif.set($event)"
+              [disabled]="fusionEnCours()"
+              placeholder="Justifiez votre décision...">
+
+            </textarea>
+
+            <small class="aide">
+
+              {{ motif().length }}/500 caractères
+
+            </small>
+
+            <div class="actions">
+
+              <button
+                type="button"
+                class="btn btn-outline"
+                [disabled]="fusionEnCours()"
+                (click)="annuler()">
+
+                Annuler
+
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="
+                  fusionEnCours() ||
+                  !motif().trim()
+                "
+                (click)="fusionner()">
+
+                {{ fusionEnCours()
+                  ? 'Fusion en cours...'
+                  : 'Confirmer la fusion' }}
+
+              </button>
+
+            </div>
+
+          </div>
+
+        }
+
+      </article>
+
+    } @empty {
+
+      <div class="vide">
+
+        Aucun signalement similaire détecté.
+
+      </div>
+
+    }
+
+  }
+
+  <p class="avertissement">
+
+    Le score constitue une recommandation.
+    L'opérateur doit vérifier les informations
+    avant de confirmer une fusion.
+
+  </p>
+
+</section>

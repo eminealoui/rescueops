@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Ressources fictives du profil {@code demo} : remplace ms-resource tant que son API n'existe pas.
+ * Ressources fictives du profil {@code demo} : permet de tester ms-dispatch seul, sans lancer ms-resource.
  * <p>
  * La réservation et la libération ne font rien : la disponibilité n'est pas suivie.
  */
@@ -33,9 +33,10 @@ public class DemoResourceClient implements ResourceClient {
                 .toList();
     }
 
+    /** Pas de chef d'équipe en démo : l'affectation est confirmée, mais ms-intervention ne crée pas de mission. */
     @Override
-    public void reserverRessource(String id) {
-        // Aucun état à mettre à jour en démo.
+    public ReservationDto reserverRessource(String id, ReservationRequete requete) {
+        return new ReservationDto(id, null);
     }
 
     @Override
