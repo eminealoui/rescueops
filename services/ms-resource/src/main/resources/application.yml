@@ -10,6 +10,14 @@ spring:
     name: ms-resource
   config:
     import: classpath:rescueops-logging.properties,optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  # Appels OpenFeign : délais courts, un service lent ne doit pas bloquer les autres.
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 5000
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3307/resource_db}
     username: ${DB_USER:resource_svc}
@@ -29,6 +37,14 @@ spring:
     port: 5672
     username: ${RABBITMQ_USER:rescueops}
     password: ${RABBITMQ_PASSWORD:dev_rabbitmq}
+    listener:
+      simple:
+        # 3 tentatives, puis le message part dans la file des échecs (DLQ) au lieu de boucler.
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1s
 
 eureka:
   client:
@@ -44,3 +60,7 @@ management:
     health:
       probes:
         enabled: true
+
+rescueops:
+  resource:
+    marge-maintenance: 2h   # une ambulance dont la maintenance commence dans ce délai n'est plus proposée

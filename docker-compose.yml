@@ -99,6 +99,9 @@ services:
     build:
       context: infrastructure/nginx
     image: rescueops/lb:dev
+    environment:
+      # Clé Geoapify (géocodage), lue dans .env ; jamais dans le code. Vide = géocodage désactivé.
+      GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
     ports:
       - "127.0.0.1:${GATEWAY_HOST_PORT:-8090}:80"
       - "127.0.0.1:8443:443"

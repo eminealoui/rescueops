@@ -1,0 +1,12 @@
+# Géocodage inverse Geoapify relayé par Nginx (écran « Déclarer une urgence »).
+# La clé vient de GEOAPIFY_API_KEY (.env), insérée au démarrage du conteneur (envsubst) :
+# elle n'est ni dans le code ni visible dans le navigateur, et la CSP reste limitée à notre site.
+limit_req zone=api_par_ip burst=10 nodelay;
+proxy_pass https://api.geoapify.com/v1/geocode/reverse?$args&apiKey=${GEOAPIFY_API_KEY};
+proxy_ssl_server_name on;
+proxy_set_header Host api.geoapify.com;
+proxy_set_header Cookie "";
+proxy_set_header Authorization "";
+proxy_connect_timeout 5s;
+proxy_read_timeout 10s;
+include /etc/nginx/conf.d/rescueops-headers.inc;

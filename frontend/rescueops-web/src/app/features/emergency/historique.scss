@@ -1,0 +1,136 @@
+.historique {
+  margin-top: 24px;
+  padding: 24px;
+  display: grid;
+  gap: 20px;
+}
+
+.card:hover {
+  transform: none;
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+h2 {
+  font-size: 21px;
+  margin: 5px 0;
+}
+
+.aide {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.timeline {
+  padding: 12px 0;
+}
+
+.evenement {
+  position: relative;
+  padding: 0 0 28px 28px;
+  border-left: 2px solid var(--line);
+  margin-left: 8px;
+}
+
+.evenement:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+
+.point {
+  position: absolute;
+  left: -8px;
+  top: 5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--brand);
+  border: 3px solid var(--surface);
+  box-sizing: content-box;
+}
+
+.point[data-action="VALIDATION"],
+.point[data-action="CLOTURE"] {
+  background: var(--ok);
+}
+
+.point[data-action="REJET"] {
+  background: var(--danger);
+}
+
+.point[data-action="DEBUT_TRAITEMENT"] {
+  background: var(--warn);
+}
+
+.contenu {
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  padding: 18px;
+  display: grid;
+  gap: 10px;
+}
+
+.date {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+h3 {
+  font-size: 17px;
+  margin: 0;
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.transition {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.statut {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.statut[data-statut="CLOTURE"],
+.statut[data-statut="VALIDE"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.statut[data-statut="REJETE"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.statut[data-statut="SIGNALE"] {
+  background: var(--warn-soft);
+  color: var(--text);
+}
+
+.auteur {
+  color: var(--text-3);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.vide {
+  padding: 25px;
+  text-align: center;
+  color: var(--text-2);
+}
