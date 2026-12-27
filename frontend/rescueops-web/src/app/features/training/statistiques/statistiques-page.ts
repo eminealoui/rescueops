@@ -32,9 +32,39 @@ interface OptionIndicateur {
 }
 
 interface PointGraphique {
-  libelle: string;
-  valeur: number | null;
+  centre: number;
+  debut: string;
+  fin: string;
+  hauteur: number;
+  index: number;
   largeur: number;
+  repere: string;
+  x: number;
+  y: number;
+  valeur: number | null;
+  valeurAccessible: string;
+}
+
+interface GraduationGraphique {
+  libelle: string;
+  valeur: number;
+  y: number;
+}
+
+interface GraphiqueSerie {
+  graduations: GraduationGraphique[];
+  largeurMinimum: number;
+  points: PointGraphique[];
+  avecValeurs: boolean;
+  avecActivite: boolean;
+}
+
+interface TrancheFormation {
+  decalage: number;
+  classe: 'publiees' | 'brouillons' | 'archivees';
+  libelle: string;
+  nombre: number;
+  pourcentage: number;
 }
 
 interface PerformanceFormation {
@@ -47,6 +77,11 @@ interface PerformanceFormation {
 const TAILLE_PAGE_FORMATIONS = 20;
 const TAILLE_PAGE_CHOIX = 100;
 const JOURS_MAX = 366;
+const GRAPH_TOP = 24;
+const GRAPH_BOTTOM = 250;
+const GRAPH_LEFT = 64;
+const GRAPH_RIGHT = 968;
+const MAX_FORMATIONS_GRAPHIQUE = 5;
 
 const INDICATEURS_SERIE: readonly OptionIndicateur[] = [
   { id: 'formationsCreees', libelle: 'Formations créées', unite: 'nombre' },
@@ -83,6 +118,8 @@ export class StatistiquesPage implements OnInit {
   protected readonly au = new FormControl(this.aujourdhuiUtc, { nonNullable: true });
   protected readonly formationId = new FormControl('', { nonNullable: true });
   protected readonly indicateurChoisi = new FormControl<IndicateurSerie>('inscriptions', { nonNullable: true });
+  protected readonly masquerSansActivite = signal(false);
+  protected readonly afficherToutesFormationsGraphiques = signal(false);
   protected readonly indicateursSerie = INDICATEURS_SERIE;
 
   private readonly indicateurActif = toSignal(
@@ -99,6 +136,7 @@ export class StatistiquesPage implements OnInit {
   protected readonly formationSelectionnee = signal<FormationResponse | null>(null);
   protected readonly erreurFiltres = signal<string | null>(null);
   protected readonly requeteActive = signal<StatistiquesRequest | null>(null);
+  protected readonly pointActif = signal<PointGraphique | null>(null);
 
   protected readonly optionsFormations = computed(() => {
     const formations = this.pageChoix()?.content ?? [];
@@ -109,23 +147,54 @@ export class StatistiquesPage implements OnInit {
     return formations;
   });
 
-  protected readonly pointsSerie = computed<PointGraphique[]>(() => {
+  protected readonly graphiqueSerie = computed<GraphiqueSerie>(() => {
     const response = this.donnees();
-    if (!response) return [];
+    if (!response) return { points: [], graduations: [], largeurMinimum: 520, avecValeurs: false, avecActivite: false };
 
-    const points = response.series.map((point) => ({
-      libelle: libelleIntervalle(point),
-      valeur: valeurSerie(point, this.indicateurActif()),
-    }));
-    const option = INDICATEURS_SERIE.find((item) => item.id === this.indicateurActif());
-    const maximum = option?.unite !== 'nombre'
-      ? 100
-      : Math.max(0, ...points.flatMap((point) => point.valeur === null ? [] : [point.valeur]));
+    const indicateur = this.indicateurActif();
+    const valeurs = response.series.map((point) => valeurSerie(point, indicateur));
+    const option = INDICATEURS_SERIE.find((item) => item.id === indicateur);
+    const maximumObserve = Math.max(0, ...valeurs.flatMap((point) => point === null ? [] : [point]));
+    const axe = axeGraphique(maximumObserve, option?.unite ?? 'nombre');
+    const plotHeight = GRAPH_BOTTOM - GRAPH_TOP;
+    const slot = (GRAPH_RIGHT - GRAPH_LEFT) / Math.max(1, response.series.length);
+    const largeurBarre = Math.min(24, Math.max(5, slot * 0.66));
+    const points = response.series.map((source, index) => {
+      const valeur = valeurs[index] ?? null;
+      const hauteur = valeur === null ? 9
+        : valeur === 0 ? 2
+          : Math.max(2, Math.min(plotHeight, (valeur / axe.maximum) * plotHeight));
+      const x = GRAPH_LEFT + slot * index + (slot - largeurBarre) / 2;
+      return {
+        centre: GRAPH_LEFT + slot * (index + 0.5),
+        debut: source.debut,
+        fin: source.fin,
+        hauteur,
+        index,
+        largeur: largeurBarre,
+        repere: repereIntervalle(response.series, index),
+        x,
+        y: GRAPH_BOTTOM - hauteur,
+        valeur,
+        valeurAccessible: `${libelleIntervalle(source)} — ${this.libelleIndicateur()} : ${valeur === null ? 'donnée non calculable' : this.valeurPoint(valeur)}`,
+      };
+    });
+    const graduations = Array.from({ length: axe.nombreGraduations + 1 }, (_, index) => {
+      const valeur = index * axe.pas;
+      return {
+        valeur,
+        y: GRAPH_BOTTOM - (valeur / axe.maximum) * plotHeight,
+        libelle: this.mesure(valeur),
+      };
+    });
 
-    return points.map((point) => ({
-      ...point,
-      largeur: point.valeur === null || maximum === 0 ? 0 : Math.min(100, (point.valeur / maximum) * 100),
-    }));
+    return {
+      points,
+      graduations,
+      largeurMinimum: Math.max(520, response.series.length * 16 + 74),
+      avecValeurs: valeurs.some((value) => value !== null),
+      avecActivite: valeurs.some((value) => value !== null && value > 0),
+    };
   });
 
   protected readonly performances = computed<PerformanceFormation[]>(() =>
@@ -137,12 +206,79 @@ export class StatistiquesPage implements OnInit {
     })),
   );
 
-  protected readonly maximumCertifications = computed(() => {
+  protected readonly performancesDisponibles = computed(() => {
+    const rows = this.performances();
+    return this.masquerSansActivite()
+      ? rows.filter((item) => aUneActivitePerformance(item.formation))
+      : rows;
+  });
+
+  protected readonly performancesGraphique = computed(() => {
+    const rows = this.performancesDisponibles();
+    return this.afficherToutesFormationsGraphiques() ? rows : rows.slice(0, MAX_FORMATIONS_GRAPHIQUE);
+  });
+
+  protected readonly certificationsDisponibles = computed(() => {
     const rows = this.donnees()?.formations.content ?? [];
+    return this.masquerSansActivite()
+      ? rows.filter((formation) => aUneActiviteCertification(formation))
+      : rows;
+  });
+
+  protected readonly certificationsGraphique = computed(() => {
+    const rows = this.certificationsDisponibles();
+    return this.afficherToutesFormationsGraphiques() ? rows : rows.slice(0, MAX_FORMATIONS_GRAPHIQUE);
+  });
+
+  protected readonly graphiquesOntPlusDeCinqFormations = computed(() =>
+    this.performancesDisponibles().length > MAX_FORMATIONS_GRAPHIQUE
+      || this.certificationsDisponibles().length > MAX_FORMATIONS_GRAPHIQUE,
+  );
+
+  protected readonly maximumCertifications = computed(() => {
+    const rows = this.certificationsDisponibles();
     return Math.max(0, ...rows.flatMap((formation) => [
       formation.certifications.delivreesSurPeriode,
       formation.certifications.validesALaDateDuCalcul,
     ]));
+  });
+
+  protected readonly repartitionFormations = computed<TrancheFormation[]>(() => {
+    const formations = this.donnees()?.indicateurs.formations;
+    if (!formations || formations.total <= 0) return [];
+    let decalage = 0;
+    return [
+      { classe: 'publiees' as const, libelle: 'Publiées', nombre: formations.publiees },
+      { classe: 'brouillons' as const, libelle: 'Brouillons', nombre: formations.brouillons },
+      { classe: 'archivees' as const, libelle: 'Archivées', nombre: formations.archivees },
+    ].map((tranche) => {
+      const pourcentage = Math.max(0, Math.min(100, (tranche.nombre / formations.total) * 100));
+      const resultat = { ...tranche, pourcentage, decalage: -decalage };
+      decalage += pourcentage;
+      return resultat;
+    });
+  });
+
+  protected readonly placesSessions = computed(() => {
+    const sessions = this.donnees()?.indicateurs.sessions;
+    if (!sessions) return null;
+    const inscrites = sessions.inscriptionsRetenues;
+    const places = sessions.placesOffertes;
+    const disponibles = Math.max(0, places - inscrites);
+    return {
+      inscrites,
+      places,
+      disponibles,
+      partInscrites: places > 0 ? Math.min(100, Math.max(0, (inscrites / places) * 100)) : 0,
+      partDisponibles: places > 0 ? Math.min(100, Math.max(0, (disponibles / places) * 100)) : 0,
+      taux: sessions.tauxRemplissage,
+    };
+  });
+
+  protected readonly raccourciActif = computed<number | null>(() => {
+    const request = this.requeteActive();
+    if (!request || request.au !== this.aujourdhuiUtc) return null;
+    return [7, 30, 90, 365].find((jours) => request.du === dateAvant(request.au, jours - 1)) ?? null;
   });
 
   protected readonly portee = computed(() => {
@@ -158,8 +294,12 @@ export class StatistiquesPage implements OnInit {
         this.chargement.set(true);
         this.erreur.set(null);
         this.donnees.set(null);
+        this.pointActif.set(null);
         return this.api.statistiques(request, new HttpContext().set(ERREUR_GEREE, true)).pipe(
-          tap((response) => this.donnees.set(response)),
+          tap((response) => {
+            this.donnees.set(response);
+            this.afficherToutesFormationsGraphiques.set(false);
+          }),
           catchError((error: unknown) => {
             this.erreur.set(error);
             return EMPTY;
@@ -211,6 +351,12 @@ export class StatistiquesPage implements OnInit {
     };
     this.requeteActive.set(request);
     this.requetes.next(request);
+  }
+
+  protected appliquerRaccourci(jours: number): void {
+    this.au.setValue(this.aujourdhuiUtc);
+    this.du.setValue(dateAvant(this.aujourdhuiUtc, jours - 1));
+    this.appliquerFiltres();
   }
 
   protected reinitialiserFiltres(): void {
@@ -282,6 +428,46 @@ export class StatistiquesPage implements OnInit {
 
   protected intervalle(point: StatistiquesPointSerie): string {
     return point.debut === point.fin ? this.date(point.debut) : `${this.date(point.debut)} – ${this.date(point.fin)}`;
+  }
+
+  protected progressionOffset(value: number | null): number {
+    if (value === null) return 100;
+    return 100 - Math.max(0, Math.min(100, value));
+  }
+
+  protected activerPoint(point: PointGraphique): void {
+    this.pointActif.set(point);
+  }
+
+  protected retirerPoint(point: PointGraphique, event: Event): void {
+    const target = event.currentTarget as SVGElement;
+    if (document.activeElement === target || target.matches(':hover')) return;
+    if (this.pointActif() === point) this.pointActif.set(null);
+  }
+
+  protected naviguerPoint(point: PointGraphique, event: KeyboardEvent): void {
+    const points = (event.currentTarget as SVGElement).closest('svg')?.querySelectorAll<SVGGElement>('.point-svg');
+    if (!points?.length) return;
+    let index = point.index;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') index = Math.max(0, index - 1);
+    else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') index = Math.min(points.length - 1, index + 1);
+    else if (event.key === 'Home') index = 0;
+    else if (event.key === 'End') index = points.length - 1;
+    else return;
+    event.preventDefault();
+    points.item(index)?.focus();
+  }
+
+  protected effacerPointActif(): void {
+    this.pointActif.set(null);
+  }
+
+  protected modifierMasquageSansActivite(event: Event): void {
+    this.masquerSansActivite.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected basculerFormationsGraphiques(): void {
+    this.afficherToutesFormationsGraphiques.update((afficher) => !afficher);
   }
 
   protected valeurPoint(value: number | null): string {
@@ -367,6 +553,49 @@ function valeurSerie(point: StatistiquesPointSerie, indicateur: IndicateurSerie)
     case 'simulationsTerminees': return point.simulationsTerminees;
     case 'scoreMoyenSimulationsTerminees': return point.scoreMoyenSimulationsTerminees;
   }
+}
+
+function aUneActivitePerformance(formation: StatistiquesFormation): boolean {
+  return formation.qcm.tentatives > 0
+    || formation.simulations.demarrees > 0
+    || formation.simulations.terminees > 0;
+}
+
+function aUneActiviteCertification(formation: StatistiquesFormation): boolean {
+  return formation.certifications.delivreesSurPeriode > 0
+    || formation.certifications.validesALaDateDuCalcul > 0;
+}
+
+function repereIntervalle(series: readonly StatistiquesPointSerie[], index: number): string {
+  const point = series[index];
+  if (!point) return '';
+  const date = new Date(`${point.debut}T00:00:00Z`);
+  const dernier = index === series.length - 1;
+  const intervalleRepere = Math.max(1, Math.ceil((series.length - 1) / 7));
+  if (index !== 0 && !dernier && index % intervalleRepere !== 0) return '';
+  const format: Intl.DateTimeFormatOptions = series.length > 31
+    ? { month: 'short', year: '2-digit', timeZone: 'UTC' as const }
+    : { day: 'numeric', month: 'short', timeZone: 'UTC' as const };
+  return new Intl.DateTimeFormat('fr-FR', format).format(date);
+}
+
+function axeGraphique(maximumObserve: number, unite: OptionIndicateur['unite']): {
+  maximum: number;
+  nombreGraduations: number;
+  pas: number;
+} {
+  if (unite === 'score' || (unite === 'taux' && maximumObserve <= 100)) {
+    return { maximum: 100, nombreGraduations: 4, pas: 25 };
+  }
+  if (maximumObserve <= 4) return { maximum: 4, nombreGraduations: 4, pas: 1 };
+
+  const brut = maximumObserve / 4;
+  const ordre = 10 ** Math.floor(Math.log10(brut));
+  const ratio = brut / ordre;
+  const facteur = ratio <= 1 ? 1 : ratio <= 2 ? 2 : ratio <= 2.5 ? 2.5 : ratio <= 5 ? 5 : 10;
+  const pas = facteur * ordre;
+  const maximum = Math.ceil(maximumObserve / pas) * pas;
+  return { maximum, nombreGraduations: Math.round(maximum / pas), pas };
 }
 
 function libelleIntervalle(point: StatistiquesPointSerie): string {
