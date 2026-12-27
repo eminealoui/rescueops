@@ -1,0 +1,375 @@
+<div class="page">
+  
+
+  
+
+  <main class="contenu">
+    <section class="hero rise">
+      <div class="eyebrow">Module 04 · Gestion des interventions</div>
+      <h1>Chaque intervention, <em>au bon moment.</em></h1>
+      <p>Coordonnez les missions, suivez les ambulanciers, visualisez les itinéraires et centralisez les rapports.</p>
+      <div class="indicateurs">
+        <div class="indicateur"><span>Missions</span><strong class="num">{{ total() }}</strong><small>Total accessible</small></div>
+        <div class="indicateur"><span>En route</span><strong class="num">{{ enRoute() }}</strong><small>Page actuelle</small></div>
+        <div class="indicateur"><span>Sur place</span><strong class="num">{{ surPlace() }}</strong><small>Page actuelle</small></div>
+        <div class="indicateur"><span>Terminées</span><strong class="num">{{ terminees() }}</strong><small>Page actuelle</small></div>
+      </div>
+    </section>
+
+    <section class="missions-section rise">
+      <div class="section-entete">
+        <div><div class="eyebrow">Vue opérationnelle</div><h2>Missions d'intervention</h2></div>
+        <div class="actions-liste">
+          <button type="button" class="btn btn-outline" (click)="charger()" [disabled]="chargement() || !auth.isAuthenticated()">Actualiser</button>
+          @if (peutCreer()) {
+            <button type="button" class="btn btn-primary" [attr.aria-expanded]="formulaireVisible()" (click)="formulaireVisible.set(!formulaireVisible())">
+              {{ formulaireVisible() ? 'Masquer le formulaire' : 'Mission de test +' }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (formulaireVisible() && peutCreer()) {
+        <form class="card creation" (ngSubmit)="creerMission()">
+          <div class="eyebrow">Mode démonstration</div>
+          <h3>Créer une mission manuelle</h3>
+          <p class="note">Une mission créée ici n'a ni incident, ni ambulance, ni ambulancier affecté. Les vraies affectations viennent de Dispatch.</p>
+          <label for="nouveau-commentaire">Commentaire de mission</label>
+          <div class="ligne-formulaire">
+            <input id="nouveau-commentaire" name="nouveau-commentaire" class="input" type="text" required maxlength="500"
+                   [ngModel]="nouveauCommentaire()" (ngModelChange)="nouveauCommentaire.set($event)" placeholder="Ex. Exercice d'intervention à Tunis" />
+            <button type="submit" class="btn btn-primary" [disabled]="actionEnCours() || !nouveauCommentaire().trim()">Créer</button>
+          </div>
+        </form>
+      }
+
+      @if (erreurAction() && !selection()) {
+        <div class="alerte alerte-erreur" role="alert">{{ erreurAction() }}</div>
+      }
+
+      <div class="barre-filtres">
+        <div class="chips" role="group" aria-label="Filtrer par statut sur la page actuelle">
+          @for (f of filtres; track f.valeur) {
+            <button type="button" class="chip" [class.on]="filtre() === f.valeur" [attr.aria-pressed]="filtre() === f.valeur"
+                    (click)="filtre.set(f.valeur)">{{ f.nom }}</button>
+          }
+        </div>
+        <label class="recherche-label" for="chercher-mission">Recherche sur la page</label>
+        <input id="chercher-mission" class="input recherche" type="search" placeholder="ID, incident, commentaire..."
+               [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+      </div>
+
+      @if (!auth.isAuthenticated()) {
+        <div class="card message"><h3>Connexion requise</h3><p>Connecte-toi à Keycloak pour consulter les missions.</p>
+          <button type="button" class="btn btn-primary" (click)="auth.login()">Se connecter</button>
+        </div>
+      } @else if (chargement()) {
+        <div class="card message" role="status">Chargement des missions…</div>
+      } @else if (erreur()) {
+        <div class="card message" role="alert"><h3>Chargement impossible</h3><p>{{ erreur() }}</p>
+          <button type="button" class="btn btn-outline" (click)="charger()">Réessayer</button>
+        </div>
+      } @else {
+        <div class="grille-missions">
+          @for (mission of missionsVisibles(); track mission.id) {
+            <button type="button" class="card carte-mission" (click)="ouvrirDetail(mission)"
+                    [attr.aria-label]="'Ouvrir le détail de la mission ' + code(mission.id)">
+              <div class="mission-entete">
+                <span class="mono identifiant">{{ code(mission.id) }}</span>
+                <span [class]="classeStatut(mission.statut)">{{ libelles[mission.statut] }}</span>
+              </div>
+              <h3>{{ mission.commentaire }}</h3>
+              <div class="meta"><span>Origine</span><strong>{{ mission.affectationId ? 'Dispatch' : 'Manuelle' }}</strong></div>
+              <div class="meta"><span>Ambulance</span><strong class="mono">{{ mission.ambulanceId ? code(mission.ambulanceId, 'AMB') : 'Non affectée' }}</strong></div>
+              <div class="meta"><span>Créée le</span><strong>{{ mission.creeLe | date:'dd/MM/yyyy HH:mm' }}</strong></div>
+              <div class="ouvrir">Consulter le détail →</div>
+            </button>
+          } @empty {
+            <div class="card message"><h3>Aucune mission</h3><p>Aucune mission ne correspond à ce filtre sur cette page.</p></div>
+          }
+        </div>
+        <div class="pagination">
+          <span>{{ total() }} missions accessibles · Page {{ page() + 1 }} / {{ totalPages() || 1 }}</span>
+          <div class="pagination-actions">
+            <button type="button" class="btn btn-outline" (click)="precedent()" [disabled]="page() === 0">Précédente</button>
+            <button type="button" class="btn btn-outline" (click)="suivant()" [disabled]="page() + 1 >= totalPages()">Suivante</button>
+          </div>
+        </div>
+        <p class="precision">Les filtres, la recherche et les trois compteurs de statut portent sur la page actuellement chargée (10 missions). Le total provient de MySQL.</p>
+      }
+    </section>
+  </main>
+
+  @if (selection(); as mission) {
+    <button type="button" class="fond-tiroir" aria-label="Fermer le détail" (click)="fermerDetail()"></button>
+    <aside class="tiroir" role="dialog" aria-modal="true" aria-labelledby="titre-detail">
+      <div class="tiroir-entete">
+        <div><div class="eyebrow">Détail de mission</div><h2 id="titre-detail" class="mono">{{ code(mission.id) }}</h2></div>
+        <button type="button" class="fermer" aria-label="Fermer" (click)="fermerDetail()">✕</button>
+      </div>
+      <nav class="onglets-tiroir" aria-label="Sections de la mission">
+        <button type="button" [class.actif]="onglet() === 'resume'" (click)="choisirOnglet('resume')">Détail</button>
+        <button type="button" [class.actif]="onglet() === 'historique'" (click)="choisirOnglet('historique')">Historique</button>
+        <button type="button" [class.actif]="onglet() === 'itineraire'" (click)="choisirOnglet('itineraire')">Itinéraire</button>
+        @if (peutRapport()) {
+          <button type="button" [class.actif]="onglet() === 'rapport'" (click)="choisirOnglet('rapport')">Rapport</button>
+          <button type="button" [class.actif]="onglet() === 'reaffectations'" (click)="choisirOnglet('reaffectations')">Réaffectation</button>
+        }
+      </nav>
+      <div class="tiroir-contenu">
+        @if (erreurAction()) { <div class="alerte alerte-erreur" role="alert">{{ erreurAction() }}</div> }
+        @if (sectionErreur()) { <div class="alerte alerte-erreur" role="alert">{{ sectionErreur() }}</div> }
+        @if (sectionChargement()) { <p class="chargement" role="status">Chargement…</p> }
+
+        @if (onglet() === 'resume') {
+          <span [class]="classeStatut(mission.statut)">{{ libelles[mission.statut] }}</span>
+          <h3 class="nom-mission">{{ mission.commentaire }}</h3>
+          <div class="details">
+            <div><span>ID mission</span><strong class="mono">{{ mission.id }}</strong></div>
+            <div><span>Créée par (Keycloak)</span><strong class="mono">{{ mission.creePar || 'Identifiant non disponible' }}</strong></div>
+            <div><span>Type de création</span><strong>{{ typeCreation(mission) }}</strong></div>
+            <div><span>Affectation Dispatch</span><strong class="mono">{{ mission.affectationId || 'Sans affectation' }}</strong></div>
+            <div><span>Incident associé</span><strong class="mono">{{ mission.incidentId || 'Non renseigné' }}</strong></div>
+            <div><span>Ambulance affectée</span><strong class="mono">{{ mission.ambulanceId || 'Non affectée' }}</strong></div>
+            <div><span>Ambulancier affecté</span><strong class="mono">{{ mission.ambulancierKeycloakId || 'Non affecté' }}</strong></div>
+            <div><span>Service hospitalier</span><strong class="mono">{{ mission.serviceHospitalierId || 'Non confirmé' }}</strong></div>
+            <div><span>Créée le</span><strong>{{ mission.creeLe | date:'dd/MM/yyyy HH:mm' }}</strong></div>
+          </div>
+          @if (peutModifier(mission)) {
+            <section class="bloc">
+              <div class="eyebrow">Suivi opérationnel</div><h3>Avancement de l'intervention</h3>
+              @if (prochainStatut(mission.statut); as prochain) {
+                <p>Prochaine transition : <strong>{{ libelles[prochain] }}</strong></p>
+                <button type="button" class="btn btn-primary" [disabled]="actionEnCours()" (click)="changerStatut(mission)">
+                  {{ actionEnCours() ? 'Enregistrement…' : 'Passer à ' + libelles[prochain] }}
+                </button>
+              } @else {
+                <span class="tag tag-ok">MISSION TERMINÉE</span><p>Le statut ne peut plus être modifié.</p>
+              }
+            </section>
+            @if (mission.statut !== 'TERMINEE') {
+              <section class="bloc">
+                <div class="eyebrow">Informations</div><h3>Commentaire</h3>
+                @if (editionCommentaire()) {
+                  <form (ngSubmit)="enregistrerCommentaire(mission)" class="formulaire">
+                    <label for="modifier-commentaire">Commentaire (500 caractères maximum)</label>
+                    <textarea id="modifier-commentaire" name="modifier-commentaire" class="textarea" rows="3" maxlength="500" required
+                              [ngModel]="commentaireModifie()" (ngModelChange)="commentaireModifie.set($event)"></textarea>
+                    <div class="actions-formulaire">
+                      <button type="button" class="btn btn-outline" (click)="editionCommentaire.set(false)">Annuler</button>
+                      <button type="submit" class="btn btn-primary" [disabled]="actionEnCours() || !commentaireModifie().trim()">Enregistrer</button>
+                    </div>
+                  </form>
+                } @else {
+                  <button type="button" class="btn btn-outline" (click)="editionCommentaire.set(true)">Modifier le commentaire</button>
+                }
+              </section>
+            }
+            @if (!mission.affectationId && mission.statut === 'ACCEPTEE') {
+              <section class="bloc">
+                <button type="button" class="btn btn-supprimer" [disabled]="actionEnCours()" (click)="demanderConfirmation('mission')">Supprimer cette mission de test</button>
+                <p class="note">La suppression peut être refusée par le backend si la mission possède déjà un historique.</p>
+              </section>
+            }
+          } @else {
+            <p class="note bloc">Lecture seule : seules les personnes autorisées par le backend peuvent agir sur cette mission.</p>
+          }
+        }
+
+        @if (onglet() === 'historique' && !sectionChargement()) {
+          <div class="eyebrow">Suivi de l'intervention</div><h3>Historique des statuts</h3>
+          <div class="chronologie">
+            @for (etape of historiqueMission(); track etape.id) {
+              <div class="etape"><span class="point-etape" aria-hidden="true"></span>
+                <div class="etape-contenu">
+                  <strong>{{ etape.ancienStatut || 'CRÉATION' }} → {{ etape.nouveauStatut }}</strong>
+                  <span class="mono">{{ etape.dateChangement | date:'dd/MM/yyyy HH:mm' }}</span>
+                  <small class="mono">Auteur : {{ etape.modifiePar }}</small>
+                </div>
+              </div>
+            } @empty { <p class="note">Aucun changement de statut enregistré.</p> }
+          </div>
+        }
+
+        @if (onglet() === 'itineraire' && !sectionChargement()) {
+          <div class="eyebrow">Déplacement</div><h3>Itinéraire OSRM</h3>
+          @if (itineraire(); as route) {
+            <app-intervention-carte [itineraire]="route" />
+            <div class="info-trajet">
+              <div><span>Distance routière estimée</span><strong class="num">{{ route.distanceKm | number:'1.0-2' }} km</strong></div>
+              <div><span>Durée hors trafic</span><strong class="num">{{ route.dureeEstimeeMinutes }} min</strong></div>
+            </div>
+            <span class="tag tag-warn">{{ route.typeItineraire === 'VERS_INCIDENT' ? 'VERS INCIDENT' : 'VERS HÔPITAL' }}</span>
+            <p class="note">Les deux marqueurs montrent les positions GPS. La ligne pointillée est un repère à vol d'oiseau, pas la géométrie de la route. La distance et la durée viennent du calcul routier OSRM du backend.</p>
+            
+            <div class="actions-navigation">
+
+            <button
+                type="button"
+                class="btn btn-outline"
+                (click)="ouvrirGoogleMaps(route)">
+
+                Ouvrir dans Google Maps
+
+            </button>
+
+            </div>
+
+            @if (peutModifier(mission) && mission.statut !== 'TERMINEE') {
+              <button type="button" class="btn btn-supprimer" [disabled]="actionEnCours()" (click)="demanderConfirmation('itineraire')">Supprimer l'itinéraire</button>
+            }
+          } @else {
+            <p class="note">Aucun itinéraire enregistré pour cette mission.</p>
+          }
+          @if (peutModifier(mission) && mission.statut !== 'TERMINEE') {
+            <form class="formulaire bloc" (ngSubmit)="calculerItineraire(mission)">
+              <div class="eyebrow">Calcul automatique</div><h3>{{ itineraire() ? 'Recalculer l’itinéraire' : 'Créer un itinéraire' }}</h3>
+              <label for="type-route">Destination</label>
+              <select id="type-route" name="type-route" class="select" [ngModel]="routeForm().typeItineraire" (ngModelChange)="changerTypeRoute($event)">
+                <option value="VERS_INCIDENT">Vers l'incident</option>
+                <option value="VERS_HOPITAL">Vers l'hôpital</option>
+              </select>
+              @if (routeForm().typeItineraire === 'VERS_HOPITAL' && !mission.serviceHospitalierId) {
+                <p class="note">Une destination hospitalière confirmée est requise pour ce type d’itinéraire.</p>
+              }
+              <button type="button" class="btn btn-outline" [disabled]="geolocalisationEnCours()"
+                      (click)="utiliserMaPosition()">
+                {{ geolocalisationEnCours() ? 'Localisation en cours…' : 'Utiliser ma position actuelle' }}
+              </button>
+              @if (pointDepart(); as depart) {
+                <p class="note">Départ GPS : <span class="mono">{{ depart.latitude }}, {{ depart.longitude }}</span></p>
+                @if (precisionMetres(); as precision) {
+                  <p class="note">Précision estimée de la localisation : environ {{ precision }} m.</p>
+                }
+              } @else {
+                <p class="note">Départ non défini. Autorise la localisation ou utilise la saisie manuelle.</p>
+              }
+
+              <label>Choisir la destination sur la carte</label>
+              <p class="note">Clique sur la carte pour déposer un repère. Un second clic déplace la destination.</p>
+              <app-selection-destination-carte
+                [depart]="pointDepart()"
+                [destination]="pointDestination()"
+                (destinationChoisie)="choisirDestination($event)" />
+
+              @if (pointDestination(); as arrivee) {
+                <p class="note">Destination choisie : <span class="mono">{{ arrivee.latitude }}, {{ arrivee.longitude }}</span></p>
+              } @else {
+                <p class="note">Aucune destination choisie pour l'instant.</p>
+              }
+
+              <details>
+                <summary>Coordonnées manuelles (facultatif)</summary>
+                <div class="grid-champs">
+                  <div><label for="latitude-depart">Latitude départ</label><input id="latitude-depart" name="latitude-depart" class="input" type="text" inputmode="decimal" [ngModel]="routeForm().latitudeDepart" (ngModelChange)="changerGPS('latitudeDepart', $event)" /></div>
+                  <div><label for="longitude-depart">Longitude départ</label><input id="longitude-depart" name="longitude-depart" class="input" type="text" inputmode="decimal" [ngModel]="routeForm().longitudeDepart" (ngModelChange)="changerGPS('longitudeDepart', $event)" /></div>
+                  <div><label for="latitude-destination">Latitude destination</label><input id="latitude-destination" name="latitude-destination" class="input" type="text" inputmode="decimal" [ngModel]="routeForm().latitudeDestination" (ngModelChange)="changerGPS('latitudeDestination', $event)" /></div>
+                  <div><label for="longitude-destination">Longitude destination</label><input id="longitude-destination" name="longitude-destination" class="input" type="text" inputmode="decimal" [ngModel]="routeForm().longitudeDestination" (ngModelChange)="changerGPS('longitudeDestination', $event)" /></div>
+                </div>
+              </details>
+
+              <button type="submit" class="btn btn-primary" [disabled]="actionEnCours() || !pointDepart() || !pointDestination() || (routeForm().typeItineraire === 'VERS_HOPITAL' && !mission.serviceHospitalierId)">
+                {{ actionEnCours() ? 'Calcul en cours…' : 'Calculer avec OSRM' }}
+              </button>
+            </form>
+          } @else if (mission.statut === 'TERMINEE') {
+            <p class="note">Une mission terminée conserve son itinéraire en lecture seule.</p>
+          }
+        }
+
+        @if (onglet() === 'rapport' && !sectionChargement() && peutRapport()) {
+          <div class="eyebrow">Compte rendu</div><h3>Rapport d'intervention</h3>
+          @if (mission.statut !== 'TERMINEE') {
+            <p class="note">Le rapport peut être créé après le passage de la mission à TERMINÉE.</p>
+          }
+          @if (rapport(); as r) {
+            <div class="card rapport-existant">
+              <div><span class="eyebrow">Rapport enregistré</span><span class="mono petit">{{ code(r.id, 'RAP') }}</span></div>
+              <p>Créé le {{ r.creeLe | date:'dd/MM/yyyy HH:mm' }}</p>
+              <p class="mono petit">Auteur : {{ r.creePar }}</p>
+            </div>
+          } @else {
+            <p class="note">Aucun rapport enregistré.</p>
+          }
+          @if (mission.statut === 'TERMINEE' && peutModifier(mission)) {
+            <form class="formulaire" (ngSubmit)="enregistrerRapport(mission)">
+              <label for="rapport-bilan">Bilan de l'intervention *</label>
+              <textarea id="rapport-bilan" name="rapport-bilan" class="textarea" rows="4" required
+                        [ngModel]="rapportForm().bilan" (ngModelChange)="modifierRapportChamp('bilan',$event)"></textarea>
+              <label for="rapport-actions">Actions réalisées *</label>
+              <textarea id="rapport-actions" name="rapport-actions" class="textarea" rows="4" required
+                        [ngModel]="rapportForm().actionsRealisees" (ngModelChange)="modifierRapportChamp('actionsRealisees',$event)"></textarea>
+              <label for="rapport-observations">Observations (facultatif)</label>
+              <textarea id="rapport-observations" name="rapport-observations" class="textarea" rows="3"
+                        [ngModel]="rapportForm().observations" (ngModelChange)="modifierRapportChamp('observations',$event)"></textarea>
+              <button type="submit" class="btn btn-primary" [disabled]="actionEnCours() || !rapportForm().bilan.trim() || !rapportForm().actionsRealisees.trim()">
+                {{ actionEnCours() ? 'Enregistrement…' : rapport() ? 'Modifier le rapport' : 'Créer le rapport' }}
+              </button>
+              @if (rapport()) {
+                <button type="button" class="btn btn-supprimer" [disabled]="actionEnCours()" (click)="demanderConfirmation('rapport')">Supprimer le rapport</button>
+              }
+            </form>
+          } @else if (rapport(); as existant) {
+            <div class="details"><div><span>Bilan</span><strong>{{ existant.bilan }}</strong></div><div><span>Actions réalisées</span><strong>{{ existant.actionsRealisees }}</strong></div><div><span>Observations</span><strong>{{ existant.observations || 'Aucune' }}</strong></div></div>
+          }
+        }
+
+        @if (onglet() === 'reaffectations' && !sectionChargement() && peutRapport()) {
+          <div class="eyebrow">Gestion des affectations</div><h3>Demandes de réaffectation</h3>
+          <p class="note">La décision d'affecter un nouvel ambulancier appartient à Dispatch. Ici, l'ambulancier peut formuler, modifier ou annuler sa demande en attente.</p>
+          @if (peutDemanderReaffectation(mission)) {
+            <form class="formulaire" (ngSubmit)="demanderReaffectation(mission)">
+              <label for="motif-reaffectation">Motif de la demande *</label>
+              <textarea id="motif-reaffectation" name="motif-reaffectation" class="textarea" rows="3" required maxlength="500"
+                        [ngModel]="motifReaffectation()" (ngModelChange)="motifReaffectation.set($event)" placeholder="Ex. Indisponibilité du véhicule..."></textarea>
+              <button type="submit" class="btn btn-primary" [disabled]="actionEnCours() || !motifReaffectation().trim()">Envoyer à Dispatch</button>
+            </form>
+          }
+          <div class="demandes">
+            @for (d of reaffectations(); track d.id) {
+              <div class="card demande">
+                <div class="demande-tete"><span class="mono petit">{{ code(d.id, 'REA') }}</span><span [class]="classeReaff(d.statut)">{{ libellesReaff[d.statut] }}</span></div>
+                <p>{{ d.motif }}</p>
+                <small>{{ d.dateDemande | date:'dd/MM/yyyy HH:mm' }} · auteur <span class="mono">{{ d.demandePar }}</span></small>
+                @if (d.dateTraitement) { <small>Traitée le {{ d.dateTraitement | date:'dd/MM/yyyy HH:mm' }}</small> }
+                @if (d.statut === 'EN_ATTENTE' && estAuteurDemande(d)) {
+                  @if (editionDemandeId() === d.id) {
+                    <label [attr.for]="'edition-motif-' + d.id">Modifier le motif</label>
+                    <textarea [id]="'edition-motif-' + d.id" [name]="'edition-motif-' + d.id" class="textarea" rows="2" maxlength="500"
+                              [ngModel]="motifEditionDemande()" (ngModelChange)="motifEditionDemande.set($event)"></textarea>
+                    <div class="actions-formulaire">
+                      <button type="button" class="btn btn-outline" (click)="editionDemandeId.set(null)">Annuler</button>
+                      <button type="button" class="btn btn-primary" [disabled]="actionEnCours() || !motifEditionDemande().trim()" (click)="enregistrerDemande(d)">Enregistrer</button>
+                    </div>
+                  } @else {
+                    <div class="actions-formulaire">
+                      <button type="button" class="btn btn-outline" (click)="commencerEditionDemande(d)">Modifier</button>
+                      <button type="button" class="btn btn-supprimer" [disabled]="actionEnCours()" (click)="demanderConfirmation('reaffectation', d.id)">Annuler la demande</button>
+                    </div>
+                  }
+                }
+              </div>
+            } @empty { <p class="note">Aucune demande de réaffectation pour cette mission.</p> }
+          </div>
+        }
+      </div>
+    </aside>
+  }
+
+  @if (confirmation(); as c) {
+    <div class="confirmation-fond">
+      <section class="confirmation" role="alertdialog" aria-modal="true" aria-labelledby="titre-confirmation">
+        <div class="eyebrow">Confirmer l'opération</div><h2 id="titre-confirmation">Es-tu sûr de vouloir continuer ?</h2>
+        <p>{{ c.texte }}</p>
+        <div class="actions-formulaire">
+          <button type="button" class="btn btn-outline" (click)="confirmation.set(null)">Retour</button>
+          <button type="button" class="btn btn-supprimer" (click)="confirmer()">Confirmer</button>
+        </div>
+      </section>
+    </div>
+  }
+
+  @if (toast(); as message) {
+    <div class="toast" role="status">{{ message }}</div>
+  }
+</div>
