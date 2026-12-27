@@ -19,16 +19,12 @@
   <form class="card edition" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
     <b>Modifier {{ code(a.id) }}</b>
     <div class="field">
-      <label for="ressource">Identifiant de la ressource</label>
-      <input id="ressource" class="input mono" formControlName="ressourceId" />
-    </div>
-    <div class="field">
-      <label for="type">Type de ressource</label>
-      <select id="type" class="input" formControlName="typeRessource">
-        <option value="">Non précisé</option>
-        <option value="AMBULANCE">Ambulance</option>
-        <option value="EQUIPE">Équipe</option>
-        <option value="EQUIPEMENT">Équipement</option>
+      <label for="ressource">Ambulance</label>
+      <select id="ressource" class="select" formControlName="ressourceId">
+        <option value="">Choisir une ambulance disponible</option>
+        @for (l of ambulances(); track l.ambulance.id) {
+          <option [value]="l.ambulance.id" [disabled]="!l.disponible && l.ambulance.id !== a.ressourceId">{{ libelle(l) }}</option>
+        }
       </select>
     </div>
     <div class="field">
@@ -42,11 +38,30 @@
   </form>
 }
 
+@if (selection().length) {
+  <div class="card barre-selection" aria-live="polite">
+    <b>{{ selection().length }} sélectionnée(s)</b>
+    <div>
+      <button type="button" class="btn btn-outline mini" (click)="toutDecocher()">Tout décocher</button>
+      <button type="button" class="btn btn-danger mini" (click)="supprimerSelection()" [disabled]="envoi()">Supprimer la sélection</button>
+    </div>
+  </div>
+}
+
 <div class="card tableau">
   <div class="scroll">
     <table class="table">
       <thead>
         <tr>
+          <th class="case">
+            <input
+              type="checkbox"
+              aria-label="Tout sélectionner"
+              [checked]="toutCoche()"
+              [indeterminate]="selection().length > 0 && !toutCoche()"
+              [disabled]="!selectionnables().length"
+              (change)="toutCocher()" />
+          </th>
           <th>Code</th>
           <th>Incident</th>
           <th>Ressource</th>
@@ -58,6 +73,14 @@
       <tbody>
         @for (a of affectations(); track a.id) {
           <tr>
+            <td class="case">
+              <input
+                type="checkbox"
+                [attr.aria-label]="'Sélectionner ' + code(a.id)"
+                [checked]="estCochee(a)"
+                [disabled]="a.statut === 'CONFIRMEE'"
+                (change)="cocher(a)" />
+            </td>
             <td class="mono">{{ code(a.id) }}</td>
             <td class="mono petit coupe" [title]="a.incidentId">{{ a.incidentId }}</td>
             <td class="mono petit coupe" [title]="a.ressourceId">{{ a.ressourceId }}</td>
@@ -75,7 +98,7 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="6" class="vide">Aucune affectation.</td></tr>
+          <tr><td colspan="7" class="vide">Aucune affectation.</td></tr>
         }
       </tbody>
     </table>

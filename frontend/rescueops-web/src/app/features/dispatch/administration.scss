@@ -7,6 +7,8 @@
 
 .edition { display: grid; gap: 12px; margin-bottom: 14px; }
 .edition:hover { transform: none; }
+/* Un choix au texte long (adresse, motif) ne doit pas élargir le formulaire. */
+.edition .field { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .boutons { display: flex; justify-content: flex-end; gap: 8px; }
 
 .tableau { padding: 0; overflow: hidden; }
@@ -24,5 +26,12 @@
 .groupe-tete { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .groupe ul { list-style: none; margin: 8px 0 0; padding: 0; }
 .groupe li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; }
+
+.barre-selection { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 10px; }
+.barre-selection:hover { transform: none; }
+.barre-selection div { display: flex; gap: 8px; }
+.case { width: 36px; }
+.case input { width: 16px; height: 16px; accent-color: var(--brand); cursor: pointer; }
+.case input:disabled { cursor: not-allowed; }
 
 .vide { text-align: center; color: var(--text-3); padding: 32px; }

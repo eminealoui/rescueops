@@ -1,9 +1,9 @@
 .conteneur-form { max-width: 600px; margin-top: 24px; }
 .panneau { display: grid; gap: 18px; }
 .panneau:hover { transform: none; }
-.ligne { display: flex; gap: 8px; }
-.ligne .input { flex: 1; min-width: 0; font-size: 12.5px; }
-.petit { padding: 7px 12px; font-size: 12px; }
+/* Un choix au texte long (adresse, motif) ne doit pas élargir le formulaire. */
+.field { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.lien { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
 .aide { font-size: 11.5px; color: var(--text-3); font-weight: 400; }
 .erreur-txt { font-size: 11.5px; color: var(--danger); font-weight: 500; }
 

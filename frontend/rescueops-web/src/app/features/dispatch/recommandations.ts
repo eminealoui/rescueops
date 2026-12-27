@@ -1,17 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { DispatchApi } from '../../core/api/dispatch.api';
+import { Incident } from '../../core/api/emergency.models';
 import { RecommandationResponse, codeCourt } from '../../core/api/models';
 import { ToastService } from '../../core/ui/toast.service';
 import { ScoreRing } from '../hospital/ui/widgets';
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { ChoixIncident } from './ui/choix-incident';
 
 @Component({
   selector: 'app-recommandations',
-  imports: [ReactiveFormsModule, ScoreRing],
+  imports: [ReactiveFormsModule, RouterLink, ScoreRing, ChoixIncident],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './recommandations.html',
   styleUrl: './recommandations.scss',
@@ -30,7 +30,7 @@ export class Recommandations {
   ];
 
   protected readonly form = new FormGroup({
-    incidentId: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(UUID_REGEX)] }),
+    incidentId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     latitudeIncident: new FormControl<number>(36.8065, { nonNullable: true }),
     longitudeIncident: new FormControl<number>(10.1815, { nonNullable: true }),
     typeRessource: new FormControl<string>('', { nonNullable: true }),
@@ -41,12 +41,11 @@ export class Recommandations {
   protected readonly recommandations = signal<RecommandationResponse[] | null>(null);
   protected readonly modeConsulte = signal(false);
 
-  constructor() {
-    this.nouvelIncident();
-  }
-
-  protected nouvelIncident(): void {
-    this.form.controls.incidentId.setValue(crypto.randomUUID());
+  /** Reprend la position de l'incident choisi et efface le résultat du précédent. */
+  protected surIncident(incident: Incident | null): void {
+    if (incident?.latitude != null && incident.longitude != null) {
+      this.form.patchValue({ latitudeIncident: incident.latitude, longitudeIncident: incident.longitude });
+    }
     this.recommandations.set(null);
     this.modeConsulte.set(false);
   }
@@ -78,9 +77,9 @@ export class Recommandations {
   }
 
   protected consulterExistant(): void {
-    const id = this.form.controls.incidentId.value.trim();
-    if (!id || this.form.controls.incidentId.invalid) {
-      this.toast.danger('Veuillez renseigner un UUID d’incident valide.');
+    const id = this.form.controls.incidentId.value;
+    if (!id) {
+      this.toast.danger('Choisissez d’abord un incident.');
       return;
     }
     this.calculEnCours.set(true);
