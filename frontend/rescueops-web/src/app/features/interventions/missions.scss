@@ -1,0 +1,158 @@
+:host { display: block; min-height: 100vh; }
+.page { background: var(--bg); color: var(--text); min-height: 100vh; }
+button, input, select, textarea { font: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.bandeau { background: var(--brand-deep); color: var(--brand-on); min-height: 35px; display: flex; align-items: center; gap: 12px; padding: 6px 24px; font: 11px var(--font-mono); }
+.point-live { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+.bandeau-droite { margin-left: auto; }
+.entete { min-height: 70px; background: var(--surface); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 32px; }
+.logo { display: flex; align-items: center; gap: 10px; font-size: 18px; white-space: nowrap; }
+.symbole { width: 34px; height: 34px; border-radius: var(--radius-sm); background: var(--brand-deep); color: var(--brand-on); display: grid; place-items: center; font-size: 24px; font-weight: 700; }
+.onglet-actif { display: inline-flex; padding: 9px 18px; border-radius: var(--radius-pill); background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 600; }
+.actions-entete, .actions-liste, .actions-formulaire, .pagination-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.connexion-active { color: var(--ok); font-size: 12px; font-weight: 600; }
+.bouton-theme { border: 1px solid var(--line); background: var(--surface-2); color: var(--text); width: 38px; height: 38px; border-radius: 50%; cursor: pointer; transition: transform var(--t) var(--ease); }
+.bouton-theme:hover { transform: rotate(25deg); }
+.contenu { max-width: 1320px; padding: 30px 24px 60px; margin: 0 auto; }
+.hero { background: var(--brand-deep); color: var(--brand-on); border-radius: var(--radius-lg); box-shadow: var(--shadow-deep); padding: 32px 36px; }
+.hero .eyebrow { color: var(--brand-on); }
+.hero h1 { font-size: var(--fs-h1); font-weight: 300; letter-spacing: -.7px; line-height: 1.2; margin: 12px 0; }
+.hero h1 em { font-weight: 600; }
+.hero p { max-width: 680px; line-height: 1.7; }
+.indicateurs { margin-top: 28px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.indicateur { padding: 17px; border: 1px solid var(--brand); border-radius: var(--radius); display: flex; flex-direction: column; gap: 7px; }
+.indicateur span { font-size: 13px; }
+.indicateur .num { font-size: 44px; line-height: 1; }
+.indicateur small { font-size: 11px; }
+.missions-section { margin-top: 32px; }
+.section-entete { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.section-entete h2 { font-size: var(--fs-h2); font-weight: 500; margin: 4px 0 0; }
+.barre-filtres { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin: 20px 0; flex-wrap: wrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip.on { color: var(--brand); }
+.recherche-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.input, .textarea, .select { background: var(--surface); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 10px 12px; width: 100%; }
+.input:focus, .textarea:focus, .select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.recherche { max-width: 280px; }
+.card { color: var(--text); }
+.creation { margin-top: 18px; display: grid; gap: 10px; }
+.creation h3 { font-size: 17px; font-weight: 600; }
+.creation label, .formulaire label { color: var(--text-2); font-weight: 600; font-size: 12px; }
+.ligne-formulaire { display: flex; align-items: center; gap: 10px; }
+.ligne-formulaire input { flex: 1; }
+.grille-missions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.carte-mission { width: 100%; min-height: 222px; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; }
+.carte-mission h3 { font-size: 15px; line-height: 1.5; font-weight: 600; margin: 16px 0 18px; overflow-wrap: anywhere; }
+.mission-entete { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.identifiant { color: var(--brand); font-size: 12px; font-weight: 500; }
+.meta { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 12px; }
+.meta span { color: var(--text-3); }
+.meta strong { text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+.ouvrir { border-top: 1px solid var(--line); padding-top: 12px; margin-top: auto; color: var(--brand); font-size: 12px; font-weight: 600; }
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 20px; color: var(--text-2); font-size: 12px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.btn-supprimer { border: 1px solid var(--danger); color: var(--danger); background: transparent; }
+.btn-supprimer:hover { background: var(--danger-soft); }
+.precision, .note { font-size: 12px; color: var(--text-3); line-height: 1.6; }
+.precision { margin-top: 10px; }
+.message { display: grid; gap: 10px; justify-items: start; padding: 30px; }
+.message h3 { font-size: 16px; }
+.message p { color: var(--text-2); }
+
+/* Tiroir latéral style maquette v3 */
+.fond-tiroir { position: fixed; inset: 0; background: var(--text); opacity: .32; border: none; cursor: pointer; z-index: 40; }
+.tiroir { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100%); z-index: 41; background: var(--surface); color: var(--text); box-shadow: var(--shadow-deep); display: flex; flex-direction: column; animation: entree var(--t-slow) var(--ease); }
+@keyframes entree { from { transform: translateX(103%); } to { transform: translateX(0); } }
+.tiroir-entete { padding: 20px 22px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; }
+.tiroir-entete h2 { font-size: 18px; font-weight: 600; margin: 6px 0 0; }
+.fermer { border: 1px solid var(--line); background: var(--surface-2); color: var(--text); border-radius: var(--radius-sm); cursor: pointer; width: 36px; height: 36px; flex: none; }
+.onglets-tiroir { display: flex; overflow-x: auto; gap: 16px; padding: 0 22px; border-bottom: 1px solid var(--line); flex: none; }
+.onglets-tiroir button { background: none; color: var(--text-2); border: none; border-bottom: 2px solid transparent; padding: 12px 2px; white-space: nowrap; cursor: pointer; font-size: 12px; }
+.onglets-tiroir button.actif { color: var(--brand); border-color: var(--brand); font-weight: 600; }
+.tiroir-contenu { padding: 22px; overflow-y: auto; flex: 1; }
+.nom-mission { font-size: 19px; font-weight: 500; margin: 18px 0 24px; overflow-wrap: anywhere; }
+.tiroir-contenu > h3 { font-size: 19px; font-weight: 500; margin: 8px 0 18px; }
+.details { display: grid; }
+.details > div { display: grid; gap: 6px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.details span { color: var(--text-3); font-size: 12px; }
+.details strong { font-weight: 500; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.bloc { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 22px; display: grid; justify-items: start; gap: 12px; }
+.bloc h3 { font-size: 17px; font-weight: 500; margin: 0; }
+.bloc p { color: var(--text-2); font-size: 13px; }
+.formulaire { display: grid; gap: 10px; margin: 16px 0; }
+.formulaire textarea { resize: vertical; min-height: 70px; }
+.formulaire .btn { justify-self: start; }
+.actions-formulaire { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.grid-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid-champs > div { min-width: 0; display: grid; align-content: start; gap: 6px; }
+.alerte { padding: 12px 14px; font-size: 12px; border-radius: var(--radius-sm); margin-bottom: 16px; }
+.alerte-erreur { background: var(--danger-soft); color: var(--danger); }
+.chargement { color: var(--text-2); font-size: 13px; }
+
+/* Chronologie */
+.chronologie { border-left: 2px solid var(--line); margin: 25px 0 0 7px; padding-left: 22px; }
+.etape { position: relative; padding-bottom: 24px; }
+.point-etape { position: absolute; left: -30px; top: 4px; width: 12px; height: 12px; background: var(--brand); border: 3px solid var(--brand-soft); border-radius: 50%; }
+.etape-contenu { display: flex; flex-direction: column; gap: 6px; }
+.etape-contenu strong { font-size: 13px; font-weight: 600; }
+.etape-contenu span { color: var(--brand); font-size: 11px; }
+.etape-contenu small { color: var(--text-3); font-size: 11px; overflow-wrap: anywhere; }
+
+/* Itinéraire, rapport, réaffectation */
+.info-trajet { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+.info-trajet > div { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: grid; gap: 8px; }
+.info-trajet span { font-size: 11px; color: var(--text-2); }
+.info-trajet strong { font-size: 27px; }
+.rapport-existant { display: grid; gap: 10px; margin: 16px 0; }
+.rapport-existant > div, .demande-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rapport-existant p { font-size: 12px; }
+.petit { font-size: 11px; color: var(--text-3); overflow-wrap: anywhere; }
+.demandes { display: grid; gap: 12px; margin-top: 20px; }
+.demande { display: grid; gap: 12px; }
+.demande p { font-size: 13px; overflow-wrap: anywhere; }
+.demande small { color: var(--text-3); font-size: 11px; overflow-wrap: anywhere; }
+
+/* Confirmation et toast */
+.confirmation-fond { position: fixed; inset: 0; background: color-mix(in srgb, var(--text) 40%, transparent); display: grid; place-items: center; padding: 16px; z-index: 80; }
+.confirmation { width: min(460px, 100%); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow-deep); display: grid; gap: 14px; }
+.confirmation h2 { font-size: 18px; font-weight: 600; }
+.confirmation p { font-size: 13px; color: var(--text-2); line-height: 1.6; }
+.toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: var(--brand-deep); color: var(--brand-on); padding: 12px 18px; border-radius: var(--radius-pill); box-shadow: var(--shadow-deep); font-size: 12px; z-index: 100; max-width: calc(100% - 24px); text-align: center; }
+
+@media (max-width: 860px) {
+  .entete { padding: 12px 20px; }
+  .indicateurs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .contenu { padding: 20px 16px; }
+  .hero { padding: 22px; }
+  .hero h1 { font-size: 27px; }
+  .entete { padding: 12px; gap: 8px; flex-wrap: wrap; }
+  .entete nav { order: 3; flex-basis: 100%; display: flex; justify-content: center; }
+  .connexion-active { display: none; }
+  .section-entete { align-items: start; }
+  .recherche { max-width: 100%; }
+  .ligne-formulaire { flex-direction: column; align-items: stretch; }
+  .barre-filtres { align-items: stretch; }
+  .grid-champs { grid-template-columns: 1fr; }
+  .pagination-actions { width: 100%; }
+  .pagination-actions .btn { flex: 1; }
+  .tiroir-entete, .tiroir-contenu { padding: 18px; }
+  .onglets-tiroir { padding: 0 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tiroir { animation: none; }
+}
+.actions-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+}

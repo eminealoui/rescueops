@@ -43,6 +43,15 @@ export const routes: Routes = [
         loadChildren: () => import('./features/resources/resources.routes').then((m) => m.RESOURCES_ROUTES),
       },
       {
+        path: 'interventions',
+        canActivate: [
+          roleGuard('OPERATEUR', 'AMBULANCIER', 'ADMIN')
+        ],
+        loadChildren: () =>
+          import('./features/interventions/interventions.routes')
+            .then((m) => m.INTERVENTIONS_ROUTES),
+      },
+      {
         path: 'urgences',
         canActivate: [
           roleGuard('CITOYEN', 'OPERATEUR', 'ADMIN')

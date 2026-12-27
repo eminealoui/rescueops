@@ -1,0 +1,3 @@
+:host { display: block; margin: 12px 0; }
+.carte { width: 100%; height: 250px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--map-bg); overflow: hidden; }
+:host-context([data-theme='dark']) .carte { filter: brightness(.82); }
