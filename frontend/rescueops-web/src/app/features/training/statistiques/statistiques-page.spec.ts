@@ -7,6 +7,22 @@ import { TrainingApi } from '../api/training.api';
 import { FormationResponse, StatistiquesFormation, StatistiquesPointSerie, StatistiquesRequest, StatistiquesResponse, TrainingPageResponse } from '../data/training.models';
 import { StatistiquesPage } from './statistiques-page';
 
+beforeAll(() => {
+  vi.stubGlobal('ResizeObserver', class ResizeObserverTestDouble {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ({
+    measureText: (text: string) => ({ width: text.length * 7 }),
+  }) as CanvasRenderingContext2D);
+});
+
+afterAll(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
 const formation: StatistiquesFormation = {
   formationId: 'formation-a', titre: 'Premiers secours', statut: 'PUBLIEE', creeLe: '2026-06-10T10:00:00Z',
   sessions: { sessions: 2, sessionsSansInscrit: 0, placesOffertes: 20, inscriptionsRetenues: 15, tauxRemplissage: 75 },
@@ -120,25 +136,40 @@ describe('StatistiquesPage', () => {
     expect(text).toContain('Places et inscriptions');
     expect(text).toContain('Délivrées sur la période');
     expect(text).toContain('Stock valide au 01 juil.');
-    expect(f.nativeElement.querySelectorAll('.graphique-svg .point-svg')).toHaveLength(2);
-    expect(f.nativeElement.querySelector('.graphique-svg-defilement')?.getAttribute('tabindex')).toBe('0');
-    expect(f.nativeElement.querySelector('.point-svg')?.getAttribute('aria-label')).toContain('Inscriptions : 3');
-    expect(f.nativeElement.querySelectorAll('.point-svg').item(1).getAttribute('aria-label')).toContain('Inscriptions : 0');
-    expect(f.nativeElement.querySelector('.graphique-svg .etiquette-axe')?.textContent).toBeTruthy();
-    expect(f.nativeElement.querySelector('.graphique-svg .barre-zero')).not.toBeNull();
-    expect(f.nativeElement.querySelector('.certifications-graphique')?.textContent).toContain('Délivrées sur période');
-    const rangees = f.nativeElement.querySelectorAll('.graphiques-rangee');
-    expect(rangees).toHaveLength(2);
-    expect(rangees.item(0).querySelectorAll('h2').item(0).textContent).toContain('Répartition');
-    expect(rangees.item(0).querySelectorAll('h2').item(1).textContent).toContain('Places et inscriptions');
-    expect(rangees.item(1).querySelectorAll('h2').item(0).textContent).toContain('Performances');
-    expect(rangees.item(1).querySelectorAll('h2').item(1).textContent).toContain('Certifications');
-    expect(f.nativeElement.querySelector('table thead th:nth-last-child(2)')?.textContent).toContain('sur la période');
-    expect(f.nativeElement.querySelector('table thead th:last-child')?.textContent).toContain('date du calcul');
-    expect(f.nativeElement.querySelector('table tbody tr')?.textContent).toContain('Premiers secours');
+    expect(f.nativeElement.querySelector('.chart-evolution')?.getAttribute('role')).toBe('img');
+    expect(f.nativeElement.querySelector('.chart-donut')).not.toBeNull();
+    expect(f.nativeElement.querySelector('.donut-layout')).not.toBeNull();
+    expect(f.nativeElement.querySelector('.chart-donut')?.getAttribute('aria-label')).toContain('Total : 1 formation.');
+    expect(f.nativeElement.querySelector('.chart-capacite')).not.toBeNull();
+    expect(f.nativeElement.querySelector('#performances-panel .chart-formation')).not.toBeNull();
+    expect(f.nativeElement.querySelector('#certifications-panel .chart-formation')).not.toBeNull();
+    expect(f.nativeElement.querySelector('.valeurs-accessibles summary')?.textContent).toContain('valeurs exactes');
+    expect(f.nativeElement.querySelector('.graphiques-rangee')?.querySelectorAll('h2').item(0).textContent).toContain('Performances');
+    expect(f.nativeElement.querySelector('.graphiques-rangee')?.querySelectorAll('h2').item(1).textContent).toContain('Certifications');
+    expect(f.nativeElement.querySelector('.panneaux-synthetiques')?.querySelectorAll('h2').item(0).textContent).toContain('Répartition');
+    expect(f.nativeElement.querySelector('.panneaux-synthetiques')?.querySelectorAll('h2').item(1).textContent).toContain('Places et inscriptions');
+    expect(f.nativeElement.querySelector('#performances-panel')?.textContent).toContain('Score QCM');
+    expect(f.nativeElement.querySelector('.detail table thead th:nth-last-child(2)')?.textContent).toContain('sur la période');
+    expect(f.nativeElement.querySelector('.detail table thead th:last-child')?.textContent).toContain('date du calcul');
+    expect(f.nativeElement.querySelector('.detail table tbody tr')?.textContent).toContain('Premiers secours');
   });
 
-  it('affiche tous les intervalles API sur 366 jours avec des repères de dates espacés', async () => {
+  it('présente Excel comme action principale, conserve le PDF et regroupe les deux CSV dans un menu accessible', async () => {
+    const f = await creer();
+    const actions = f.nativeElement.querySelector('.actions-rapport') as HTMLElement;
+    const labels = [...actions.querySelectorAll('button, summary')].map((element) => element.textContent?.trim());
+
+    expect(labels[0]).toBe('Exporter Excel');
+    expect(labels[1]).toBe('Rapport PDF');
+    expect(labels[2]).toBe('CSV');
+    const menu = actions.querySelector('details.csv-menu') as HTMLDetailsElement;
+    expect(menu.querySelector('summary')?.getAttribute('aria-label')).toBe('Ouvrir les exports CSV');
+    expect(menu.querySelectorAll('.csv-options button')).toHaveLength(2);
+    expect(menu.textContent).toContain('Synthèse + séries');
+    expect(menu.textContent).toContain('Détail formations');
+  });
+
+  it('conserve les 53 intervalles API pour 366 jours et n’affiche le zoom que sur les longues périodes', async () => {
     const series = serieHebdomadaireComplete();
     const f = await creer(reponse({
       periode: {
@@ -147,17 +178,16 @@ describe('StatistiquesPage', () => {
       },
       series,
     }));
-    const points = f.nativeElement.querySelectorAll('.graphique-svg .point-svg');
-    const reperes = [...f.nativeElement.querySelectorAll('.etiquette-date-svg')]
-      .map((element) => element.textContent?.trim())
-      .filter(Boolean);
-
-    expect(points).toHaveLength(53);
+    const component = f.componentInstance as unknown as { optionsEvolution: () => { xAxis: { data: string[] }; series: { data: unknown[] }[]; dataZoom: unknown[] } };
+    const options = component.optionsEvolution();
+    expect(options.xAxis.data).toHaveLength(53);
+    expect(options.series[0].data).toHaveLength(53);
+    expect(options.xAxis.data[0]).toContain('01 janv.');
+    expect(options.xAxis.data[52]).toContain('31 déc.');
+    expect(options.dataZoom).toHaveLength(2);
     expect(f.nativeElement.textContent).toContain('53 intervalles API');
-    expect(points.item(0).getAttribute('aria-label')).toContain('Inscriptions : 1');
-    expect(points.item(52).getAttribute('aria-label')).toContain('Inscriptions : 53');
-    expect(reperes.length).toBeGreaterThan(0);
-    expect(reperes.length).toBeLessThanOrEqual(8);
+    expect(f.nativeElement.querySelectorAll('.evolution-panel .tableau-valeurs tbody tr')).toHaveLength(53);
+    expect(f.nativeElement.querySelector('.evolution-panel .tableau-valeurs tbody tr:last-child')?.textContent).toContain('53');
   });
 
   it('limite les graphiques par formation à cinq puis permet l’affichage complet accessible', async () => {
@@ -178,35 +208,34 @@ describe('StatistiquesPage', () => {
     const performances = f.nativeElement.querySelector('#performances-panel') as HTMLElement;
     const certifications = f.nativeElement.querySelector('#certifications-panel') as HTMLElement;
     const action = f.nativeElement.querySelector('.bouton-graphique') as HTMLButtonElement;
-    expect(performances.querySelectorAll('.formation-graphique')).toHaveLength(5);
-    expect(certifications.querySelectorAll('.formation-graphique')).toHaveLength(5);
-    expect(performances.textContent).toContain('5 affichées sur 7');
+    const component = f.componentInstance as unknown as { optionsPerformances: () => { yAxis: { data: string[] } }; optionsCertifications: () => { yAxis: { data: string[] } } };
+    expect(component.optionsPerformances().yAxis.data).toHaveLength(5);
+    expect(component.optionsCertifications().yAxis.data).toHaveLength(5);
+    expect(performances.textContent).toContain('5 affichée(s) sur 7');
     expect(action.textContent).toContain('Afficher toutes les formations');
     expect(action.getAttribute('aria-expanded')).toBe('false');
 
     action.click();
     f.detectChanges();
-    expect(performances.querySelectorAll('.formation-graphique')).toHaveLength(7);
-    expect(certifications.querySelectorAll('.formation-graphique')).toHaveLength(7);
+    expect(component.optionsPerformances().yAxis.data).toHaveLength(7);
+    expect(component.optionsCertifications().yAxis.data).toHaveLength(7);
+    expect(component.optionsPerformances().yAxis.data).toContain('Formation 7');
     expect(action.textContent).toContain('Réduire à cinq formations');
     expect(action.getAttribute('aria-expanded')).toBe('true');
-    expect(f.nativeElement.querySelectorAll('tbody tr')).toHaveLength(7);
+    expect(f.nativeElement.querySelectorAll('.detail tbody tr')).toHaveLength(7);
   });
 
-  it('distingue une valeur nulle d’un zéro dans la série', async () => {
+  it('distingue une valeur non calculable d’un zéro et garde un accès clavier aux valeurs', async () => {
     const f = await creer();
-    const page = f.componentInstance as unknown as { indicateurChoisi: { setValue(value: string): void } };
-    page.indicateurChoisi.setValue('tauxReussiteQcm');
+    const page = f.componentInstance as unknown as { seriesSelection: { set(value: string[]): void }; optionsEvolution: () => { series: { data: unknown[] }[] } };
+    page.seriesSelection.set(['tauxReussiteQcm']);
     f.detectChanges();
-    const points = f.nativeElement.querySelectorAll('.graphique-svg .point-svg');
-
-    expect(points.item(0).getAttribute('aria-label')).toContain('50 %');
-    expect(points.item(1).querySelector('.barre-svg')?.classList.contains('barre-nulle')).toBe(true);
-    expect(points.item(1).getAttribute('aria-label')).toContain('donnée non calculable');
-    page.indicateurChoisi.setValue('formationsCreees');
+    expect(page.optionsEvolution().series[0].data).toEqual([50, '-']);
+    expect(f.nativeElement.querySelector('.tableau-valeurs tbody tr:last-child')?.textContent).toContain('Non calculable');
+    page.seriesSelection.set(['formationsCreees']);
     f.detectChanges();
-    const pointsAvecZero = f.nativeElement.querySelectorAll('.graphique-svg .point-svg');
-    expect(pointsAvecZero.item(1).querySelector('.barre-svg')?.classList.contains('barre-zero')).toBe(true);
+    expect(page.optionsEvolution().series[0].data).toEqual([1, 0]);
+    expect(f.nativeElement.querySelector('.tableau-valeurs tbody tr:last-child')?.textContent).toContain('0');
   });
 
   it('rend les intervalles à zéro même quand aucune activité ne figure dans la période', async () => {
@@ -214,21 +243,26 @@ describe('StatistiquesPage', () => {
       series: reponse().series.map((point) => ({ ...point, inscriptions: 0 })),
     });
     const f = await creer(data);
-    expect(f.nativeElement.textContent).toContain('Aucune activité enregistrée pour cet indicateur pendant cette période.');
-    expect(f.nativeElement.querySelectorAll('.graphique-svg .barre-zero')).toHaveLength(2);
-    expect(f.nativeElement.querySelectorAll('.graphique-svg .barre-nulle')).toHaveLength(0);
+    const page = f.componentInstance as unknown as { optionsEvolution: () => { series: { data: unknown[] }[] } };
+    expect(page.optionsEvolution().series[0].data).toEqual([0, 0]);
+    expect(f.nativeElement.querySelector('.tableau-valeurs tbody tr:last-child')?.textContent).toContain('0');
   });
 
-  it('expose la valeur exacte du point au focus clavier', async () => {
+  it('permet d’afficher plusieurs mesures de même unité en barres ou en courbe', async () => {
     const f = await creer();
-    const point = f.nativeElement.querySelector('.point-svg') as SVGGElement;
-    point.focus();
-    f.detectChanges();
-    expect(f.nativeElement.querySelector('.info-bulle-graphique')?.textContent).toContain('Inscriptions : 3');
-    point.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-    f.detectChanges();
-    expect(f.nativeElement.querySelector('.info-bulle-graphique')?.textContent).toContain('Inscriptions : 0');
-    expect(f.nativeElement.querySelectorAll('.point-svg[tabindex="0"]')).toHaveLength(1);
+    const page = f.componentInstance as unknown as {
+      seriesSelection: { set(value: string[]): void };
+      indicateurAjout: { setValue(value: string): void };
+      ajouterSerie(): void;
+      choisirTypeGraphique(type: 'bar' | 'line'): void;
+      optionsEvolution: () => { series: { name: string; type: string }[] };
+    };
+    page.indicateurAjout.setValue('sessions');
+    page.ajouterSerie();
+    expect(page.optionsEvolution().series.map((series) => series.name)).toEqual(['Inscriptions', 'Sessions']);
+    expect(page.optionsEvolution().series.every((series) => series.type === 'bar')).toBe(true);
+    page.choisirTypeGraphique('line');
+    expect(page.optionsEvolution().series.every((series) => series.type === 'line')).toBe(true);
   });
 
   it('masque les formations inactives uniquement dans les graphiques, sans changer les totaux ni le tableau', async () => {
@@ -251,14 +285,15 @@ describe('StatistiquesPage', () => {
 
     const performances = f.nativeElement.querySelector('#performances-titre')?.closest('section');
     const certifications = f.nativeElement.querySelector('#certifications-titre')?.closest('section');
-    expect(performances?.querySelectorAll('.formation-graphique')).toHaveLength(1);
-    expect(certifications?.querySelectorAll('.formation-graphique')).toHaveLength(1);
-    expect(f.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
+    const component = f.componentInstance as unknown as { optionsPerformances: () => { yAxis: { data: string[] } }; optionsCertifications: () => { yAxis: { data: string[] } } };
+    expect(component.optionsPerformances().yAxis.data).toHaveLength(1);
+    expect(component.optionsCertifications().yAxis.data).toHaveLength(1);
+    expect(f.nativeElement.querySelectorAll('.detail tbody tr')).toHaveLength(2);
     expect(f.nativeElement.querySelector('.detail .aide')?.textContent).toContain('2 formations');
     expect(f.nativeElement.querySelector('.indicateur .valeur')?.textContent).toContain('2');
-    expect(f.nativeElement.querySelector('tbody')?.textContent).toContain('Formation sans activité');
+    expect(f.nativeElement.querySelector('.detail tbody')?.textContent).toContain('Formation sans activité');
     expect(api.statistiques).toHaveBeenCalledTimes(appelsAvantMasquage);
-    expect(f.nativeElement.textContent).toContain('Graphiques par formation · page 1.');
+    expect(f.nativeElement.textContent).toContain('Graphiques par formation · page 1 ·');
   });
 
   it('applique les raccourcis de période en dates UTC inclusives', async () => {
@@ -294,6 +329,155 @@ describe('StatistiquesPage', () => {
     f.detectChanges();
     expect(api.statistiques.mock.calls.at(-1)?.[0]).toEqual({ du: '2026-05-01', au: '2026-05-30', formationId: 'formation-a', page: 0, size: 20 });
     expect((f.nativeElement.textContent as string)).toContain('Formation sélectionnée : Premiers secours');
+  });
+
+  it('télécharge la synthèse et les séries dans un seul fichier sur une seule action', async () => {
+    const f = await creer();
+    const originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const blobs: Blob[] = [];
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn((blob: Blob) => { blobs.push(blob); return 'blob:synthese'; }) });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+    const clics = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const page = f.componentInstance as unknown as { exporterSyntheseCsv(): void; confirmationExport: () => string | null };
+    try {
+      page.exporterSyntheseCsv();
+      f.detectChanges();
+      expect(clics).toHaveBeenCalledOnce();
+      expect(blobs).toHaveLength(1);
+      expect(blobs[0].type).toBe('text/csv;charset=utf-8');
+      expect(f.nativeElement.textContent).toContain('UTF-8 et le séparateur point-virgule');
+      const bytes = new Uint8Array(await blobs[0].arrayBuffer());
+      expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+      expect(new TextDecoder('utf-8').decode(bytes)).toContain('Réussite QCM');
+      expect(api.statistiques.mock.calls.filter((call) => (call[0] as StatistiquesRequest).size === 100)).toHaveLength(0);
+    } finally {
+      if (originalCreate) Object.defineProperty(URL, 'createObjectURL', originalCreate);
+      else Reflect.deleteProperty(URL, 'createObjectURL');
+      if (originalRevoke) Object.defineProperty(URL, 'revokeObjectURL', originalRevoke);
+      else Reflect.deleteProperty(URL, 'revokeObjectURL');
+      clics.mockRestore();
+    }
+  });
+
+  it('récupère toutes les pages filtrées et télécharge un seul CSV de détail', async () => {
+    const f = await creer();
+    const seconde: StatistiquesFormation = { ...formation, formationId: 'formation-b', titre: 'Incendie' };
+    const premierePage = reponse({ formations: { content: [formation], page: 0, size: 100, totalElements: 2, totalPages: 2, first: true, last: false } });
+    const secondePage = reponse({ formations: { content: [seconde], page: 1, size: 100, totalElements: 2, totalPages: 2, first: false, last: true } });
+    api.statistiques.mockImplementation((request: StatistiquesRequest) => {
+      if (request.size !== 100) return of(reponse());
+      return of(request.page === 0 ? premierePage : secondePage);
+    });
+    const page = f.componentInstance as unknown as {
+      du: { setValue(value: string): void };
+      au: { setValue(value: string): void };
+      formationId: { setValue(value: string): void };
+      choisirFormation(id: string): void;
+      appliquerFiltres(): void;
+      exporterDetailsCsv(): void;
+      confirmationExport: () => string | null;
+    };
+    page.du.setValue('2026-05-01');
+    page.au.setValue('2026-05-20');
+    page.formationId.setValue('formation-a');
+    page.choisirFormation('formation-a');
+    page.appliquerFiltres();
+    const originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const blobs: Blob[] = [];
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn((blob: Blob) => { blobs.push(blob); return 'blob:statistiques'; }) });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+    const clics = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    try {
+      page.exporterDetailsCsv();
+      f.detectChanges();
+      const demandes = api.statistiques.mock.calls.map((call) => call[0] as StatistiquesRequest).filter((request) => request.size === 100);
+      expect(demandes.map((request) => request.page)).toEqual([0, 1]);
+      expect(demandes.every((request) => request.du === '2026-05-01' && request.au === '2026-05-20' && request.formationId === 'formation-a')).toBe(true);
+      expect(clics).toHaveBeenCalledOnce();
+      expect(blobs).toHaveLength(1);
+      expect(blobs[0].type).toBe('text/csv;charset=utf-8');
+      const bytes = new Uint8Array(await blobs[0].arrayBuffer());
+      expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+      expect(new TextDecoder('utf-8').decode(bytes)).toContain('Incendie');
+      expect(page.confirmationExport()).toContain('2 formation(s) exportée(s)');
+      expect(page.confirmationExport()).toContain('pas un instantané transactionnel');
+    } finally {
+      if (originalCreate) Object.defineProperty(URL, 'createObjectURL', originalCreate);
+      else Reflect.deleteProperty(URL, 'createObjectURL');
+      if (originalRevoke) Object.defineProperty(URL, 'revokeObjectURL', originalRevoke);
+      else Reflect.deleteProperty(URL, 'revokeObjectURL');
+      clics.mockRestore();
+    }
+  });
+
+  it('télécharge un vrai classeur Excel unique avec toutes les pages autorisées et les filtres actifs', async () => {
+    const f = await creer();
+    const seconde: StatistiquesFormation = { ...formation, formationId: 'formation-b', titre: 'Incendie' };
+    const premierePage = reponse({ formations: { content: [formation], page: 0, size: 100, totalElements: 2, totalPages: 2, first: true, last: false } });
+    const secondePage = reponse({ formations: { content: [seconde], page: 1, size: 100, totalElements: 2, totalPages: 2, first: false, last: true } });
+    api.statistiques.mockImplementation((request: StatistiquesRequest) => {
+      if (request.size !== 100) return of(reponse());
+      return of(request.page === 0 ? premierePage : secondePage);
+    });
+    const page = f.componentInstance as unknown as {
+      du: { setValue(value: string): void };
+      au: { setValue(value: string): void };
+      formationId: { setValue(value: string): void };
+      choisirFormation(id: string): void;
+      appliquerFiltres(): void;
+      exporterExcel(): void;
+      confirmationExport: () => string | null;
+    };
+    page.du.setValue('2026-05-01');
+    page.au.setValue('2026-05-20');
+    page.formationId.setValue('formation-a');
+    page.choisirFormation('formation-a');
+    page.appliquerFiltres();
+
+    const originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const blobs: Blob[] = [];
+    const filenames: string[] = [];
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn((blob: Blob) => { blobs.push(blob); return 'blob:excel'; }) });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+    const clics = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { filenames.push(this.download); });
+    try {
+      page.exporterExcel();
+      await vi.waitFor(() => expect(clics).toHaveBeenCalledOnce());
+      const demandes = api.statistiques.mock.calls.map((call) => call[0] as StatistiquesRequest).filter((request) => request.size === 100);
+
+      expect(demandes.map((request) => request.page)).toEqual([0, 1]);
+      expect(demandes.every((request) => request.du === '2026-05-01' && request.au === '2026-05-20' && request.formationId === 'formation-a')).toBe(true);
+      expect(blobs).toHaveLength(1);
+      expect(blobs[0].type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      expect(filenames).toEqual(['rescueops-statistiques_2026-06-01_2026-06-30.xlsx']);
+      expect([...new Uint8Array(await blobs[0].arrayBuffer()).slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
+      expect(page.confirmationExport()).toContain('2 formation(s) exportée(s)');
+      expect(page.confirmationExport()).toContain('pas un instantané transactionnel');
+    } finally {
+      if (originalCreate) Object.defineProperty(URL, 'createObjectURL', originalCreate);
+      else Reflect.deleteProperty(URL, 'createObjectURL');
+      if (originalRevoke) Object.defineProperty(URL, 'revokeObjectURL', originalRevoke);
+      else Reflect.deleteProperty(URL, 'revokeObjectURL');
+      clics.mockRestore();
+    }
+  });
+
+  it('n’imprime pas un rapport partiel si une page d’export échoue', async () => {
+    const f = await creer();
+    api.statistiques.mockImplementation((request: StatistiquesRequest) => {
+      if (request.size !== 100) return of(reponse());
+      return request.page === 0
+        ? of(reponse({ formations: { content: [formation], page: 0, size: 100, totalElements: 21, totalPages: 2, first: true, last: false } }))
+        : throwError(() => new HttpErrorResponse({ status: 500 }));
+    });
+    const page = f.componentInstance as unknown as { imprimerRapport(): void; erreurExport: () => string | null };
+    page.imprimerRapport();
+    f.detectChanges();
+    expect(page.erreurExport()).toContain('Aucune impression partielle');
+    expect(document.querySelector('iframe[title="Rapport statistique prêt à imprimer"]')).toBeNull();
   });
 
   it.each([
@@ -369,12 +553,12 @@ describe('StatistiquesPage', () => {
       formations: { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, first: true, last: true },
     });
     const f = await creer(data);
-    const page = f.componentInstance as unknown as { indicateurChoisi: { setValue(value: string): void } };
-    page.indicateurChoisi.setValue('tauxReussiteQcm');
+    const page = f.componentInstance as unknown as { seriesSelection: { set(value: string[]): void } };
+    page.seriesSelection.set(['tauxReussiteQcm']);
     f.detectChanges();
     const text = f.nativeElement.textContent as string;
     expect(text).toContain('Aucune formation dans ce périmètre.');
-    expect(text).toContain('Aucune valeur calculable pour cet indicateur et cette période.');
+    expect(text).toContain('Aucune valeur calculable pour cette période.');
     expect(text).toContain('Aucune formation sur cette page.');
     expect(text).toContain('—');
     expect(text).not.toContain('NaN');

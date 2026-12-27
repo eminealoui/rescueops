@@ -1,21 +1,45 @@
-<main class="statistiques" [attr.aria-busy]="chargement()">
+<main class="statistiques" [attr.aria-busy]="chargement() || operationExport() !== null">
   <header class="hero">
     <div>
       <div class="eyebrow">Module 06 · Formations</div>
       <h1>Statistiques des <em>formations</em></h1>
-      <p>Activité et résultats de formation dans votre périmètre autorisé.</p>
+      <p>Activité et résultats dans votre périmètre autorisé.</p>
     </div>
-    @if (donnees(); as response) {
-      <div class="perimetre">
-        <span>Périmètre</span>
-        <strong>{{ portee() }}</strong>
-        <span class="periode-appliquee">Période appliquée · UTC</span>
-        <strong>{{ date(response.periode.du) }} – {{ date(response.periode.au) }}</strong>
-      </div>
-    }
+    <div class="actions-rapport" aria-label="Exports et rapport">
+      <button type="button" class="btn btn-primary" [disabled]="!requeteActive() || operationExport() !== null" (click)="exporterExcel()">
+        {{ operationExport() === 'excel' ? 'Préparation Excel…' : 'Exporter Excel' }}
+      </button>
+      <button type="button" class="btn btn-outline" [disabled]="!requeteActive() || operationExport() !== null" (click)="imprimerRapport()">
+        {{ operationExport() === 'pdf' ? 'Préparation du rapport…' : 'Rapport PDF' }}
+      </button>
+      <details class="csv-menu" [class.inactif]="!requeteActive() || operationExport() !== null">
+        <summary class="btn btn-outline" aria-label="Ouvrir les exports CSV">CSV</summary>
+        <div class="csv-options" role="group" aria-label="Exports CSV">
+          <button type="button" class="btn btn-outline" [disabled]="!requeteActive() || operationExport() !== null" (click)="exporterSyntheseCsv()">
+            {{ operationExport() === 'synthese' ? 'Préparation…' : 'Synthèse + séries' }}
+          </button>
+          <button type="button" class="btn btn-outline" [disabled]="!requeteActive() || operationExport() !== null" (click)="exporterDetailsCsv()">
+            {{ operationExport() === 'details' ? 'Chargement des pages…' : 'Détail formations' }}
+          </button>
+        </div>
+      </details>
+    </div>
   </header>
 
-  <form class="card filtres" aria-label="Filtres des statistiques" (submit)="$event.preventDefault(); appliquerFiltres()">
+  @if (donnees(); as applied) {
+    <div class="periode-appliquee" aria-live="polite">
+      <strong>{{ portee() }}</strong><span>{{ date(applied.periode.du) }} – {{ date(applied.periode.au) }} · UTC incluses</span>
+      <span>Calculé le {{ date(applied.calculeLe.slice(0, 10)) }}</span>
+    </div>
+  }
+  @if (operationExport(); as operation) {
+    <p class="export-etat" role="status">{{ operation === 'excel' ? 'Création du classeur et récupération séquentielle de toutes les pages autorisées…' : operation === 'synthese' ? 'Création du CSV de synthèse…' : operation === 'details' ? 'Récupération séquentielle de toutes les pages autorisées…' : 'Préparation du rapport isolé…' }}</p>
+  }
+  @if (erreurExport(); as exportError) { <p class="export-erreur" role="alert">{{ exportError }}</p> }
+  @if (confirmationExport(); as exportDone) { <p class="export-etat" role="status">{{ exportDone }}</p> }
+
+  <form class="card filtres" aria-label="Filtres des statistiques" [attr.aria-busy]="chargement() || operationExport() !== null"
+    [attr.inert]="chargement() || operationExport() !== null ? '' : null" (submit)="$event.preventDefault(); appliquerFiltres()">
     <div class="champ">
       <label for="statistiques-du">Du</label>
       <input class="input" id="statistiques-du" type="date" [formControl]="du"
@@ -53,16 +77,16 @@
       }
     </div>
     <div class="actions-filtres">
-      <button type="submit" class="btn btn-primary" [disabled]="chargement()">Appliquer</button>
-      <button type="button" class="btn btn-outline" [disabled]="chargement()" (click)="reinitialiserFiltres()">Réinitialiser</button>
+      <button type="submit" class="btn btn-primary" [disabled]="chargement() || operationExport() !== null">Appliquer</button>
+      <button type="button" class="btn btn-outline" [disabled]="chargement() || operationExport() !== null" (click)="reinitialiserFiltres()">Réinitialiser</button>
     </div>
     <div class="raccourcis-periode">
       <span class="label-raccourcis">Raccourcis UTC</span>
       <div class="liste-raccourcis" role="group" aria-label="Appliquer une période rapide">
-        <button type="button" class="raccourci" [class.actif]="raccourciActif() === 7" [disabled]="chargement()" (click)="appliquerRaccourci(7)">7 jours</button>
-        <button type="button" class="raccourci" [class.actif]="raccourciActif() === 30" [disabled]="chargement()" (click)="appliquerRaccourci(30)">30 jours</button>
-        <button type="button" class="raccourci" [class.actif]="raccourciActif() === 90" [disabled]="chargement()" (click)="appliquerRaccourci(90)">90 jours</button>
-        <button type="button" class="raccourci" [class.actif]="raccourciActif() === 365" [disabled]="chargement()" (click)="appliquerRaccourci(365)">365 jours</button>
+        <button type="button" class="raccourci" [class.actif]="raccourciActif() === 7" [disabled]="chargement() || operationExport() !== null" (click)="appliquerRaccourci(7)">7 jours</button>
+        <button type="button" class="raccourci" [class.actif]="raccourciActif() === 30" [disabled]="chargement() || operationExport() !== null" (click)="appliquerRaccourci(30)">30 jours</button>
+        <button type="button" class="raccourci" [class.actif]="raccourciActif() === 90" [disabled]="chargement() || operationExport() !== null" (click)="appliquerRaccourci(90)">90 jours</button>
+        <button type="button" class="raccourci" [class.actif]="raccourciActif() === 365" [disabled]="chargement() || operationExport() !== null" (click)="appliquerRaccourci(365)">365 jours</button>
       </div>
     </div>
     <p id="aide-periode" class="aide aide-periode">Dates UTC incluses. La période peut couvrir jusqu’à 366 jours.</p>
@@ -175,74 +199,108 @@
       </article>
     </section>
 
-    <section class="bloc card evolution-panel" aria-labelledby="evolution-titre">
-      <div class="entete-bloc">
-        <div>
-          <div class="eyebrow">Tendance temporelle</div>
-          <h2 id="evolution-titre">Évolution de l’activité</h2>
-          <p class="aide">{{ response.periode.granularite === 'JOUR' ? 'Par jour' : 'Par semaine' }} · {{ response.periode.nombreJours }} jours · {{ graphiqueSerie().points.length }} intervalles API</p>
+    <div class="analyses-principales" [attr.inert]="operationExport() !== null ? '' : null">
+      <section class="bloc card evolution-panel" aria-labelledby="evolution-titre">
+        <div class="entete-bloc">
+          <div>
+            <div class="eyebrow">Tendance temporelle</div>
+            <h2 id="evolution-titre">Évolution de l’activité</h2>
+            <p class="aide">{{ response.periode.granularite === 'JOUR' ? 'Par jour' : 'Par semaine' }} · {{ response.periode.nombreJours }} jours · {{ response.series.length }} intervalles API</p>
+          </div>
+          <div class="switch-graphique" role="group" aria-label="Type du graphique temporel">
+            <button type="button" [class.actif]="typeGraphique() === 'bar'" [attr.aria-pressed]="typeGraphique() === 'bar'" (click)="choisirTypeGraphique('bar')">Histogramme</button>
+            <button type="button" [class.actif]="typeGraphique() === 'line'" [attr.aria-pressed]="typeGraphique() === 'line'" (click)="choisirTypeGraphique('line')">Courbe</button>
+          </div>
         </div>
-        <div class="champ champ-indicateur">
-          <label for="statistiques-indicateur">Indicateur affiché</label>
-          <select class="input" id="statistiques-indicateur" [formControl]="indicateurChoisi" (change)="effacerPointActif()">
-            @for (option of indicateursSerie; track option.id) {
-              <option [value]="option.id">{{ option.libelle }}</option>
+        <fieldset class="series-controles">
+          <legend>Séries · même unité</legend>
+          <div class="series-actives">
+            @for (id of seriesSelection(); track id) {
+              <span class="serie-selectionnee">{{ libelleSerie(id) }}
+                <button type="button" [disabled]="seriesSelection().length === 1" [attr.aria-label]="'Retirer ' + libelleSerie(id)" (click)="retirerSerie(id)">×</button>
+              </span>
             }
+          </div>
+          <label class="sr-only" for="ajout-serie">Ajouter un indicateur compatible</label>
+          <select id="ajout-serie" class="input" [formControl]="indicateurAjout" (change)="ajouterSerie()">
+            <option value="">Ajouter une série compatible…</option>
+            @for (option of optionsAjoutSerie(); track option.id) { <option [value]="option.id">{{ option.libelle }}</option> }
           </select>
-        </div>
-      </div>
-      @if (graphiqueSerie().points.length === 0) {
-        <p class="etat-graphique" role="status">Aucun intervalle temporel n’a été retourné par l’API pour cette période.</p>
-      } @else if (!graphiqueSerie().avecValeurs) {
-        <p class="etat-graphique" role="status">Aucune valeur calculable pour cet indicateur et cette période.</p>
-      } @else {
-        @if (!graphiqueSerie().avecActivite) {
-          <p class="etat-graphique etat-graphique-compact" role="status">Aucune activité enregistrée pour cet indicateur pendant cette période. Les intervalles à zéro et les valeurs non calculables restent représentés.</p>
+        </fieldset>
+        @if (response.series.length === 0) {
+          <p class="etat-graphique" role="status">Aucun intervalle temporel n’a été retourné par l’API.</p>
+        } @else if (!aDesValeursSelectionnees()) {
+          <p class="etat-graphique" role="status">Aucune valeur calculable pour cette période. Les intervalles sont disponibles dans le tableau accessible.</p>
+        } @else {
+          @if (aucuneActiviteSelectionnee()) { <p class="etat-graphique etat-graphique-compact" role="status">Aucune activité enregistrée pour les séries sélectionnées pendant cette période.</p> }
+          <p class="aide graphique-aide">Chaque intervalle est conservé. Les infobulles donnent les valeurs exactes; zéro reste distinct d’une valeur non calculable.</p>
+          <div class="chart chart-evolution" echarts [options]="optionsEvolution()" [autoResize]="true" role="img"
+            [attr.aria-label]="'Graphique temporel : ' + seriesSelection().map(libelleSerie).join(', ')" aria-describedby="evolution-aide"></div>
+          <p id="evolution-aide" class="sr-only">Histogramme ou courbe interactifs. Utilisez les légendes pour afficher ou masquer les séries et le zoom pour parcourir les longues périodes. Un zéro est une valeur mesurée; une case vide indique une valeur non calculable.</p>
         }
-        <p class="aide graphique-aide" id="evolution-aide">L’axe vertical montre les valeurs réelles. Chaque intervalle API est conservé. Un tiret signale une valeur non calculable; un marqueur au niveau zéro représente un vrai zéro. Parcourez les intervalles avec les flèches gauche et droite.</p>
-        <div class="graphique-svg-defilement" role="region" tabindex="0"
-          [attr.aria-label]="'Graphique temporel de ' + libelleIndicateur()" aria-describedby="evolution-aide">
-          <svg class="graphique-svg" [attr.viewBox]="'0 0 1000 320'" [style.min-width.px]="graphiqueSerie().largeurMinimum"
-            height="320" preserveAspectRatio="none" role="group" aria-labelledby="evolution-svg-titre" aria-describedby="evolution-aide">
-            <title id="evolution-svg-titre">{{ libelleIndicateur() }} au fil du temps</title>
-            <desc>Barres verticales par intervalle. Les graduations de l’axe vertical correspondent aux valeurs de l’indicateur.</desc>
-            <g class="grille-svg" aria-hidden="true">
-              @for (graduation of graphiqueSerie().graduations; track graduation.valeur) {
-                <line class="ligne-grille" x1="64" [attr.x2]="968" [attr.y1]="graduation.y" [attr.y2]="graduation.y" />
-                <text class="etiquette-axe" x="54" [attr.y]="graduation.y + 4" text-anchor="end">{{ graduation.libelle }}</text>
-              }
-              <line class="axe-svg" x1="64" y1="24" x2="64" y2="250" />
-              <line class="axe-svg" x1="64" y1="250" x2="968" y2="250" />
-            </g>
-            <g class="points-svg">
-              @for (point of graphiqueSerie().points; track $index) {
-                <g class="point-svg" [attr.tabindex]="pointActif()?.index === point.index || (!pointActif() && point.index === 0) ? 0 : -1" role="img" [attr.aria-label]="point.valeurAccessible"
-                  (mouseenter)="activerPoint(point)" (mouseleave)="retirerPoint(point, $event)"
-                  (focus)="activerPoint(point)" (blur)="retirerPoint(point, $event)" (keydown)="naviguerPoint(point, $event)">
-                  <title>{{ point.valeurAccessible }}</title>
-                  <rect class="barre-svg" [class.barre-zero]="point.valeur === 0" [class.barre-nulle]="point.valeur === null"
-                    [attr.x]="point.x" [attr.y]="point.y" [attr.width]="point.largeur" [attr.height]="point.hauteur" rx="3" />
-                </g>
-                @if (point.repere) {
-                  <text class="etiquette-date-svg" [attr.x]="point.centre" y="276" text-anchor="middle">{{ point.repere }}</text>
+        @if (response.series.length > 0) {
+          <details class="valeurs-accessibles">
+            <summary>Lire les valeurs exactes des {{ response.series.length }} intervalles</summary>
+            <div class="tableau-defilement tableau-valeurs">
+              <table><thead><tr><th scope="col">Intervalle UTC</th>
+                @for (id of seriesSelection(); track id) { <th scope="col">{{ libelleSerie(id) }}</th> }
+              </tr></thead><tbody>
+                @for (point of response.series; track point.debut + point.fin) {
+                  <tr><th scope="row">{{ intervalle(point) }}</th>
+                    @for (id of seriesSelection(); track id) { <td>{{ valeurSerieAffichee(point, id) }}</td> }
+                  </tr>
                 }
-              }
-            </g>
-          </svg>
-        </div>
-        <p class="info-bulle-graphique" role="status" aria-live="polite" aria-atomic="true">
-          {{ pointActif()?.valeurAccessible ?? 'Survolez ou placez le focus sur une barre pour lire la date et la valeur exacte.' }}
-        </p>
-      }
-    </section>
+              </tbody></table>
+            </div>
+          </details>
+        }
+      </section>
 
-    <section class="graphiques-detail" aria-label="Analyses complémentaires">
+      <div class="panneaux-synthetiques">
+        <section class="bloc card panneau-secondaire" aria-labelledby="repartition-titre">
+          <div class="eyebrow">État du catalogue</div>
+          <h2 id="repartition-titre">Répartition des formations</h2>
+          <p class="aide">Stock courant · {{ nombre(kpi.formations.total) }} au total.</p>
+          @if (repartitionFormations().length === 0) {
+            <p class="etat-graphique" role="status">Aucune formation dans ce périmètre.</p>
+          } @else {
+            <div class="donut-layout">
+              <div class="chart chart-donut" echarts [options]="optionsRepartition()" [autoResize]="true" role="img"
+                [attr.aria-label]="'Répartition des formations publiées, brouillons et archivées. Total : ' + nombre(kpi.formations.total) + (kpi.formations.total === 1 ? ' formation.' : ' formations.')"></div>
+              <ul class="donut-legende" aria-label="Effectifs exacts et pourcentages par statut">
+                @for (tranche of repartitionFormations(); track tranche.libelle) {
+                  <li><span class="pastille" [style.background-color]="tranche.couleur" aria-hidden="true"></span>
+                    <span>{{ tranche.libelle }}</span><strong>{{ nombre(tranche.nombre) }}</strong><span>{{ pourcentage(tranche.pourcentage) }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </section>
+
+        <section class="bloc card panneau-secondaire" aria-labelledby="capacite-titre">
+          <div class="eyebrow">Sessions de la période</div>
+          <h2 id="capacite-titre">Places et inscriptions</h2>
+          @if (placesSessions(); as places) {
+            @if (!places.avecVolume) {
+              <p class="etat-graphique" role="status">Remplissage non calculable · aucune place offerte ni inscription retenue.</p>
+            } @else {
+              @if (places.taux === null) { <p class="aide note-capacite">Taux API non calculable; volumes conservés ci-dessous.</p> }
+              <div class="chart chart-capacite" echarts [options]="optionsCapacite()!" [autoResize]="true" role="img"
+                [attr.aria-label]="nombre(places.inscrites) + ' inscriptions retenues et ' + nombre(places.disponibles) + ' places restantes sur ' + nombre(places.places) + ' places offertes'"></div>
+              <p class="resume-capacite">{{ nombre(places.inscrites) }} retenues · {{ nombre(places.disponibles) }} restantes sur {{ nombre(places.places) }}</p>
+              @if (places.depassement > 0) { <p class="note-capacite">{{ nombre(places.depassement) }} inscription(s) au-delà des places offertes.</p> }
+            }
+            <p class="aide">{{ nombre(kpi.sessions.sessionsSansInscrit) }} session(s) sans inscrit · {{ nombre(kpi.sessions.sessions) }} au total.</p>
+          }
+        </section>
+      </div>
+    </div>
+
+    <section class="graphiques-detail" aria-label="Comparaisons par formation" [attr.inert]="operationExport() !== null ? '' : null">
       <div class="options-graphiques">
-        <p class="aide">Graphiques par formation · page {{ response.formations.page + 1 }}. Le masquage ne modifie ni les KPI ni le tableau.</p>
-        <label class="controle-graphiques">
-          <input type="checkbox" [checked]="masquerSansActivite()" (change)="modifierMasquageSansActivite($event)" />
-          Masquer les formations inactives
-        </label>
+        <p class="aide">Graphiques par formation · page {{ response.formations.page + 1 }} · {{ response.formations.content.length }} lignes.</p>
+        <label class="controle-graphiques"><input type="checkbox" [checked]="masquerSansActivite()" (change)="modifierMasquageSansActivite($event)" /> Masquer les formations inactives</label>
         @if (graphiquesOntPlusDeCinqFormations()) {
           <button type="button" class="btn btn-outline bouton-graphique" [attr.aria-expanded]="afficherToutesFormationsGraphiques()"
             aria-controls="performances-panel certifications-panel" (click)="basculerFormationsGraphiques()">
@@ -250,128 +308,45 @@
           </button>
         }
       </div>
-
-      <div class="graphiques-rangee graphiques-synthetiques">
-      <section class="bloc card panneau-secondaire" aria-labelledby="repartition-titre">
-        <div class="eyebrow">État du catalogue</div>
-        <h2 id="repartition-titre">Répartition des formations</h2>
-        <p class="aide">Stock courant du périmètre autorisé.</p>
-        @if (repartitionFormations().length === 0) {
-          <p class="etat-graphique" role="status">Aucune formation dans ce périmètre.</p>
-        } @else {
-          <div class="donut-contenu">
-            <svg class="donut-formations" viewBox="0 0 42 42" role="img" aria-label="Répartition des formations par statut">
-              <circle class="donut-fond" cx="21" cy="21" r="16" pathLength="100" />
-              @for (tranche of repartitionFormations(); track tranche.classe) {
-                <circle class="donut-segment" [class]="'donut-segment ' + tranche.classe" cx="21" cy="21" r="16" pathLength="100"
-                  [attr.stroke-dasharray]="tranche.pourcentage + ' ' + (100 - tranche.pourcentage)"
-                  [attr.stroke-dashoffset]="tranche.decalage" />
-              }
-              <text class="donut-total" x="21" y="22" text-anchor="middle" aria-hidden="true">{{ nombre(kpi.formations.total) }}</text>
-              <text class="donut-legende-centre" x="21" y="27" text-anchor="middle" aria-hidden="true">formations</text>
-            </svg>
-            <ul class="donut-legende" aria-label="Valeurs par statut">
-              @for (tranche of repartitionFormations(); track tranche.classe) {
-                <li>
-                  <span class="pastille" [class]="'pastille ' + tranche.classe" aria-hidden="true"></span>
-                  <span>{{ tranche.libelle }}</span>
-                  <strong>{{ nombre(tranche.nombre) }}</strong>
-                  <span class="pourcentage-legende">{{ pourcentage(tranche.pourcentage) }}</span>
-                </li>
-              }
-            </ul>
-          </div>
-        }
-      </section>
-
-      <section class="bloc card panneau-secondaire" aria-labelledby="capacite-titre">
-        <div class="eyebrow">Sessions de la période</div>
-        <h2 id="capacite-titre">Places et inscriptions</h2>
-        @if (placesSessions(); as places) {
-          @if (places.taux === null || places.places === 0) {
-            <p class="etat-graphique" role="status">Remplissage non calculable · {{ nombre(places.places) }} place{{ places.places === 1 ? '' : 's' }} offerte{{ places.places === 1 ? '' : 's' }}.</p>
+      <div class="graphiques-rangee">
+        <section id="performances-panel" class="bloc card panneau-secondaire" aria-labelledby="performances-titre">
+          <div class="eyebrow">Évaluations et simulations</div><h2 id="performances-titre">Performances pédagogiques</h2>
+          <p class="aide">{{ performancesGraphique().length }} affichée(s) sur {{ performancesDisponibles().length }} · taux en %, scores sur 100 · — non calculable.</p>
+          @if (performancesGraphique().length === 0) {
+            <p class="etat-graphique" role="status">{{ masquerSansActivite() ? 'Aucune activité QCM ou simulation sur cette page.' : 'Aucune formation sur cette page.' }}</p>
           } @else {
-            <div class="capacite-barre" role="img"
-              [attr.aria-label]="nombre(places.inscrites) + ' inscriptions retenues sur ' + nombre(places.places) + ' places offertes; ' + nombre(places.disponibles) + ' places restantes.'">
-              <span class="capacite-inscrite" [style.width.%]="places.partInscrites"></span>
-              <span class="capacite-disponible" [style.width.%]="places.partDisponibles"></span>
-            </div>
-            <ul class="capacite-legende">
-              <li><span class="pastille inscrites" aria-hidden="true"></span>Inscriptions retenues <strong>{{ nombre(places.inscrites) }}</strong></li>
-              <li><span class="pastille disponibles" aria-hidden="true"></span>Places restantes <strong>{{ nombre(places.disponibles) }}</strong></li>
-            </ul>
-            <p class="taux-capacite">Taux de remplissage API <strong>{{ pourcentage(places.taux) }}</strong></p>
-          }
-          <p class="repartition">{{ nombre(kpi.sessions.sessionsSansInscrit) }} session{{ kpi.sessions.sessionsSansInscrit === 1 ? '' : 's' }} sans inscription · {{ nombre(kpi.sessions.sessions) }} au total</p>
-        }
-      </section>
-      </div>
-
-      <div class="graphiques-rangee graphiques-par-formation">
-      <section id="performances-panel" class="bloc card panneau-secondaire" aria-labelledby="performances-titre">
-        <div class="eyebrow">Évaluations et simulations</div>
-        <h2 id="performances-titre">Performances pédagogiques</h2>
-        <p class="aide">{{ performancesGraphique().length }} affichée{{ performancesGraphique().length === 1 ? '' : 's' }} sur {{ performancesDisponibles().length }} · échelle 0–100.</p>
-        @if (performancesGraphique().length === 0) {
-          <p class="etat-graphique" role="status">{{ masquerSansActivite() ? 'Aucune formation avec activité QCM ou simulation sur cette page.' : 'Aucune formation sur cette page.' }}</p>
-        } @else {
-          <ul class="graphique-formations" id="performances-liste">
-            @for (item of performancesGraphique(); track item.formation.formationId) {
-              <li class="formation-graphique">
-                <h3 [title]="titre(item.formation)">{{ titre(item.formation) }}</h3>
-                @for (mesure of [
-                  { libelle: 'Réussite QCM', valeur: item.tauxReussiteQcm },
-                  { libelle: 'Score moyen QCM', valeur: item.scoreMoyenQcm },
-                  { libelle: 'Score moyen simulations', valeur: item.scoreMoyenSimulation },
-                ]; track mesure.libelle) {
-                  <div class="ligne-barre performance">
-                    <span class="libelle-barre">{{ mesure.libelle }}</span>
-                    <span class="piste" aria-hidden="true"><span class="barre" [style.width.%]="largeurPerformance(mesure.valeur)"></span></span>
-                    <strong class="valeur-barre">{{ mesure.valeur === null ? '—' : mesure.libelle === 'Réussite QCM' ? pourcentage(mesure.valeur) : score(mesure.valeur) }}</strong>
-                  </div>
+            <div class="chart chart-formation" echarts [options]="optionsPerformances()" [style.height]="hauteurGraphiquesFormation()" [autoResize]="true" role="img" aria-label="Taux de réussite QCM, score QCM et score des simulations terminées par formation, échelle de zéro à cent"></div>
+            <details class="valeurs-accessibles"><summary>Lire les valeurs exactes</summary>
+              <div class="tableau-defilement tableau-valeurs"><table><thead><tr><th scope="col">Formation</th><th scope="col">Réussite QCM</th><th scope="col">Score QCM</th><th scope="col">Score simulations</th></tr></thead><tbody>
+                @for (formation of performancesGraphique(); track formation.formationId) {
+                  <tr><th scope="row">{{ titre(formation) }}</th><td>{{ pourcentage(formation.qcm.tauxReussite) }}</td><td>{{ score(formation.qcm.scoreMoyen) }}</td><td>{{ score(formation.simulations.scoreMoyenTerminees) }}</td></tr>
                 }
-              </li>
-            }
-          </ul>
-        }
-      </section>
-
-      <section id="certifications-panel" class="bloc card panneau-secondaire" aria-labelledby="certifications-titre">
-        <div class="eyebrow">Délivrances et validité</div>
-        <h2 id="certifications-titre">Certifications</h2>
-        <p class="aide">{{ certificationsGraphique().length }} affichée{{ certificationsGraphique().length === 1 ? '' : 's' }} sur {{ certificationsDisponibles().length }} · mesures distinctes.</p>
-        <ul class="legende legende-certifications" aria-label="Mesures de certification comparées séparément">
-          <li><span class="pastille delivrees" aria-hidden="true"></span>Délivrées sur la période</li>
-          <li><span class="pastille valides" aria-hidden="true"></span>Stock valide au {{ date(response.calculeLe.slice(0, 10)) }}</li>
-        </ul>
-        @if (certificationsGraphique().length === 0) {
-          <p class="etat-graphique" role="status">{{ masquerSansActivite() ? 'Aucune formation avec délivrance ou certification valide sur cette page.' : 'Aucune formation sur cette page.' }}</p>
-        } @else if (maximumCertifications() === 0) {
-          <p class="etat-graphique" role="status">Aucune délivrance ni certification valide sur cette page.</p>
-        } @else {
-          <ul class="graphique-formations" id="certifications-liste">
-            @for (formation of certificationsGraphique(); track formation.formationId) {
-              <li class="formation-graphique certifications-graphique">
-                <h3 [title]="titre(formation)">{{ titre(formation) }}</h3>
-                <div class="ligne-barre">
-                  <span class="libelle-barre">Délivrées sur période</span>
-                  <span class="piste" aria-hidden="true"><span class="barre delivrees" [style.width.%]="largeurCertification(formation.certifications.delivreesSurPeriode)"></span></span>
-                  <strong class="valeur-barre">{{ nombre(formation.certifications.delivreesSurPeriode) }}</strong>
-                </div>
-                <div class="ligne-barre">
-                  <span class="libelle-barre">Stock valide</span>
-                  <span class="piste" aria-hidden="true"><span class="barre valides" [style.width.%]="largeurCertification(formation.certifications.validesALaDateDuCalcul)"></span></span>
-                  <strong class="valeur-barre">{{ nombre(formation.certifications.validesALaDateDuCalcul) }}</strong>
-                </div>
-              </li>
-            }
-          </ul>
-        }
-      </section>
+              </tbody></table></div>
+            </details>
+          }
+        </section>
+        <section id="certifications-panel" class="bloc card panneau-secondaire" aria-labelledby="certifications-titre">
+          <div class="eyebrow">Délivrances et validité</div><h2 id="certifications-titre">Certifications</h2>
+          <p class="aide">{{ certificationsGraphique().length }} affichée(s) sur {{ certificationsDisponibles().length }} · mesures indépendantes.</p>
+          @if (certificationsGraphique().length === 0) {
+            <p class="etat-graphique" role="status">{{ masquerSansActivite() ? 'Aucune délivrance ni certification valide sur cette page.' : 'Aucune formation sur cette page.' }}</p>
+          } @else {
+            <p class="aide">Délivrances sur la période ≠ stock valide au {{ date(response.calculeLe.slice(0, 10)) }}.</p>
+            <div class="chart chart-formation" echarts [options]="optionsCertifications()" [style.height]="hauteurGraphiquesFormation()" [autoResize]="true" role="img" aria-label="Délivrances sur la période et stock valide à la date du calcul, présentés en séries distinctes"></div>
+            <details class="valeurs-accessibles"><summary>Lire les valeurs exactes</summary>
+              <div class="tableau-defilement tableau-valeurs"><table><thead><tr><th scope="col">Formation</th><th scope="col">Délivrées sur période</th><th scope="col">Stock valide au calcul</th></tr></thead><tbody>
+                @for (formation of certificationsGraphique(); track formation.formationId) {
+                  <tr><th scope="row">{{ titre(formation) }}</th><td>{{ nombre(formation.certifications.delivreesSurPeriode) }}</td><td>{{ nombre(formation.certifications.validesALaDateDuCalcul) }}</td></tr>
+                }
+              </tbody></table></div>
+            </details>
+          }
+        </section>
       </div>
     </section>
 
-    <section class="bloc detail" aria-labelledby="detail-titre" [attr.aria-busy]="chargement()">
+    <section class="bloc detail" aria-labelledby="detail-titre" [attr.aria-busy]="chargement() || operationExport() !== null"
+      [attr.inert]="operationExport() !== null ? '' : null">
       <div class="entete-bloc">
         <div>
           <div class="eyebrow">Données détaillées</div>
@@ -429,5 +404,6 @@
       <app-training-pagination [page]="response.formations" libelle="Pages des formations statistiques"
         (changer)="changerPage($event)" />
     </section>
+
   }
 </main>
