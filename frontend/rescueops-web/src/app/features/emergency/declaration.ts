@@ -49,10 +49,9 @@ export class Declaration {
 
   protected readonly rechercheAdresse = signal(false);
 
-  // URL de ton instance de géocodage autorisée
-  private readonly geocodingUrl = 'https://api.geoapify.com/v1/geocode/reverse';
-
-  private readonly geocodingApiKey = '2dca1e0216ad40888c8861c55896ac1a';
+  // Géocodage inverse Geoapify, relayé par notre propre site (Nginx ou ng serve) :
+  // la clé est ajoutée côté serveur depuis GEOAPIFY_API_KEY (.env), jamais dans le code ni le navigateur.
+  private readonly geocodingUrl = '/geo/reverse';
 
   protected readonly types = TYPES_INCIDENT;
   protected readonly libelles = LIBELLES_TYPE;
@@ -118,8 +117,7 @@ export class Declaration {
         .set('lat', latitude)
         .set('lon', longitude)
         .set('format', 'json')
-        .set('lang', 'fr')
-        .set('apiKey', this.geocodingApiKey);
+        .set('lang', 'fr');
 
     this.http.get<{
         results: {
