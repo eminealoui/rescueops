@@ -14,8 +14,9 @@ add_header X-Frame-Options "DENY" always;
 add_header X-Content-Type-Options "nosniff" always;
 # L'adresse complète de la page n'est pas transmise aux autres sites.
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-# Fonctions du navigateur inutiles à l'application : coupées.
-add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+# Fonctions du navigateur : la géolocalisation n'est permise qu'à notre propre site (self),
+# pour « Déclarer une urgence » et l'itinéraire des Interventions ; le reste est coupé.
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(self), payment=(), usb=()" always;
 add_header Cross-Origin-Opener-Policy "same-origin" always;
 
 # Pas de HSTS : il s'applique au nom "localhost" sur TOUS les ports, il forcerait donc aussi
