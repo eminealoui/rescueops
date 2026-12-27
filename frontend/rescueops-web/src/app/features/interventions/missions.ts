@@ -150,24 +150,20 @@ export class Missions {
   }
   protected typeCreation(m: Mission): string { return m.affectationId ? 'Depuis Dispatch (automatique)' : 'Manuelle (test)'; }
 
-  private utilisateurId(): string | null {
-    const jeton = this.auth.token();
-    const partie = jeton?.split('.')[1];
-    if (!partie) return null;
-    try {
-      const base64 = partie.replace(/-/g, '+').replace(/_/g, '/');
-      const json = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
-      const payload = JSON.parse(json) as { sub?: unknown };
-      return typeof payload.sub === 'string' ? payload.sub : null;
-    } catch { return null; }
-  }
+private utilisateurId(): string | null {
+  return this.auth.utilisateur()?.sub || null;
+}
   protected peutCreer(): boolean { return this.auth.hasRole('AMBULANCIER') || this.auth.hasRole('ADMIN'); }
   protected peutModifier(m: Mission): boolean {
-    if (this.auth.hasRole('ADMIN')) return true;
-    if (!this.auth.hasRole('AMBULANCIER')) return false;
-    const id = this.utilisateurId();
-    return id !== null && id === (m.ambulancierKeycloakId ?? m.creePar);
-  }
+  if (this.auth.hasRole('ADMIN')) return true;
+
+  if (!this.auth.hasRole('AMBULANCIER')) return false;
+
+  const id = this.utilisateurId();
+
+  return id !== null &&
+    id === (m.ambulancierKeycloakId ?? m.creePar);
+}
   protected peutRapport(): boolean { return this.auth.hasRole('AMBULANCIER') || this.auth.hasRole('ADMIN'); }
   protected peutDemanderReaffectation(m: Mission): boolean {
     return this.auth.hasRole('AMBULANCIER') && m.statut !== 'TERMINEE'
