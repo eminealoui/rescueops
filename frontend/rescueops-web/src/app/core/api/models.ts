@@ -226,6 +226,23 @@ export interface AffectationResponse {
   updatedAt: string;
 }
 
+/** Correction d'une affectation PROPOSEE (back-office ADMIN). */
+export interface AffectationModification {
+  ressourceId: string;
+  typeRessource: string | null;
+  justification: string | null;
+}
+
+export interface StatistiquesDispatch {
+  affectations: number;
+  proposees: number;
+  confirmees: number;
+  annulees: number;
+  recommandations: number;
+  /** Ramené en 0–100 par DispatchApi, null s'il n'y a aucun score. */
+  scoreMoyen: number | null;
+}
+
 export interface RecommandationRequest {
   incidentId: string;
   latitudeIncident: number | null;

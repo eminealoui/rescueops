@@ -4,35 +4,22 @@
 
 <div class="conteneur-form">
   <form class="card panneau" [formGroup]="form" (ngSubmit)="soumettre()" novalidate>
-    <div class="field">
-      <label for="incident">Identifiant de l'incident</label>
-      <div class="ligne">
-        <input
-          id="incident"
-          class="input mono"
-          formControlName="incidentId"
-          [class.invalid]="form.controls.incidentId.invalid && form.controls.incidentId.touched"
-          placeholder="ex: 123e4567-e89b-12d3-a456-426614174000" />
-        <button type="button" class="btn btn-outline petit" (click)="genererIncident()" title="Générer un UUID">Nouveau</button>
-      </div>
-      @if (form.controls.incidentId.invalid && form.controls.incidentId.touched) {
-        <span class="erreur-txt">UUID valide requis.</span>
-      }
-    </div>
+    <app-choix-incident [controle]="form.controls.incidentId" [invalide]="form.controls.incidentId.touched && form.controls.incidentId.invalid" />
 
     <div class="field">
-      <label for="ressource">Identifiant de la ressource</label>
-      <div class="ligne">
-        <input
-          id="ressource"
-          class="input mono"
-          formControlName="ressourceId"
-          [class.invalid]="form.controls.ressourceId.invalid && form.controls.ressourceId.touched"
-          placeholder="ex: 987e6543-e21b-34d5-c678-426614174999" />
-        <button type="button" class="btn btn-outline petit" (click)="genererRessource()" title="Générer un UUID">Nouveau</button>
-      </div>
-      @if (form.controls.ressourceId.invalid && form.controls.ressourceId.touched) {
-        <span class="erreur-txt">UUID valide requis.</span>
+      <label for="ressource">Ambulance</label>
+      <select id="ressource" class="select" formControlName="ressourceId">
+        <option value="">Choisir une ambulance disponible</option>
+        @for (l of ambulances(); track l.ambulance.id) {
+          <option [value]="l.ambulance.id" [disabled]="!l.disponible">{{ libelle(l) }}</option>
+        }
+      </select>
+      @if (enErreur()) {
+        <span class="erreur-txt">La liste des ambulances n'a pas pu être chargée. Rechargez la page.</span>
+      } @else if (aucuneDisponible()) {
+        <span class="erreur-txt">Aucune ambulance disponible. <a class="lien" routerLink="/ressources/disponibilites">Ouvrir Disponibilités</a></span>
+      } @else if (form.controls.ressourceId.invalid && form.controls.ressourceId.touched) {
+        <span class="erreur-txt">Choisissez une ambulance.</span>
       }
     </div>
 

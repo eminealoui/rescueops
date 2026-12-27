@@ -1,5 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { LIBELLES_STATUT_AFFECTATION, StatutAffectation } from '../../../core/api/models';
+import { LIB_TYPE_AMBULANCE, LigneDisponibilite } from '../../../core/api/resource.models';
+
+/** Texte d'une ambulance dans une liste ; si elle est indisponible, avec le motif donné par ms-resource. */
+export function libelleAmbulance(l: LigneDisponibilite): string {
+  const nom = `${l.ambulance.immatriculation} · ${LIB_TYPE_AMBULANCE[l.ambulance.type]}`;
+  return l.disponible ? nom : `${nom} (${l.motifs.map((m) => m.message).join(', ')})`;
+}
 
 /** Badge coloré pour les statuts d'affectation (PROPOSEE, CONFIRMEE, ANNULEE). */
 @Component({

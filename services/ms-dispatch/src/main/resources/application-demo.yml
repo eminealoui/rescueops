@@ -1,0 +1,7 @@
+# Profil "demo" : ajoute l'affectation et les recommandations de test. À combiner : local,demo
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
+    # Les données de démo portent la version 100 : les migrations de schéma ajoutées ensuite (V3, V4...)
+    # doivent pouvoir s'appliquer après elles sur une base de démo existante.
+    out-of-order: true

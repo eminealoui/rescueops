@@ -4,14 +4,7 @@
 
 <div class="grille">
   <form class="card panneau" [formGroup]="form" (ngSubmit)="calculer()" novalidate>
-    <div class="field">
-      <label for="incident">Incident cible</label>
-      <div class="ligne">
-        <input id="incident" class="input mono" formControlName="incidentId" [class.invalid]="form.controls.incidentId.invalid && form.controls.incidentId.touched" placeholder="UUID de l'incident" />
-        <button type="button" class="btn btn-outline petit" (click)="nouvelIncident()" title="Générer un nouvel UUID">Nouveau</button>
-      </div>
-      <span class="aide">Identifiant unique de l'incident priorisé.</span>
-    </div>
+    <app-choix-incident [controle]="form.controls.incidentId" [invalide]="form.controls.incidentId.touched && form.controls.incidentId.invalid" (choisi)="surIncident($event)" />
 
     <div class="deux">
       <div class="field">
@@ -109,7 +102,10 @@
         </div>
       </div>
     } @empty {
-      <div class="card vide">Aucune ressource disponible trouvée pour les critères fournis.</div>
+      <div class="card vide">
+        Aucune ressource disponible pour ces critères.
+        <a class="lien" routerLink="/ressources/disponibilites">Voir pourquoi dans Disponibilités</a>
+      </div>
     }
   </section>
 }

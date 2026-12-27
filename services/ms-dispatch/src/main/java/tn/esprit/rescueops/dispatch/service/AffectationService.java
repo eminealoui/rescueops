@@ -1,5 +1,6 @@
 package tn.esprit.rescueops.dispatch.service;
 
+import feign.FeignException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -140,8 +141,7 @@ public class AffectationService {
                     new ResourceClient.ReservationRequete(affectation.getIncidentId()));
         } catch (Exception e) {
             log.error("[dispatch] Échec réservation ressource {} : {}", affectation.getRessourceId(), e.getMessage());
-            throw new ConflictException("RESSOURCE_RESERVATION_ECHOUEE",
-                    "Impossible de réserver la ressource " + affectation.getRessourceId() + " : " + e.getMessage());
+            throw new ConflictException("RESSOURCE_RESERVATION_ECHOUEE", "Affectation non confirmée. " + motifRefus(e));
         }
 
         affectation.setStatut(StatutAffectation.CONFIRMEE);
@@ -276,6 +276,16 @@ public class AffectationService {
                 RescueOpsEvent.of(RK_AFFECTATION_CONFIRMEE, payload);
         rabbitTemplate.convertAndSend(EXCHANGE, RK_AFFECTATION_CONFIRMEE, event);
         log.info("[dispatch] Événement {} publié pour affectationId={}", RK_AFFECTATION_CONFIRMEE, affectation.getId());
+    }
+
+    /** Traduit le refus de ms-resource pour l'opérateur ; le détail technique reste dans les journaux. */
+    private static String motifRefus(Exception e) {
+        return switch (e instanceof FeignException refus ? refus.status() : -1) {
+            case 404 -> "Cette ressource n'existe pas dans Ressources : annulez l'affectation et choisissez une autre ambulance.";
+            case 409 -> "L'ambulance n'est plus disponible : elle est déjà réservée ou en mission.";
+            case 422 -> "L'ambulance ne peut pas partir : le motif est affiché dans Ressources, onglet Disponibilités.";
+            default -> "Le module Ressources n'a pas répondu correctement. Réessayez dans un instant.";
+        };
     }
 
     /** Convertit une entité Affectation en DTO public (jamais exposer l'entité JPA). */
