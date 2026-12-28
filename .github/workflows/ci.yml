@@ -35,8 +35,17 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      # --fail-at-end : un service en échec n'empêche pas de tester les autres ;
+      # le job reste rouge et le résumé liste chaque service (SUCCESS / FAILURE / SKIPPED).
       - name: Compilation et tests
-        run: chmod +x mvnw && ./mvnw -B -ntp verify
+        run: chmod +x mvnw && ./mvnw -B -ntp --fail-at-end verify
+      - name: Rapports de tests (en cas d'échec)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-tests-java
+          path: '**/target/surefire-reports/*.txt'
+          retention-days: 7
 
   ms-notification:
     name: ms-notification (NestJS)
