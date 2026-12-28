@@ -32,6 +32,7 @@ public class CertificationExpirationOutboxService {
                 SELECT UUID_TO_BIN(UUID()), c.id, 'EXPIREE', NULL, UTC_TIMESTAMP(6), NULL
                 FROM certification c
                 WHERE c.valide_jusqu_au < ?
+                  AND c.revoquee_le IS NULL
                   AND NOT EXISTS (
                       SELECT 1 FROM certification_event_outbox o
                       WHERE o.certification_id = c.id AND o.action = 'EXPIREE'

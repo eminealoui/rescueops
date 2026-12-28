@@ -36,6 +36,15 @@ public class SessionFormation {
     @Column(nullable = false)
     private int capacite;
 
+    @Column(name = "date_fin")
+    private Instant dateFin;
+
+    @Column(length = 255)
+    private String lieu;
+
+    @Column(name = "annulee_le")
+    private Instant annuleeLe;
+
     @Version
     private long version;
 }

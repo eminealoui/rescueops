@@ -230,7 +230,7 @@ public class SimulationService {
         if (user.has(Role.APPRENANT)) {
             return detailApprenant(scenarioRevisionId);
         }
-        throw new AccessDeniedException("AccÃ¨s refusÃ©");
+        throw new AccessDeniedException("Accès refusé");
     }
 
     @Transactional(readOnly = true)
@@ -259,7 +259,7 @@ public class SimulationService {
                 || scenario.getFormation().getStatut() != StatutFormation.PUBLIEE) {
             throw new BusinessRuleException("SCENARIO_NON_PUBLIE", "Seul un scénario publié d'une formation publiée peut être démarré.");
         }
-        if (!inscriptions.existsBySession_Formation_IdAndApprenantUserId(
+        if (!inscriptions.existsBySession_Formation_IdAndSession_AnnuleeLeIsNullAndApprenantUserId(
                 scenario.getFormation().getId(), user.keycloakId())) {
             throw new BusinessRuleException("INSCRIPTION_REQUISE", "L'apprenant doit être inscrit à une session de cette formation.");
         }
@@ -661,10 +661,7 @@ public class SimulationService {
         if (user.has(Role.ADMIN)) {
             return;
         }
-        if (user.has(Role.APPRENANT)) {
-            if (!execution.getApprenantUserId().equals(user.keycloakId())) {
-                throw new AccessDeniedException("Cette exécution appartient à un autre apprenant.");
-            }
+        if (user.has(Role.APPRENANT) && execution.getApprenantUserId().equals(user.keycloakId())) {
             return;
         }
         if (user.has(Role.FORMATEUR)) {

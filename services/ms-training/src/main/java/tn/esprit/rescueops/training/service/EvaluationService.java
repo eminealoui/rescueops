@@ -1,5 +1,10 @@
 package tn.esprit.rescueops.training.service;
 
+import tn.esprit.rescueops.common.error.ConflictException;
+import tn.esprit.rescueops.common.security.Role;
+import tn.esprit.rescueops.training.dto.EvaluationOptionRequest;
+import tn.esprit.rescueops.training.dto.EvaluationQuestionRequest;
+import tn.esprit.rescueops.training.dto.EvaluationGestionResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.rescueops.common.error.BusinessRuleException;
@@ -59,10 +64,53 @@ public class EvaluationService {
         AccesFormation.exigerProprietaireOuAdmin(formation);
         Evaluation evaluation = new Evaluation();
         evaluation.setFormation(formation);
-        evaluation.setScoreMinimal(request.scoreMinimal());
         evaluation.setCreePar(CurrentUser.current().orElseThrow().keycloakId());
         evaluation.setCreeLe(Instant.now(clock));
+        appliquer(evaluation, request);
+        return toResponse(evaluations.save(evaluation), true, null);
+    }
 
+    /** Le corrigé d'un QCM déjà passé est figé : le désactiver puis en créer un autre conserve les résultats. */
+    @Transactional
+    public EvaluationGestionResponse modifier(UUID evaluationId, EvaluationCreateRequest request) {
+        Evaluation evaluation = evaluationGeree(evaluationId);
+        if (tentatives.countByEvaluation_Id(evaluationId) > 0) {
+            throw new ConflictException("EVALUATION_DEJA_PASSEE",
+                    "Ce QCM a déjà été passé. Désactivez-le et créez-en un nouveau.");
+        }
+        evaluation.getQuestions().clear();
+        evaluations.flush(); // Libère les ordres uniques avant de réinsérer les questions.
+        appliquer(evaluation, request);
+        return toGestion(evaluations.save(evaluation), 0);
+    }
+
+    @Transactional(readOnly = true)
+    public EvaluationGestionResponse consulterPourGestion(UUID evaluationId) {
+        Evaluation evaluation = evaluations.findById(evaluationId)
+                .orElseThrow(() -> new NotFoundException("Évaluation introuvable"));
+        AccesFormation.exigerProprietaireOuAdmin(evaluation.getFormation());
+        return toGestion(evaluation, tentatives.countByEvaluation_Id(evaluationId));
+    }
+
+    @Transactional
+    public EvaluationGestionResponse changerActivation(UUID evaluationId, boolean active) {
+        Evaluation evaluation = evaluationGeree(evaluationId);
+        if (evaluation.estActive() != active) {
+            evaluation.setDesactiveeLe(active ? null : Instant.now(clock));
+        }
+        return toGestion(evaluations.save(evaluation), tentatives.countByEvaluation_Id(evaluationId));
+    }
+
+    private Evaluation evaluationGeree(UUID evaluationId) {
+        Evaluation evaluation = evaluations.findByIdForUpdate(evaluationId)
+                .orElseThrow(() -> new NotFoundException("Évaluation introuvable"));
+        AccesFormation.exigerProprietaireOuAdmin(evaluation.getFormation());
+        return evaluation;
+    }
+
+    private static void appliquer(Evaluation evaluation, EvaluationCreateRequest request) {
+        evaluation.setScoreMinimal(request.scoreMinimal());
+        evaluation.setTentativesMax(request.tentativesMax());
         for (int questionIndex = 0; questionIndex < request.questions().size(); questionIndex++) {
             var questionRequest = request.questions().get(questionIndex);
             EvaluationQuestion question = new EvaluationQuestion();
@@ -81,8 +129,6 @@ public class EvaluationService {
             }
             evaluation.getQuestions().add(question);
         }
-
-        return toResponse(evaluations.save(evaluation));
     }
 
     @Transactional(readOnly = true)
@@ -91,7 +137,8 @@ public class EvaluationService {
                 .orElseThrow(() -> new NotFoundException("Formation introuvable"));
         AccesFormation.masquerBrouillon(formation);
         return evaluations.findByFormation_IdOrderByCreeLeAsc(formationId).stream()
-                .map(EvaluationService::toResponse)
+                .filter(evaluation -> evaluation.estActive() || estGestionnaire(evaluation))
+                .map(this::toVisibleResponse)
                 .toList();
     }
 
@@ -100,19 +147,51 @@ public class EvaluationService {
         Evaluation evaluation = evaluations.findById(evaluationId)
                 .orElseThrow(() -> new NotFoundException("Évaluation introuvable"));
         AccesFormation.masquerBrouillon(evaluation.getFormation());
-        return toResponse(evaluation);
+        if (!evaluation.estActive() && !estGestionnaire(evaluation)) {
+            throw new NotFoundException("Évaluation introuvable");
+        }
+        return toVisibleResponse(evaluation);
+    }
+
+    /** Les questions ne sont montrées qu'aux gestionnaires et aux apprenants inscrits. */
+    private EvaluationResponse toVisibleResponse(Evaluation evaluation) {
+        if (estGestionnaire(evaluation)) {
+            return toResponse(evaluation, true, null);
+        }
+        String userId = AccesFormation.utilisateurCourant().keycloakId();
+        boolean inscrit = inscriptions.existsBySession_Formation_IdAndSession_AnnuleeLeIsNullAndApprenantUserId(
+                evaluation.getFormation().getId(), userId);
+        Integer restantes = !inscrit || evaluation.getTentativesMax() == null ? null
+                : (int) Math.max(0, evaluation.getTentativesMax()
+                        - tentatives.countByEvaluation_IdAndApprenantUserId(evaluation.getId(), userId));
+        return toResponse(evaluation, inscrit, restantes);
+    }
+
+    private static boolean estGestionnaire(Evaluation evaluation) {
+        CurrentUser user = AccesFormation.utilisateurCourant();
+        return user.has(Role.ADMIN)
+                || user.has(Role.FORMATEUR) && evaluation.getFormation().getCreePar().equals(user.keycloakId());
     }
 
     @Transactional
     public EvaluationAttemptResponse passer(UUID evaluationId, EvaluationAnswerRequest request) {
         String apprenantId = CurrentUser.current().orElseThrow().keycloakId();
-        Evaluation evaluation = evaluations.findById(evaluationId)
+        // Verrou : deux envois simultanés ne peuvent pas dépasser la limite, ni croiser une modification du QCM.
+        Evaluation evaluation = evaluations.findByIdForUpdate(evaluationId)
                 .orElseThrow(() -> new NotFoundException("Évaluation introuvable"));
         UUID formationId = evaluation.getFormation().getId();
         AccesFormation.exigerFormationPublieePourApprenant(evaluation.getFormation());
-        if (!inscriptions.existsBySession_Formation_IdAndApprenantUserId(formationId, apprenantId)) {
+        if (!inscriptions.existsBySession_Formation_IdAndSession_AnnuleeLeIsNullAndApprenantUserId(formationId, apprenantId)) {
             throw new BusinessRuleException("INSCRIPTION_REQUISE",
                     "L'apprenant doit être inscrit à une session de cette formation pour passer l'évaluation.");
+        }
+
+        if (!evaluation.estActive()) {
+            throw new BusinessRuleException("EVALUATION_DESACTIVEE", "Ce QCM n'est plus proposé.");
+        }
+        if (evaluation.getTentativesMax() != null && tentatives.countByEvaluation_IdAndApprenantUserId(
+                evaluationId, apprenantId) >= evaluation.getTentativesMax()) {
+            throw new BusinessRuleException("TENTATIVES_EPUISEES", "Vous avez utilisé toutes vos tentatives pour ce QCM.");
         }
 
         Map<UUID, EvaluationQuestion> questions = new HashMap<>();
@@ -165,14 +244,25 @@ public class EvaluationService {
                 saved.isReussie(), saved.getSoumiseLe());
     }
 
-    private static EvaluationResponse toResponse(Evaluation evaluation) {
-        List<EvaluationQuestionResponse> questions = evaluation.getQuestions().stream()
+    private static EvaluationGestionResponse toGestion(Evaluation evaluation, long nombreTentatives) {
+        return new EvaluationGestionResponse(evaluation.getId(), evaluation.getFormation().getId(),
+                evaluation.getScoreMinimal(), evaluation.getTentativesMax(), evaluation.estActive(), nombreTentatives,
+                evaluation.getQuestions().stream()
+                        .map(question -> new EvaluationQuestionRequest(question.getEnonce(), question.getOptions().stream()
+                                .map(option -> new EvaluationOptionRequest(option.getTexte(), option.isCorrecte()))
+                                .toList()))
+                        .toList());
+    }
+
+    private static EvaluationResponse toResponse(Evaluation evaluation, boolean avecQuestions, Integer restantes) {
+        List<EvaluationQuestionResponse> questions = !avecQuestions ? List.of() : evaluation.getQuestions().stream()
                 .map(question -> new EvaluationQuestionResponse(question.getId(), question.getEnonce(),
                         question.getOrdre(), question.getOptions().stream()
                         .map(option -> new EvaluationOptionResponse(option.getId(), option.getTexte(), option.getOrdre()))
                         .toList()))
                 .toList();
         return new EvaluationResponse(evaluation.getId(), evaluation.getFormation().getId(),
-                evaluation.getScoreMinimal(), evaluation.getCreeLe(), questions);
+                evaluation.getScoreMinimal(), evaluation.getCreeLe(), questions,
+                evaluation.getTentativesMax(), restantes, evaluation.estActive());
     }
 }

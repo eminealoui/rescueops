@@ -52,4 +52,16 @@ class UserDisplayNameResolverTest {
         verify(users).summary("unavailable");
         verifyNoMoreInteractions(users);
     }
+
+    @Test
+    void unePanneNInterrogePlusMsUserPourLesNomsSuivants() {
+        FormationServiceTest.authentifierAvecRoles(VIEWER, "FORMATEUR");
+        when(users.summary("learner-1")).thenThrow(new IllegalStateException("offline"));
+
+        assertThat(resolver.resolveOrNull("learner-1")).isNull();
+        assertThat(resolver.resolveOrNull("learner-2")).isNull();
+
+        verify(users).summary("learner-1");
+        verifyNoMoreInteractions(users);
+    }
 }

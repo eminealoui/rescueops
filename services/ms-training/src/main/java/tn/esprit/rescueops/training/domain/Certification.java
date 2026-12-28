@@ -1,5 +1,9 @@
 package tn.esprit.rescueops.training.domain;
 
+import org.hibernate.generator.EventType;
+import org.hibernate.annotations.Generated;
+import java.util.Locale;
+import java.time.ZoneOffset;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -40,10 +44,27 @@ public class Certification {
     @Column(name = "valide_jusqu_au", nullable = false, updatable = false)
     private LocalDate valideJusquAu;
 
+    @Column(name = "revoquee_le")
+    private Instant revoqueeLe;
+
+    @Column(name = "motif_revocation", length = 500)
+    private String motifRevocation;
+
+    /** Attribué par MySQL à l'insertion. */
+    @Generated(event = EventType.INSERT)
+    @Column(name = "numero_sequence", nullable = false, insertable = false, updatable = false)
+    private Long numeroSequence;
+
     @Version
     private long version;
 
     public boolean estValideAu(LocalDate dateUtc) {
-        return !valideJusquAu.isBefore(dateUtc);
+        return revoqueeLe == null && !valideJusquAu.isBefore(dateUtc);
+    }
+
+    /** Numéro lisible et stable, par exemple CERT-2026-00042. */
+    public String numero() {
+        return numeroSequence == null ? null : String.format(Locale.ROOT, "CERT-%d-%05d",
+                dateDelivrance.atZone(ZoneOffset.UTC).getYear(), numeroSequence);
     }
 }

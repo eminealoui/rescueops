@@ -59,9 +59,9 @@ class CertificationServiceTest {
         when(evaluations.findByIdForUpdate(evaluation.getId())).thenReturn(Optional.of(evaluation));
         when(tentatives.existsByEvaluation_IdAndApprenantUserIdAndReussieTrue(
                 evaluation.getId(), learnerId.toString())).thenReturn(true);
-        when(certifications.existsByEvaluation_IdAndTitulaireUserIdAndValideJusquAuGreaterThanEqual(
+        when(certifications.existsByEvaluation_IdAndTitulaireUserIdAndRevoqueeLeIsNullAndValideJusquAuGreaterThanEqual(
                 evaluation.getId(), learnerId.toString(), LocalDate.of(2026, 12, 1))).thenReturn(false);
-        when(certifications.save(any(Certification.class))).thenAnswer(invocation -> {
+        when(certifications.saveAndFlush(any(Certification.class))).thenAnswer(invocation -> {
             Certification saved = invocation.getArgument(0);
             saved.setId(UUID.randomUUID());
             return saved;
@@ -102,7 +102,7 @@ class CertificationServiceTest {
         when(evaluations.findByIdForUpdate(evaluation.getId())).thenReturn(Optional.of(evaluation));
         when(tentatives.existsByEvaluation_IdAndApprenantUserIdAndReussieTrue(
                 evaluation.getId(), learnerId.toString())).thenReturn(true);
-        when(certifications.existsByEvaluation_IdAndTitulaireUserIdAndValideJusquAuGreaterThanEqual(
+        when(certifications.existsByEvaluation_IdAndTitulaireUserIdAndRevoqueeLeIsNullAndValideJusquAuGreaterThanEqual(
                 evaluation.getId(), learnerId.toString(), LocalDate.of(2026, 12, 1))).thenReturn(true);
 
         assertThatThrownBy(() -> service.delivrer(new CertificationCreateRequest(evaluation.getId(), learnerId,
@@ -133,9 +133,9 @@ class CertificationServiceTest {
         when(evaluations.findByIdForUpdate(evaluation.getId())).thenReturn(Optional.of(evaluation));
         when(tentatives.existsByEvaluation_IdAndApprenantUserIdAndReussieTrue(
                 evaluation.getId(), learnerId.toString())).thenReturn(true);
-        when(certifications.existsByEvaluation_IdAndTitulaireUserIdAndValideJusquAuGreaterThanEqual(
+        when(certifications.existsByEvaluation_IdAndTitulaireUserIdAndRevoqueeLeIsNullAndValideJusquAuGreaterThanEqual(
                 evaluation.getId(), learnerId.toString(), LocalDate.of(2026, 12, 1))).thenReturn(false);
-        when(certifications.save(any(Certification.class))).thenAnswer(invocation -> {
+        when(certifications.saveAndFlush(any(Certification.class))).thenAnswer(invocation -> {
             Certification saved = invocation.getArgument(0);
             saved.setId(UUID.randomUUID());
             return saved;

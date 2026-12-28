@@ -1,5 +1,6 @@
 package tn.esprit.rescueops.training.web;
 
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -37,8 +38,14 @@ public class CertificationDocumentController {
                 .body(pdf);
     }
 
+    @GetMapping("/certifications/verification")
+    @PreAuthorize("hasAnyRole('APPRENANT', 'FORMATEUR', 'ADMIN', 'GESTIONNAIRE_RESSOURCES')")
+    public CertificationVerificationResponse verifierNumero(@RequestParam String numero) {
+        return documents.verifierNumero(numero);
+    }
+
     @GetMapping("/certifications/{id}/verification")
-    @PreAuthorize("hasAnyRole('APPRENANT', 'ADMIN', 'GESTIONNAIRE_RESSOURCES')")
+    @PreAuthorize("hasAnyRole('APPRENANT', 'FORMATEUR', 'ADMIN', 'GESTIONNAIRE_RESSOURCES')")
     public CertificationVerificationResponse verifier(@PathVariable UUID id) {
         return documents.verifier(id);
     }

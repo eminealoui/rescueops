@@ -153,6 +153,7 @@ public class StatistiquesRepository {
     /**
      * Sessions dont {@code date_debut} est dans la période : nombre, capacités (une fois par session), inscriptions
      * existantes de ces sessions, et sessions sans inscrit (incluses dans les capacités).
+     * Les sessions annulées sont exclues.
      */
     public <K> Map<K, AgregatSessions> sessions(Portee portee, Regroupement<K> r, Instant debut, Instant fin) {
         MapSqlParameterSource params = periode(debut, fin);
@@ -164,7 +165,7 @@ public class StatistiquesRepository {
                 + " FROM (SELECT s.formation_id, s.date_debut, s.capacite,"
                 + "        (SELECT COUNT(*) FROM inscription_session i WHERE i.session_id = s.id) AS inscrits"
                 + "       FROM session_formation s JOIN formation f ON f.id = s.formation_id"
-                + "       WHERE s.date_debut >= :debut AND s.date_debut < :fin" + portee(portee, r, params)
+                + "       WHERE s.annulee_le IS NULL AND s.date_debut >= :debut AND s.date_debut < :fin" + portee(portee, r, params)
                 + "      ) x" + groupBy(r);
         return lire(r, sql, params, rs -> new AgregatSessions(rs.getLong("sessions"), rs.getLong("sans_inscrit"),
                 rs.getLong("places"), rs.getLong("inscrits")));
@@ -180,7 +181,7 @@ public class StatistiquesRepository {
                 + " FROM inscription_session i"
                 + " JOIN session_formation s ON s.id = i.session_id"
                 + " JOIN formation f ON f.id = s.formation_id"
-                + " WHERE i.inscrit_le >= :debut AND i.inscrit_le < :fin" + portee(portee, r, params) + groupBy(r);
+                + " WHERE s.annulee_le IS NULL AND i.inscrit_le >= :debut AND i.inscrit_le < :fin" + portee(portee, r, params) + groupBy(r);
         return lire(r, sql, params, rs -> new AgregatInscriptions(rs.getLong("inscriptions"),
                 rs.getLong("apprenants")));
     }
@@ -225,7 +226,7 @@ public class StatistiquesRepository {
                 + " FROM certification c"
                 + " JOIN evaluation e ON e.id = c.evaluation_id"
                 + " JOIN formation f ON f.id = e.formation_id"
-                + " WHERE c.valide_jusqu_au >= :aujourdhui" + portee(portee, r, params) + groupBy(r);
+                + " WHERE c.revoquee_le IS NULL AND c.valide_jusqu_au >= :aujourdhui" + portee(portee, r, params) + groupBy(r);
         return lire(r, sql, params, rs -> rs.getLong("n"));
     }
 

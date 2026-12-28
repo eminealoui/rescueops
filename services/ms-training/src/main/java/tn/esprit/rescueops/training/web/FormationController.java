@@ -1,5 +1,6 @@
 package tn.esprit.rescueops.training.web;
 
+import org.springframework.web.bind.annotation.PutMapping;
 import tn.esprit.rescueops.training.dto.FormationRequest;
 import tn.esprit.rescueops.training.dto.FormationResponse;
 import tn.esprit.rescueops.training.service.FormationService;
@@ -36,6 +37,18 @@ public class FormationController {
     @GetMapping("/{id}")
     public FormationResponse trouver(@PathVariable UUID id) {
         return service.trouver(id);
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
+    public FormationResponse modifier(@PathVariable UUID id, @Valid @RequestBody FormationRequest request) {
+        return service.modifier(id, request);
+    }
+
+    @PostMapping("/{id}/archiver")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
+    public FormationResponse archiver(@PathVariable UUID id) {
+        return service.archiver(id);
     }
 
     @PostMapping("/{id}/publier")

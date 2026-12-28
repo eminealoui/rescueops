@@ -6,5 +6,5 @@ import java.util.UUID;
 
 record CertificationPdfData(UUID certificationId, String titulaire, String formation,
                             Instant dateDelivrance, LocalDate valideJusquAu,
-                            LocalDate aujourdHuiUtc, String verificationUrl) {
+                            LocalDate aujourdHuiUtc, String verificationUrl, String numero) {
 }

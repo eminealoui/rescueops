@@ -29,7 +29,9 @@ class SessionFormationServiceTest {
     private final SessionFormationRepository sessions = mock(SessionFormationRepository.class);
     private final InscriptionSessionRepository inscriptions = mock(InscriptionSessionRepository.class);
     private final UserDisplayNameResolver displayNames = mock(UserDisplayNameResolver.class);
-    private final SessionFormationService service = new SessionFormationService(formations, sessions, inscriptions, displayNames);
+    private final SessionFormationService service = new SessionFormationService(formations, sessions, inscriptions,
+            mock(tn.esprit.rescueops.training.repository.CertificationRepository.class), displayNames,
+            java.time.Clock.systemUTC());
 
     @AfterEach
     void nettoyerSecurite() {
@@ -53,7 +55,7 @@ class SessionFormationServiceTest {
         when(inscriptions.countBySession_Id(any())).thenReturn(0L);
 
         var result = service.creer(formationId, new tn.esprit.rescueops.training.dto.SessionFormationRequest(
-                Instant.parse("2027-01-01T10:00:00Z"), 12));
+                Instant.parse("2099-01-01T10:00:00Z"), 12));
 
         assertThat(result.formationId()).isEqualTo(formationId);
         assertThat(result.capacite()).isEqualTo(12);
@@ -127,7 +129,7 @@ class SessionFormationServiceTest {
         SessionFormation session = new SessionFormation();
         session.setId(id);
         session.setFormation(formation);
-        session.setDateDebut(Instant.now());
+        session.setDateDebut(Instant.now().plusSeconds(86_400));
         session.setCapacite(capacite);
         return session;
     }

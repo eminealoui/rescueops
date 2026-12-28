@@ -61,7 +61,7 @@ public class CertificationService {
             throw new BusinessRuleException("EVALUATION_NON_REUSSIE",
                     "Une certification ne peut être délivrée qu'après la réussite de l'évaluation.");
         }
-        if (certifications.existsByEvaluation_IdAndTitulaireUserIdAndValideJusquAuGreaterThanEqual(
+        if (certifications.existsByEvaluation_IdAndTitulaireUserIdAndRevoqueeLeIsNullAndValideJusquAuGreaterThanEqual(
                 evaluation.getId(), titulaireId, aujourdHuiUtc)) {
             throw new ConflictException("CERTIFICATION_VALIDE_EXISTANTE",
                     "Une certification encore valide existe déjà pour ce titulaire et cette évaluation.");
@@ -73,30 +73,57 @@ public class CertificationService {
         certification.setTitulaireUserId(titulaireId);
         certification.setDateDelivrance(maintenant);
         certification.setValideJusquAu(request.valideJusquAu());
-        Certification saved = certifications.save(certification);
+        Certification saved = certifications.saveAndFlush(certification); // Le numéro est attribué à l'insertion.
+        enregistrerEvenement(saved, ActionCertification.DELIVREE, maintenant);
+        return toResponse(saved, aujourdHuiUtc);
+    }
 
+    @Transactional
+    public CertificationResponse revoquer(UUID certificationId, String motif) {
+        Certification certification = certifications.findById(certificationId)
+                .orElseThrow(() -> new NotFoundException("Certification introuvable"));
+        AccesFormation.exigerProprietaireOuAdmin(certification.getEvaluation().getFormation());
+        if (certification.getRevoqueeLe() != null) {
+            throw new ConflictException("CERTIFICATION_DEJA_REVOQUEE", "Cette certification est déjà révoquée.");
+        }
+        Instant maintenant = Instant.now(clock);
+        certification.setRevoqueeLe(maintenant);
+        certification.setMotifRevocation(motif.trim());
+        Certification saved = certifications.save(certification);
+        enregistrerEvenement(saved, ActionCertification.REVOQUEE, maintenant);
+        return toResponse(saved, LocalDate.now(clock));
+    }
+
+    private void enregistrerEvenement(Certification certification, ActionCertification action, Instant maintenant) {
         CertificationEventOutbox event = new CertificationEventOutbox();
-        event.setCertification(saved);
-        event.setAction(ActionCertification.DELIVREE);
+        event.setCertification(certification);
+        event.setAction(action);
         event.setCorrelationId(MDC.get(ProblemResponses.MDC_CORRELATION_ID));
         event.setCreeLe(maintenant);
         outbox.save(event);
-        return toResponse(saved, aujourdHuiUtc);
     }
 
     @Transactional(readOnly = true)
     public List<CertificationResponse> certificationsValides(UUID titulaireUserId) {
         LocalDate aujourdHuiUtc = LocalDate.now(clock);
-        return certifications.findByTitulaireUserIdAndValideJusquAuGreaterThanEqualOrderByValideJusquAuAsc(
+        return certifications
+                .findByTitulaireUserIdAndRevoqueeLeIsNullAndValideJusquAuGreaterThanEqualOrderByValideJusquAuAsc(
                         titulaireUserId.toString(), aujourdHuiUtc).stream()
                 .map(certification -> toResponse(certification, aujourdHuiUtc))
                 .toList();
     }
 
     private CertificationResponse toResponse(Certification certification, LocalDate aujourdHuiUtc) {
+        return toResponse(certification, aujourdHuiUtc, displayNames);
+    }
+
+    static CertificationResponse toResponse(Certification certification, LocalDate aujourdHuiUtc,
+                                            UserDisplayNameResolver displayNames) {
         return new CertificationResponse(certification.getId(), certification.getEvaluation().getId(),
                 certification.getEvaluation().getFormation().getId(), UUID.fromString(certification.getTitulaireUserId()),
                 certification.getDateDelivrance(), certification.getValideJusquAu(),
-                certification.estValideAu(aujourdHuiUtc), displayNames.resolveOrNull(certification.getTitulaireUserId()));
+                certification.estValideAu(aujourdHuiUtc), displayNames.resolveOrNull(certification.getTitulaireUserId()),
+                certification.getRevoqueeLe(), certification.getMotifRevocation(), certification.numero(),
+                certification.getEvaluation().getFormation().getTitre());
     }
 }

@@ -1,5 +1,8 @@
 package tn.esprit.rescueops.training.domain;
 
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -51,8 +54,18 @@ public class Formation {
     @Version
     private long version;
 
+    /** Formation dont une certification valide est exigée à l'inscription; null = prérequis descriptif seul. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "prerequis_formation_id")
+    private Formation prerequisFormation;
+
     /** Publier rend la formation visible comme formation publiée. */
     public void publier() {
         statut = StatutFormation.PUBLIEE;
+    }
+
+    /** Archiver retire la formation du catalogue sans supprimer son historique. */
+    public void archiver() {
+        statut = StatutFormation.ARCHIVEE;
     }
 }

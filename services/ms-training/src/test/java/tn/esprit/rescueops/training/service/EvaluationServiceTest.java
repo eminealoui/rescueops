@@ -52,8 +52,8 @@ class EvaluationServiceTest {
         UUID apprenantId = UUID.randomUUID();
         Evaluation evaluation = evaluation(50);
         authentifier(apprenantId.toString());
-        when(evaluations.findById(evaluation.getId())).thenReturn(Optional.of(evaluation));
-        when(inscriptions.existsBySession_Formation_IdAndApprenantUserId(
+        when(evaluations.findByIdForUpdate(evaluation.getId())).thenReturn(Optional.of(evaluation));
+        when(inscriptions.existsBySession_Formation_IdAndSession_AnnuleeLeIsNullAndApprenantUserId(
                 evaluation.getFormation().getId(), apprenantId.toString())).thenReturn(true);
         when(tentatives.save(any(TentativeEvaluation.class))).thenAnswer(invocation -> {
             TentativeEvaluation saved = invocation.getArgument(0);
@@ -75,8 +75,8 @@ class EvaluationServiceTest {
         UUID apprenantId = UUID.randomUUID();
         Evaluation evaluation = evaluation(51);
         authentifier(apprenantId.toString());
-        when(evaluations.findById(evaluation.getId())).thenReturn(Optional.of(evaluation));
-        when(inscriptions.existsBySession_Formation_IdAndApprenantUserId(
+        when(evaluations.findByIdForUpdate(evaluation.getId())).thenReturn(Optional.of(evaluation));
+        when(inscriptions.existsBySession_Formation_IdAndSession_AnnuleeLeIsNullAndApprenantUserId(
                 evaluation.getFormation().getId(), apprenantId.toString())).thenReturn(true);
         when(tentatives.save(any(TentativeEvaluation.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -93,8 +93,8 @@ class EvaluationServiceTest {
         UUID apprenantId = UUID.randomUUID();
         Evaluation evaluation = evaluation(50);
         authentifier(apprenantId.toString());
-        when(evaluations.findById(evaluation.getId())).thenReturn(Optional.of(evaluation));
-        when(inscriptions.existsBySession_Formation_IdAndApprenantUserId(
+        when(evaluations.findByIdForUpdate(evaluation.getId())).thenReturn(Optional.of(evaluation));
+        when(inscriptions.existsBySession_Formation_IdAndSession_AnnuleeLeIsNullAndApprenantUserId(
                 evaluation.getFormation().getId(), apprenantId.toString())).thenReturn(false);
 
         assertThatThrownBy(() -> service.passer(evaluation.getId(), reponses(evaluation,
@@ -109,8 +109,8 @@ class EvaluationServiceTest {
         UUID apprenantId = UUID.randomUUID();
         Evaluation evaluation = evaluation(50);
         authentifier(apprenantId.toString());
-        when(evaluations.findById(evaluation.getId())).thenReturn(Optional.of(evaluation));
-        when(inscriptions.existsBySession_Formation_IdAndApprenantUserId(
+        when(evaluations.findByIdForUpdate(evaluation.getId())).thenReturn(Optional.of(evaluation));
+        when(inscriptions.existsBySession_Formation_IdAndSession_AnnuleeLeIsNullAndApprenantUserId(
                 evaluation.getFormation().getId(), apprenantId.toString())).thenReturn(true);
 
         var incomplete = new EvaluationAnswerRequest(List.of(new EvaluationAnswerRequest.SelectedAnswerRequest(
@@ -126,8 +126,8 @@ class EvaluationServiceTest {
         UUID apprenantId = UUID.randomUUID();
         Evaluation evaluation = evaluation(50);
         authentifier(apprenantId.toString());
-        when(evaluations.findById(evaluation.getId())).thenReturn(Optional.of(evaluation));
-        when(inscriptions.existsBySession_Formation_IdAndApprenantUserId(
+        when(evaluations.findByIdForUpdate(evaluation.getId())).thenReturn(Optional.of(evaluation));
+        when(inscriptions.existsBySession_Formation_IdAndSession_AnnuleeLeIsNullAndApprenantUserId(
                 evaluation.getFormation().getId(), apprenantId.toString())).thenReturn(true);
 
         var answers = reponses(evaluation,
@@ -150,7 +150,7 @@ class EvaluationServiceTest {
         Evaluation evaluation = evaluation(50);
         evaluation.getFormation().setStatut(StatutFormation.BROUILLON);
         authentifier(apprenantId.toString());
-        when(evaluations.findById(evaluation.getId())).thenReturn(Optional.of(evaluation));
+        when(evaluations.findByIdForUpdate(evaluation.getId())).thenReturn(Optional.of(evaluation));
 
         assertThatThrownBy(() -> service.passer(evaluation.getId(), reponses(evaluation,
                 evaluation.getQuestions().get(0).getOptions().get(0).getId(),

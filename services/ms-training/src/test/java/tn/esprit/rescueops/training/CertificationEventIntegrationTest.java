@@ -116,7 +116,7 @@ class CertificationEventIntegrationTest {
         authentifierAvecRole("formateur-1", "FORMATEUR");
         UUID formationId = formations.creer(new FormationRequest("Formation événement", "Prérequis descriptif", null, null)).id();
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-01-01T10:00:00Z"), 2)).id();
+                new SessionFormationRequest(Instant.parse("2099-01-01T10:00:00Z"), 2)).id();
         formations.publier(formationId);
         UUID learnerId = UUID.randomUUID();
         authentifierAvecRole(learnerId.toString(), "APPRENANT");
@@ -155,6 +155,12 @@ class CertificationEventIntegrationTest {
         assertThat(expirations.programmerEvenementsExpiration()).isZero();
         assertThat(publisher.publierEnAttente()).isZero();
         assertThat(rabbitTemplate.receive(queueName, 300)).isNull();
+
+        // Sans service abonné, l'événement est accepté par le broker et ne bloque pas les suivants.
+        rabbitAdmin.deleteQueue(queueName);
+        certifications.revoquer(certification.id(), "Dossier incomplet");
+        assertThat(publisher.publierEnAttente()).isEqualTo(1);
+        assertThat(publisher.publierEnAttente()).isZero();
     }
 
     @Test
@@ -163,7 +169,7 @@ class CertificationEventIntegrationTest {
         UUID formationId = formations.creer(new FormationRequest("Formation reprise broker",
                 "Prérequis descriptif", null, null)).id();
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-01-01T10:00:00Z"), 1)).id();
+                new SessionFormationRequest(Instant.parse("2099-01-01T10:00:00Z"), 1)).id();
         formations.publier(formationId);
         UUID learnerId = UUID.randomUUID();
         authentifierAvecRole(learnerId.toString(), "APPRENANT");

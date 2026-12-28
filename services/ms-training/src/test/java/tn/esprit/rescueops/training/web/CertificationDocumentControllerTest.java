@@ -128,7 +128,7 @@ class CertificationDocumentControllerTest {
         when(documentService.verifier(id)).thenReturn(new CertificationVerificationResponse(id, "Élodie Noël",
                 "Formation", Instant.parse("2026-12-24T23:30:00Z"), LocalDate.of(2027, 12, 24), true));
 
-        for (String role : new String[]{"APPRENANT", "ADMIN", "GESTIONNAIRE_RESSOURCES"}) {
+        for (String role : new String[]{"APPRENANT", "FORMATEUR", "ADMIN", "GESTIONNAIRE_RESSOURCES"}) {
             mvc.perform(get("/api/trainings/certifications/{id}/verification", id)
                             .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_" + role))))
                     .andExpect(status().isOk())
@@ -139,7 +139,7 @@ class CertificationDocumentControllerTest {
                     .andExpect(jsonPath("$.email").doesNotExist());
         }
         mvc.perform(get("/api/trainings/certifications/{id}/verification", id)
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_FORMATEUR"))))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CITOYEN"))))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/trainings/certifications/{id}/verification", id))
                 .andExpect(status().isUnauthorized());

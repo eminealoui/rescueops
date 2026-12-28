@@ -16,9 +16,11 @@ public interface InscriptionSessionRepository extends JpaRepository<InscriptionS
 
     boolean existsBySession_IdAndApprenantUserId(UUID sessionId, String apprenantUserId);
 
-    boolean existsBySession_Formation_IdAndApprenantUserId(UUID formationId, String apprenantUserId);
+    boolean existsBySession_Formation_IdAndSession_AnnuleeLeIsNullAndApprenantUserId(UUID formationId, String apprenantUserId);
 
     long countBySession_Id(UUID sessionId);
+
+    long deleteBySession_IdAndApprenantUserId(UUID sessionId, String apprenantUserId);
 
     @EntityGraph(attributePaths = {"session", "session.formation"})
     Page<InscriptionSession> findByApprenantUserIdOrderByInscritLeDescIdDesc(String apprenantUserId,

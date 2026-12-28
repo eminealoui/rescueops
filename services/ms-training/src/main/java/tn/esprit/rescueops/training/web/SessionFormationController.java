@@ -1,5 +1,7 @@
 package tn.esprit.rescueops.training.web;
 
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -46,9 +48,29 @@ public class SessionFormationController {
         return service.trouver(id);
     }
 
+    @PutMapping("/sessions/{id}")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
+    public SessionFormationResponse modifier(@PathVariable UUID id,
+                                             @Valid @RequestBody SessionFormationRequest request) {
+        return service.modifier(id, request);
+    }
+
+    @PostMapping("/sessions/{id}/annuler")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
+    public SessionFormationResponse annuler(@PathVariable UUID id) {
+        return service.annuler(id);
+    }
+
+    @DeleteMapping("/sessions/{id}/inscriptions/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('APPRENANT')")
+    public void desinscrire(@PathVariable UUID id) {
+        service.desinscrire(id);
+    }
+
     @PostMapping("/sessions/{id}/inscriptions")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('APPRENANT', 'ADMIN')")
+    @PreAuthorize("hasRole('APPRENANT')")
     public InscriptionSessionResponse inscrire(@PathVariable UUID id) {
         return service.inscrire(id);
     }

@@ -122,7 +122,7 @@ class TrainingIntegrationTest {
     @Test
     void lesMigrationsFlywayEtLesEntitesSontCompatibles() {
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Integer.class)).isEqualTo(6);
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Integer.class)).isEqualTo(7);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() "
                 + "AND table_name = 'simulation_action' AND column_name IN ('transition_type','situation_cible_ordre')",
                 Integer.class)).isEqualTo(2);
@@ -137,7 +137,7 @@ class TrainingIntegrationTest {
         authentifierAvecRole("formateur-1", "FORMATEUR");
         UUID formationId = formations.creer(new FormationRequest("Simulation BF-18", "Prérequis descriptif", null, null)).id();
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-01-01T10:00:00Z"), 10)).id();
+                new SessionFormationRequest(Instant.parse("2099-01-01T10:00:00Z"), 10)).id();
 
         var draft = simulations.creerBrouillon(formationId, incompleteScenario());
         assertThatThrownBy(() -> simulations.publier(draft.scenarioKey()))
@@ -236,7 +236,7 @@ class TrainingIntegrationTest {
         authentifierAvecRole("formateur-conditionnel", "FORMATEUR");
         UUID formationId = formations.creer(new FormationRequest("Simulation à embranchements", "Prérequis", null, null)).id();
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-01-01T10:00:00Z"), 10)).id();
+                new SessionFormationRequest(Instant.parse("2099-01-01T10:00:00Z"), 10)).id();
         var draft = simulations.creerBrouillon(formationId, parcoursConditionnel());
         var configuration = draft.situations();
         assertThat(configuration.getFirst().actions().get(0).transitionType()).isEqualTo(TypeTransitionSimulation.FIN);
@@ -371,7 +371,7 @@ class TrainingIntegrationTest {
         UUID formationEtrangere = formations.creer(
                 new FormationRequest("Formation publiée d'un autre formateur", "Pré requis", null, null)).id();
         UUID sessionEtrangere = sessions.creer(formationEtrangere,
-                new SessionFormationRequest(Instant.parse("2027-01-01T10:00:00Z"), 10)).id();
+                new SessionFormationRequest(Instant.parse("2099-01-01T10:00:00Z"), 10)).id();
         var scenarioPublie = simulations.publier(
                 simulations.creerBrouillon(formationEtrangere, scenarioAvecTitre("Scénario publié étranger")).scenarioKey());
         var scenarioBrouillon = simulations.creerBrouillon(
@@ -493,7 +493,7 @@ class TrainingIntegrationTest {
         UUID formationId = formations.creer(new FormationRequest("Simulation concurrence", "Prérequis", null, null)).id();
         formations.publier(formationId);
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-01-01T10:00:00Z"), 10)).id();
+                new SessionFormationRequest(Instant.parse("2099-01-01T10:00:00Z"), 10)).id();
         var first = simulations.creerBrouillon(formationId, scoreScenario());
         simulations.publier(first.scenarioKey());
 
@@ -577,7 +577,7 @@ class TrainingIntegrationTest {
 
         formations.publier(formationId);
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-01-01T10:00:00Z"), 10)).id();
+                new SessionFormationRequest(Instant.parse("2099-01-01T10:00:00Z"), 10)).id();
         var published = simulations.publier(simulations.creerBrouillon(formationId, scoreScenario()).scenarioKey());
         String learner = UUID.randomUUID().toString();
         authentifierAvecRole(learner, "APPRENANT");
@@ -605,7 +605,7 @@ class TrainingIntegrationTest {
         authentifierAvecRole("formateur-1", "FORMATEUR");
         UUID formationId = formations.creer(new FormationRequest("Simulation version historique", "Prérequis", null, null)).id();
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-01-01T10:00:00Z"), 10)).id();
+                new SessionFormationRequest(Instant.parse("2099-01-01T10:00:00Z"), 10)).id();
         var revision1 = simulations.publier(simulations.creerBrouillon(formationId, scoreScenario()).scenarioKey());
         formations.publier(formationId);
 
@@ -707,7 +707,7 @@ class TrainingIntegrationTest {
         authentifierAvecRole("formateur-1", "FORMATEUR");
         UUID formationId = formations.creer(new FormationRequest("Formation de test", "Prérequis de test", null, null)).id();
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-01-01T10:00:00Z"), 2)).id();
+                new SessionFormationRequest(Instant.parse("2099-01-01T10:00:00Z"), 2)).id();
         formations.publier(formationId);
 
         int participants = 8;
@@ -746,7 +746,7 @@ class TrainingIntegrationTest {
         authentifierAvecRole("formateur-1", "FORMATEUR");
         UUID formationId = formations.creer(new FormationRequest("Formation QCM", "Prérequis descriptif", null, null)).id();
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-01-01T10:00:00Z"), 2)).id();
+                new SessionFormationRequest(Instant.parse("2099-01-01T10:00:00Z"), 2)).id();
         formations.publier(formationId);
 
         UUID learnerId = UUID.randomUUID();
@@ -790,7 +790,7 @@ class TrainingIntegrationTest {
         authentifierAvecRole(owner, "FORMATEUR");
         UUID formationId = formations.creer(new FormationRequest("Coordination PIDEV", "Initiation aux secours", null, null)).id();
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-02-01T10:00:00Z"), 10)).id();
+                new SessionFormationRequest(Instant.parse("2099-02-01T10:00:00Z"), 10)).id();
         formations.publier(formationId);
         var evaluation = evaluationService.creer(formationId, new EvaluationCreateRequest(70, List.of(
                 new EvaluationQuestionRequest("Quelle est la première priorité ?", List.of(
@@ -829,7 +829,7 @@ class TrainingIntegrationTest {
         authentifierAvecRole(owner, "FORMATEUR");
         UUID sansEtapeId = formations.creer(new FormationRequest("Formation sans activité", "Aucun prérequis", null, null)).id();
         UUID sansEtapeSession = sessions.creer(sansEtapeId,
-                new SessionFormationRequest(Instant.parse("2027-02-02T10:00:00Z"), 10)).id();
+                new SessionFormationRequest(Instant.parse("2099-02-02T10:00:00Z"), 10)).id();
         formations.publier(sansEtapeId);
         authentifierAvecRole(learner, "APPRENANT");
         sessions.inscrire(sansEtapeSession);
@@ -893,7 +893,7 @@ class TrainingIntegrationTest {
         authentifierAvecRole(owner, "FORMATEUR");
         UUID formationId = formations.creer(new FormationRequest("Historique privé", "Prérequis", null, null)).id();
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-02-01T10:00:00Z"), 10)).id();
+                new SessionFormationRequest(Instant.parse("2099-02-01T10:00:00Z"), 10)).id();
         formations.publier(formationId);
 
         authentifierAvecRole(learner.toString(), "APPRENANT");
@@ -982,7 +982,7 @@ class TrainingIntegrationTest {
         authentifierAvecRole(owner, "FORMATEUR");
         UUID formationId = formations.creer(new FormationRequest("Brouillon protégé", "Prérequis descriptif", null, null)).id();
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-03-01T10:00:00Z"), 10)).id();
+                new SessionFormationRequest(Instant.parse("2099-03-01T10:00:00Z"), 10)).id();
         var evaluation = evaluationService.creer(formationId, new EvaluationCreateRequest(50, List.of(
                 new EvaluationQuestionRequest("Question", List.of(
                         new EvaluationOptionRequest("Correcte", true),
@@ -991,7 +991,7 @@ class TrainingIntegrationTest {
         authentifierAvecRole(otherTrainer, "FORMATEUR");
         assertThatThrownBy(() -> formations.publier(formationId)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-03-02T10:00:00Z"), 10)))
+                new SessionFormationRequest(Instant.parse("2099-03-02T10:00:00Z"), 10)))
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> evaluationService.creer(formationId, new EvaluationCreateRequest(50, List.of(
                 new EvaluationQuestionRequest("Intrusion", List.of(
@@ -1014,7 +1014,7 @@ class TrainingIntegrationTest {
         assertThat(sessions.listerPourFormation(formationId)).hasSize(1);
         assertThat(evaluationService.trouver(evaluation.id()).id()).isEqualTo(evaluation.id());
         assertThat(sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-03-02T10:00:00Z"), 10)).id()).isNotNull();
+                new SessionFormationRequest(Instant.parse("2099-03-02T10:00:00Z"), 10)).id()).isNotNull();
         assertThat(evaluationService.creer(formationId, new EvaluationCreateRequest(50, List.of(
                 new EvaluationQuestionRequest("Question admin", List.of(
                         new EvaluationOptionRequest("Correcte", true),
@@ -1052,7 +1052,7 @@ class TrainingIntegrationTest {
         authentifierAvecRole(owner, "FORMATEUR");
         UUID formationId = formations.creer(new FormationRequest("Formation privée", "Prérequis", null, null)).id();
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-04-01T10:00:00Z"), 10)).id();
+                new SessionFormationRequest(Instant.parse("2099-04-01T10:00:00Z"), 10)).id();
         var evaluation = evaluationService.creer(formationId, new EvaluationCreateRequest(50, List.of(
                 new EvaluationQuestionRequest("Question", List.of(
                         new EvaluationOptionRequest("Correcte", true),
@@ -1088,7 +1088,7 @@ class TrainingIntegrationTest {
         authentifierAvecRole(owner, "FORMATEUR");
         UUID formationId = formations.creer(new FormationRequest("Certification privée", "Prérequis", null, null)).id();
         UUID sessionId = sessions.creer(formationId,
-                new SessionFormationRequest(Instant.parse("2027-05-01T10:00:00Z"), 10)).id();
+                new SessionFormationRequest(Instant.parse("2099-05-01T10:00:00Z"), 10)).id();
         var evaluation = evaluationService.creer(formationId, new EvaluationCreateRequest(50, List.of(
                 new EvaluationQuestionRequest("Question", List.of(
                         new EvaluationOptionRequest("Correcte", true),

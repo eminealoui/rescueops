@@ -1,5 +1,7 @@
 package tn.esprit.rescueops.training.web;
 
+import tn.esprit.rescueops.training.dto.EvaluationGestionResponse;
+import org.springframework.web.bind.annotation.PutMapping;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -53,6 +55,35 @@ public class EvaluationController {
     @Operation(summary = "Consulter un QCM sans son corrigé")
     public EvaluationResponse trouver(@PathVariable UUID evaluationId) {
         return service.trouver(evaluationId);
+    }
+
+    @GetMapping("/evaluations/{evaluationId}/gestion")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
+    @Operation(summary = "Consulter un QCM avec son corrigé", description = "Réservé au propriétaire et à l'administrateur.")
+    public EvaluationGestionResponse consulterPourGestion(@PathVariable UUID evaluationId) {
+        return service.consulterPourGestion(evaluationId);
+    }
+
+    @PutMapping("/evaluations/{evaluationId}")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
+    @Operation(summary = "Modifier un QCM jamais passé")
+    public EvaluationGestionResponse modifier(@PathVariable UUID evaluationId,
+                                              @Valid @RequestBody EvaluationCreateRequest request) {
+        return service.modifier(evaluationId, request);
+    }
+
+    @PostMapping("/evaluations/{evaluationId}/desactiver")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
+    @Operation(summary = "Retirer un QCM aux apprenants en conservant ses résultats")
+    public EvaluationGestionResponse desactiver(@PathVariable UUID evaluationId) {
+        return service.changerActivation(evaluationId, false);
+    }
+
+    @PostMapping("/evaluations/{evaluationId}/activer")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
+    @Operation(summary = "Proposer de nouveau un QCM désactivé")
+    public EvaluationGestionResponse activer(@PathVariable UUID evaluationId) {
+        return service.changerActivation(evaluationId, true);
     }
 
     @PostMapping("/evaluations/{evaluationId}/passer")

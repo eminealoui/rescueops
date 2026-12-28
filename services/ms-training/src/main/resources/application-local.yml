@@ -11,6 +11,6 @@ eureka:
 rescueops:
   training:
     # Le processus local passe par la Gateway publiée sur Windows ; vide ailleurs = découverte Eureka.
-    ms-user-base-url: ${RESCUEOPS_TRAINING_MS_USER_BASE_URL:http://localhost:18080}
+    ms-user-base-url: ${RESCUEOPS_TRAINING_MS_USER_BASE_URL:http://localhost:${GATEWAY_HOST_PORT:8080}}
   security:
     jwk-set-uri: http://localhost:8180/realms/rescueops/protocol/openid-connect/certs

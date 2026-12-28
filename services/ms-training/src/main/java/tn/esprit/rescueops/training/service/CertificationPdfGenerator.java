@@ -112,7 +112,7 @@ public class CertificationPdfGenerator {
             details.addCell(qrCell);
             document.add(details);
 
-            Paragraph serial = paragraph("N° DE CERTIFICAT  " + data.certificationId(), font(regular, 8, MUTED),
+            Paragraph serial = paragraph("N° DE CERTIFICAT  " + data.numero(), font(regular, 8, MUTED),
                     Element.ALIGN_CENTER);
             serial.setSpacingBefore(14);
             document.add(serial);

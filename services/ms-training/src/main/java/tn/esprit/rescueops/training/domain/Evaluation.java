@@ -44,10 +44,21 @@ public class Evaluation {
     @Column(name = "cree_le", nullable = false, updatable = false)
     private Instant creeLe;
 
+    /** Null : tentatives illimitées. */
+    @Column(name = "tentatives_max")
+    private Integer tentativesMax;
+
+    @Column(name = "desactivee_le")
+    private Instant desactiveeLe;
+
     @Version
     private long version;
 
     @OneToMany(mappedBy = "evaluation", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordre ASC")
     private List<EvaluationQuestion> questions = new ArrayList<>();
+
+    public boolean estActive() {
+        return desactiveeLe == null;
+    }
 }

@@ -21,14 +21,14 @@ class CertificationPdfGeneratorTest {
         byte[] pdf = generator.generate(new CertificationPdfData(id, "Élodie Noël",
                 "Formation d’urgence et sécurité", Instant.parse("2026-12-24T23:30:00Z"),
                 LocalDate.of(2027, 12, 24), LocalDate.of(2026, 12, 24),
-                "https://rescueops.example/verification/certifications/" + id));
+                "https://rescueops.example/verification/certifications/" + id, "CERT-2026-00042"));
 
         assertThat(new String(pdf, 0, 4, StandardCharsets.ISO_8859_1)).isEqualTo("%PDF");
         try (PdfReader reader = new PdfReader(pdf)) {
             assertThat(reader.getNumberOfPages()).isEqualTo(1);
             String text = new PdfTextExtractor(reader).getTextFromPage(1);
             assertThat(text).contains("Certificat de réussite", "Élodie Noël", "Formation d’urgence et sécurité",
-                    "24 décembre 2026", "24 décembre 2027", id.toString());
+                    "24 décembre 2026", "24 décembre 2027", "CERT-2026-00042");
         }
 
         String objects = new String(pdf, StandardCharsets.ISO_8859_1);

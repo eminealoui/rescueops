@@ -8,6 +8,14 @@ server:
 spring:
   application:
     name: ms-training
+  cloud:
+    openfeign:
+      client:
+        config:
+          # Un nom affiché ne doit jamais bloquer un écran si ms-user ne répond pas.
+          default:
+            connect-timeout: 2000
+            read-timeout: 2000
   config:
     import: classpath:rescueops-logging.properties,optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
   datasource:

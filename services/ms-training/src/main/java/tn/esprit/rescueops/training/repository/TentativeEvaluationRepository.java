@@ -12,6 +12,10 @@ import java.util.UUID;
 
 public interface TentativeEvaluationRepository extends JpaRepository<TentativeEvaluation, UUID> {
 
+    long countByEvaluation_Id(UUID evaluationId);
+
+    long countByEvaluation_IdAndApprenantUserId(UUID evaluationId, String apprenantUserId);
+
     boolean existsByEvaluation_IdAndApprenantUserIdAndReussieTrue(UUID evaluationId, String apprenantUserId);
 
     @EntityGraph(attributePaths = {"evaluation", "evaluation.formation"})

@@ -1,5 +1,9 @@
 package tn.esprit.rescueops.training.service;
 
+import tn.esprit.rescueops.common.error.BadRequestException;
+import java.util.regex.Pattern;
+import java.util.Locale;
+import tn.esprit.rescueops.common.error.BusinessRuleException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
@@ -23,6 +27,8 @@ import java.util.UUID;
 
 @Service
 public class CertificationDocumentService {
+
+    private static final Pattern NUMERO = Pattern.compile("CERT-\\d{4}-(\\d{5,18})");
 
     private final CertificationRepository certifications;
     private final UserDisplayNameResolver displayNames;
@@ -54,13 +60,32 @@ public class CertificationDocumentService {
         if (!user.has(Role.APPRENANT) || !Objects.equals(certification.getTitulaireUserId(), user.keycloakId())) {
             throw new NotFoundException("Certification introuvable");
         }
+        if (certification.getRevoqueeLe() != null) {
+            throw new BusinessRuleException("CERTIFICATION_REVOQUEE", "Cette certification a été révoquée.");
+        }
         return pdfGenerator.generate(toPdfData(certification));
     }
 
     public CertificationVerificationResponse verifier(UUID certificationId) {
+        return verifier(load(certificationId));
+    }
+
+    /** Recherche par le numéro imprimé sur le certificat, par exemple CERT-2026-00042. */
+    public CertificationVerificationResponse verifierNumero(String numero) {
+        String normalise = numero.trim().toUpperCase(Locale.ROOT);
+        var format = NUMERO.matcher(normalise);
+        if (!format.matches()) {
+            throw new BadRequestException("NUMERO_INVALIDE", "Le numéro attendu ressemble à CERT-2026-00042.");
+        }
+        return verifier(certifications.findByNumeroSequence(Long.valueOf(format.group(1)))
+                .filter(certification -> normalise.equals(certification.numero()))
+                .orElseThrow(() -> new NotFoundException("Certification introuvable")));
+    }
+
+    private CertificationVerificationResponse verifier(Certification certification) {
         CurrentUser user = currentUser();
-        Certification certification = load(certificationId);
-        boolean privilegedVerifier = user.has(Role.ADMIN) || user.has(Role.GESTIONNAIRE_RESSOURCES);
+        boolean privilegedVerifier = user.has(Role.ADMIN) || user.has(Role.GESTIONNAIRE_RESSOURCES)
+                || user.has(Role.FORMATEUR);
         boolean titular = user.has(Role.APPRENANT)
                 && Objects.equals(certification.getTitulaireUserId(), user.keycloakId());
         if (!privilegedVerifier && !titular) {
@@ -71,7 +96,7 @@ public class CertificationDocumentService {
         LocalDate todayUtc = LocalDate.now(clock.withZone(ZoneOffset.UTC));
         return new CertificationVerificationResponse(certification.getId(), displayName(certification.getTitulaireUserId()), title,
                 certification.getDateDelivrance(), certification.getValideJusquAu(),
-                certification.estValideAu(todayUtc));
+                certification.estValideAu(todayUtc), certification.getRevoqueeLe() != null, certification.numero());
     }
 
     private CertificationPdfData toPdfData(Certification certification) {
@@ -79,7 +104,7 @@ public class CertificationDocumentService {
         LocalDate todayUtc = LocalDate.now(clock.withZone(ZoneOffset.UTC));
         return new CertificationPdfData(certification.getId(), displayName(certification.getTitulaireUserId()), title,
                 certification.getDateDelivrance(), certification.getValideJusquAu(), todayUtc,
-                verificationUrl(certification.getId()));
+                verificationUrl(certification.getId()), certification.numero());
     }
 
     private String displayName(String keycloakId) {

@@ -22,10 +22,11 @@ public interface CertificationRepository extends JpaRepository<Certification, UU
     @EntityGraph(attributePaths = {"evaluation", "evaluation.formation"})
     Optional<Certification> findById(UUID id);
 
-    boolean existsByEvaluation_IdAndTitulaireUserIdAndValideJusquAuGreaterThanEqual(
+    boolean existsByEvaluation_IdAndTitulaireUserIdAndRevoqueeLeIsNullAndValideJusquAuGreaterThanEqual(
             UUID evaluationId, String titulaireUserId, LocalDate date);
 
-    List<Certification> findByTitulaireUserIdAndValideJusquAuGreaterThanEqualOrderByValideJusquAuAsc(
+    @EntityGraph(attributePaths = {"evaluation", "evaluation.formation"})
+    List<Certification> findByTitulaireUserIdAndRevoqueeLeIsNullAndValideJusquAuGreaterThanEqualOrderByValideJusquAuAsc(
             String titulaireUserId, LocalDate date);
 
     @EntityGraph(attributePaths = {"evaluation", "evaluation.formation"})
@@ -48,8 +49,12 @@ public interface CertificationRepository extends JpaRepository<Certification, UU
     List<Certification> findByEvaluation_Formation_IdInAndTitulaireUserIdOrderByDateDelivranceDesc(
             Collection<UUID> formationIds, String titulaireUserId);
 
-    @Query("select c.id from Certification c where c.valideJusquAu < :date")
-    List<UUID> findExpiredIds(@Param("date") LocalDate date);
+    @EntityGraph(attributePaths = {"evaluation", "evaluation.formation"})
+    Optional<Certification> findByNumeroSequence(Long numeroSequence);
+
+    /** Prérequis : une certification valide de n'importe quel QCM de la formation suffit. */
+    boolean existsByEvaluation_Formation_IdAndTitulaireUserIdAndRevoqueeLeIsNullAndValideJusquAuGreaterThanEqual(
+            UUID formationId, String titulaireUserId, LocalDate date);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Certification c where c.id = :id")

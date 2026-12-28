@@ -126,17 +126,11 @@ public class ConsultationFormationService {
 
     private CertificationResponse toCertificationResponse(Certification certification) {
         LocalDate todayUtc = LocalDate.now(clock.withZone(ZoneOffset.UTC));
-        return new CertificationResponse(certification.getId(), certification.getEvaluation().getId(),
-                certification.getEvaluation().getFormation().getId(),
-                UUID.fromString(certification.getTitulaireUserId()), certification.getDateDelivrance(),
-                certification.getValideJusquAu(), certification.estValideAu(todayUtc),
-                displayNames.resolveOrNull(certification.getTitulaireUserId()));
+        return CertificationService.toResponse(certification, todayUtc, displayNames);
     }
 
     private FormationResponse toResponse(Formation formation) {
-        return new FormationResponse(formation.getId(), formation.getTitre(), formation.getPrerequis(),
-                formation.getScenarioSimulation(), formation.getNiveauSimulation(), formation.getStatut(),
-                formation.getCreeLe(), displayNames.resolveOrNull(formation.getCreePar()));
+        return FormationService.toResponse(formation, displayNames);
     }
 
     private static InscriptionHistoriqueResponse toInscriptionResponse(InscriptionSession inscription) {
@@ -144,7 +138,7 @@ public class ConsultationFormationService {
         var formation = session.getFormation();
         return new InscriptionHistoriqueResponse(inscription.getId(), session.getId(), formation.getId(),
                 formation.getTitre(), formation.getPrerequis(), session.getDateDebut(), session.getCapacite(),
-                inscription.getInscritLe());
+                inscription.getInscritLe(), session.getDateFin(), session.getLieu(), session.getAnnuleeLe());
     }
 
     private static TentativeEvaluationHistoriqueResponse toTentativeHistorique(TentativeEvaluation tentative) {

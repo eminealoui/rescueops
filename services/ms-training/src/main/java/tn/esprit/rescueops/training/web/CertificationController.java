@@ -1,5 +1,7 @@
 package tn.esprit.rescueops.training.web;
 
+import tn.esprit.rescueops.training.dto.CertificationRevocationRequest;
+import org.springframework.web.bind.annotation.PathVariable;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -34,6 +36,14 @@ public class CertificationController {
     @Operation(summary = "Délivrer une certification après une évaluation réussie")
     public CertificationResponse delivrer(@Valid @RequestBody CertificationCreateRequest request) {
         return service.delivrer(request);
+    }
+
+    @PostMapping("/{id}/revoquer")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
+    @Operation(summary = "Révoquer une certification", description = "La révocation est définitive; une nouvelle certification peut être délivrée.")
+    public CertificationResponse revoquer(@PathVariable UUID id,
+                                          @Valid @RequestBody CertificationRevocationRequest request) {
+        return service.revoquer(id, request.motif());
     }
 
     @GetMapping("/valides")

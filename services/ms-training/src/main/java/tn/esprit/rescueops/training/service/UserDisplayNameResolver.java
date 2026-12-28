@@ -1,5 +1,6 @@
 package tn.esprit.rescueops.training.service;
 
+import feign.FeignException;
 import org.springframework.stereotype.Service;
 import tn.esprit.rescueops.common.security.CurrentUser;
 import tn.esprit.rescueops.training.client.MsUserSummaryClient;
@@ -20,6 +21,7 @@ public class UserDisplayNameResolver {
     private final MsUserSummaryClient users;
     private final Clock clock;
     private final ConcurrentHashMap<ResolutionKey, CachedName> cache = new ConcurrentHashMap<>();
+    private volatile Instant unavailableUntil = Instant.MIN;
 
     public UserDisplayNameResolver(MsUserSummaryClient users, Clock clock) {
         this.users = users;
@@ -39,23 +41,29 @@ public class UserDisplayNameResolver {
 
         Instant now = clock.instant();
         ResolutionKey key = new ResolutionKey(viewerId, userId);
-        CachedName result = cache.compute(key, (ignored, current) -> {
-            if (current != null && now.isBefore(current.expiresAt())) return current;
-            String name = resolveFromMsUser(userId);
-            return new CachedName(name, now.plus(name == null ? FAILURE_TTL : SUCCESS_TTL));
-        });
+        CachedName result = cache.get(key);
+        if (result == null || !now.isBefore(result.expiresAt())) {
+            // ms-user vient d'échouer : une liste de 100 noms ne doit pas attendre 100 délais successifs.
+            if (now.isBefore(unavailableUntil)) return null;
+            String name = resolveFromMsUser(userId, now);
+            result = new CachedName(name, now.plus(name == null ? FAILURE_TTL : SUCCESS_TTL));
+            cache.put(key, result);
+        }
         if (cache.size() > 4096) cache.entrySet().removeIf(entry -> !now.isBefore(entry.getValue().expiresAt()));
         return result.displayName();
     }
 
-    private String resolveFromMsUser(String userId) {
+    private String resolveFromMsUser(String userId, Instant now) {
         try {
             UserSummaryResponse summary = users.summary(userId);
             if (summary == null || !userId.equals(summary.keycloakId())) return null;
             String name = summary.displayName();
             if (name == null || name.isBlank() || "Utilisateur".equalsIgnoreCase(name.trim())) return null;
             return name.trim();
+        } catch (FeignException.FeignClientException refused) {
+            return null; // ms-user répond : profil absent ou non consultable, les autres noms restent accessibles.
         } catch (RuntimeException unavailable) {
+            unavailableUntil = now.plus(FAILURE_TTL);
             return null;
         }
     }

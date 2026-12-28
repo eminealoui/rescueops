@@ -170,16 +170,20 @@ public class SuiviPedagogiqueService {
                                                        List<Certification> learnerCertifications) {
         Map<UUID, List<TentativeEvaluation>> attemptsByEvaluation = group(attempts,
                 attempt -> attempt.getEvaluation().getId());
+        // Un QCM désactivé ne reste une étape que pour l'apprenant qui l'a déjà passé.
+        List<Evaluation> applicableQcms = qcms.stream()
+                .filter(qcm -> qcm.estActive() || attemptsByEvaluation.containsKey(qcm.getId())).toList();
+        // La clé est stable entre révisions : republier un scénario conserve la progression acquise.
         Map<UUID, List<ExecutionSimulation>> executionsByScenario = group(learnerExecutions,
-                execution -> execution.getScenario().getId());
+                execution -> execution.getScenario().getScenarioKey());
         Map<UUID, List<Certification>> certificationsByEvaluation = group(learnerCertifications,
                 certification -> certification.getEvaluation().getId());
         LocalDate todayUtc = LocalDate.now(clock.withZone(ZoneOffset.UTC));
 
         List<EtapeProgressionResponse> steps = new ArrayList<>();
         List<ConditionCertificationProgressionResponse> certificateConditions = new ArrayList<>();
-        for (int index = 0; index < qcms.size(); index++) {
-            Evaluation evaluation = qcms.get(index);
+        for (int index = 0; index < applicableQcms.size(); index++) {
+            Evaluation evaluation = applicableQcms.get(index);
             List<TentativeEvaluation> evaluationAttempts = attemptsByEvaluation.getOrDefault(evaluation.getId(), List.of());
             steps.add(evaluationStep(evaluation, index + 1, evaluationAttempts));
             certificateConditions.add(certificationCondition(evaluation, index + 1, evaluationAttempts,
@@ -188,7 +192,7 @@ public class SuiviPedagogiqueService {
         for (int index = 0; index < publishedScenarios.size(); index++) {
             ScenarioSimulation scenario = publishedScenarios.get(index);
             steps.add(simulationStep(scenario, index + 1,
-                    executionsByScenario.getOrDefault(scenario.getId(), List.of())));
+                    executionsByScenario.getOrDefault(scenario.getScenarioKey(), List.of())));
         }
 
         steps.sort(Comparator.comparing((EtapeProgressionResponse step) -> step.type().ordinal())
@@ -201,7 +205,7 @@ public class SuiviPedagogiqueService {
         List<InscriptionProgressionResponse> registrationRows = registrations.stream()
                 .sorted(Comparator.comparing(row -> row.getSession().getDateDebut()))
                 .map(row -> new InscriptionProgressionResponse(row.getSession().getId(),
-                        row.getSession().getDateDebut(), row.getInscritLe()))
+                        row.getSession().getDateDebut(), row.getInscritLe(), row.getSession().getAnnuleeLe()))
                 .toList();
         return new ProgressionFormationResponse(formation.getId(), formation.getTitre(), formation.getPrerequis(),
                 registrationRows, completed, applicable, percent, List.copyOf(steps),
@@ -250,7 +254,8 @@ public class SuiviPedagogiqueService {
             return new ConditionCertificationProgressionResponse(evaluation.getId(), number,
                     StatutConditionCertification.VALIDE, valid.getId(), valid.getValideJusquAu());
         }
-        Certification expired = certificates.stream().max(Comparator.comparing(Certification::getValideJusquAu))
+        Certification expired = certificates.stream().filter(certificate -> certificate.getRevoqueeLe() == null)
+                .max(Comparator.comparing(Certification::getValideJusquAu))
                 .orElse(null);
         if (expired != null) {
             return new ConditionCertificationProgressionResponse(evaluation.getId(), number,

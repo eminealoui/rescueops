@@ -110,6 +110,7 @@ class FormationServiceTest {
     private static Formation formation(UUID id, StatutFormation statut) {
         Formation formation = new Formation();
         formation.setId(id);
+        formation.setTitre("Premiers secours");
         formation.setPrerequis("Aucun préalable indiqué");
         formation.setStatut(statut);
         formation.setCreePar("formateur-1");
