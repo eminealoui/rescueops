@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Collection;
 import java.util.UUID;
 import java.util.Optional;
 
@@ -19,6 +20,13 @@ public interface FormationRepository extends JpaRepository<Formation, UUID> {
     List<Formation> findByStatutOrderByTitreAsc(StatutFormation statut);
 
     Page<Formation> findByCreeParOrderByCreeLeDescIdDesc(String creePar, Pageable pageable);
+
+    @Query(value = "select distinct f from InscriptionSession i join i.session s join s.formation f "
+            + "where i.apprenantUserId = :apprenantUserId order by f.creeLe desc, f.id desc",
+            countQuery = "select count(distinct f.id) from InscriptionSession i join i.session s join s.formation f "
+                    + "where i.apprenantUserId = :apprenantUserId")
+    Page<Formation> findInscritesPourApprenant(@Param("apprenantUserId") String apprenantUserId,
+                                                Pageable pageable);
 
     Page<Formation> findAllByOrderByCreeLeDescIdDesc(Pageable pageable);
 

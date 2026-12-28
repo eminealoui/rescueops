@@ -31,15 +31,17 @@ public class CertificationService {
     private final CertificationRepository certifications;
     private final CertificationEventOutboxRepository outbox;
     private final Clock clock;
+    private final UserDisplayNameResolver displayNames;
 
     public CertificationService(EvaluationRepository evaluations, TentativeEvaluationRepository tentatives,
                                 CertificationRepository certifications, CertificationEventOutboxRepository outbox,
-                                Clock clock) {
+                                Clock clock, UserDisplayNameResolver displayNames) {
         this.evaluations = evaluations;
         this.tentatives = tentatives;
         this.certifications = certifications;
         this.outbox = outbox;
         this.clock = clock;
+        this.displayNames = displayNames;
     }
 
     @Transactional
@@ -91,10 +93,10 @@ public class CertificationService {
                 .toList();
     }
 
-    private static CertificationResponse toResponse(Certification certification, LocalDate aujourdHuiUtc) {
+    private CertificationResponse toResponse(Certification certification, LocalDate aujourdHuiUtc) {
         return new CertificationResponse(certification.getId(), certification.getEvaluation().getId(),
                 certification.getEvaluation().getFormation().getId(), UUID.fromString(certification.getTitulaireUserId()),
                 certification.getDateDelivrance(), certification.getValideJusquAu(),
-                certification.estValideAu(aujourdHuiUtc));
+                certification.estValideAu(aujourdHuiUtc), displayNames.resolveOrNull(certification.getTitulaireUserId()));
     }
 }

@@ -28,7 +28,8 @@ class SessionFormationServiceTest {
     private final FormationRepository formations = mock(FormationRepository.class);
     private final SessionFormationRepository sessions = mock(SessionFormationRepository.class);
     private final InscriptionSessionRepository inscriptions = mock(InscriptionSessionRepository.class);
-    private final SessionFormationService service = new SessionFormationService(formations, sessions, inscriptions);
+    private final UserDisplayNameResolver displayNames = mock(UserDisplayNameResolver.class);
+    private final SessionFormationService service = new SessionFormationService(formations, sessions, inscriptions, displayNames);
 
     @AfterEach
     void nettoyerSecurite() {

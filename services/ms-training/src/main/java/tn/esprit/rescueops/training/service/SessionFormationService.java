@@ -27,12 +27,15 @@ public class SessionFormationService {
     private final FormationRepository formations;
     private final SessionFormationRepository sessions;
     private final InscriptionSessionRepository inscriptions;
+    private final UserDisplayNameResolver displayNames;
 
     public SessionFormationService(FormationRepository formations, SessionFormationRepository sessions,
-                                   InscriptionSessionRepository inscriptions) {
+                                   InscriptionSessionRepository inscriptions,
+                                   UserDisplayNameResolver displayNames) {
         this.formations = formations;
         this.sessions = sessions;
         this.inscriptions = inscriptions;
+        this.displayNames = displayNames;
     }
 
     @Transactional
@@ -89,7 +92,8 @@ public class SessionFormationService {
         inscription.setInscritLe(Instant.now());
         try {
             InscriptionSession saved = inscriptions.saveAndFlush(inscription);
-            return new InscriptionSessionResponse(saved.getId(), sessionId, userId, saved.getInscritLe());
+            return new InscriptionSessionResponse(saved.getId(), sessionId, userId, saved.getInscritLe(),
+                    displayNames.resolveOrNull(userId));
         } catch (DataIntegrityViolationException duplicate) {
             // La contrainte unique reste le dernier garde-fou si deux requêtes se chevauchent.
             throw new ConflictException("INSCRIPTION_EXISTANTE", "Cet apprenant est déjà inscrit à cette session.");

@@ -25,7 +25,8 @@ import static org.mockito.Mockito.when;
 class FormationServiceTest {
 
     private final FormationRepository repository = mock(FormationRepository.class);
-    private final FormationService service = new FormationService(repository);
+    private final UserDisplayNameResolver displayNames = mock(UserDisplayNameResolver.class);
+    private final FormationService service = new FormationService(repository, displayNames);
 
     @AfterEach
     void nettoyerSecurite() {

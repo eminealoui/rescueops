@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
@@ -34,6 +35,7 @@ import tn.esprit.rescueops.training.dto.SimulationReponseRequest;
 import tn.esprit.rescueops.training.dto.SimulationScenarioRequest;
 import tn.esprit.rescueops.training.dto.SimulationSituationRequest;
 import tn.esprit.rescueops.training.domain.StatutScenarioSimulation;
+import tn.esprit.rescueops.training.domain.TypeTransitionSimulation;
 import tn.esprit.rescueops.training.repository.CertificationEventOutboxRepository;
 import tn.esprit.rescueops.training.repository.CertificationRepository;
 import tn.esprit.rescueops.training.repository.EvaluationRepository;
@@ -44,6 +46,8 @@ import tn.esprit.rescueops.training.service.EvaluationService;
 import tn.esprit.rescueops.training.service.FormationService;
 import tn.esprit.rescueops.training.service.SessionFormationService;
 import tn.esprit.rescueops.training.service.SimulationService;
+import tn.esprit.rescueops.training.service.SuiviPedagogiqueService;
+import tn.esprit.rescueops.training.service.UserDisplayNameResolver;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -57,9 +61,11 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Démarre les migrations et valide les écritures/conflits sur un vrai MySQL 8.4. */
 @Testcontainers
@@ -74,6 +80,7 @@ class TrainingIntegrationTest {
     @Container
     @ServiceConnection
     static final MySQLContainer mysql = new MySQLContainer("mysql:8.4.13")
+            .withTmpFs(Map.of("/var/lib/mysql", "rw"))
             .withStartupTimeoutSeconds(240)
             .withConnectTimeoutSeconds(240);
 
@@ -83,6 +90,8 @@ class TrainingIntegrationTest {
     @Autowired EvaluationService evaluationService;
     @Autowired CertificationService certificationService;
     @Autowired ConsultationFormationService consultationFormationService;
+    @Autowired SuiviPedagogiqueService suiviPedagogique;
+    @MockitoBean UserDisplayNameResolver displayNames;
     @Autowired EvaluationRepository evaluations;
     @Autowired TentativeEvaluationRepository attempts;
     @Autowired CertificationRepository certifications;
@@ -113,7 +122,10 @@ class TrainingIntegrationTest {
     @Test
     void lesMigrationsFlywayEtLesEntitesSontCompatibles() {
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Integer.class)).isEqualTo(5);
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Integer.class)).isEqualTo(6);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() "
+                + "AND table_name = 'simulation_action' AND column_name IN ('transition_type','situation_cible_ordre')",
+                Integer.class)).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() " +
                 "AND table_name IN ('simulation_scenario','simulation_situation','simulation_action','simulation_execution','simulation_reponse')",
                 Integer.class)).isEqualTo(5);
@@ -217,6 +229,137 @@ class TrainingIntegrationTest {
         assertThat(simulations.detailPourUtilisateur(published.id()))
                 .isInstanceOf(tn.esprit.rescueops.training.dto.SimulationScenarioGestionResponse.class);
         assertThat(simulations.historiqueFormation(formationId, 0, 10).totalElements()).isEqualTo(3);
+    }
+
+    @Test
+    void transitionsConditionnellesCalculentLeScoreSurLeCheminEtReprennentLaBonneSituation() {
+        authentifierAvecRole("formateur-conditionnel", "FORMATEUR");
+        UUID formationId = formations.creer(new FormationRequest("Simulation à embranchements", "Prérequis", null, null)).id();
+        UUID sessionId = sessions.creer(formationId,
+                new SessionFormationRequest(Instant.parse("2027-01-01T10:00:00Z"), 10)).id();
+        var draft = simulations.creerBrouillon(formationId, parcoursConditionnel());
+        var configuration = draft.situations();
+        assertThat(configuration.getFirst().actions().get(0).transitionType()).isEqualTo(TypeTransitionSimulation.FIN);
+        assertThat(configuration.getFirst().actions().get(1).situationCibleOrdre()).isEqualTo(2);
+        var published = simulations.publier(draft.scenarioKey());
+        formations.publier(formationId);
+
+        String learner = UUID.randomUUID().toString();
+        authentifierAvecRole(learner, "APPRENANT");
+        sessions.inscrire(sessionId);
+        var first = published.situations().get(0);
+        var second = published.situations().get(1);
+        var third = published.situations().get(2);
+        var fourth = published.situations().get(3);
+
+        var early = simulations.demarrer(published.id());
+        var earlyEnd = simulations.repondre(early.executionId(),
+                new SimulationReponseRequest(first.id(), first.actions().get(0).id()));
+        assertThat(earlyEnd.statut().name()).isEqualTo("TERMINEE");
+        assertThat(earlyEnd.situationCourante()).isNull();
+        assertThat(earlyEnd.scoreSur100()).isEqualByComparingTo("50.00");
+
+        var medium = simulations.demarrer(published.id());
+        var nextTwo = simulations.repondre(medium.executionId(),
+                new SimulationReponseRequest(first.id(), first.actions().get(1).id()));
+        assertThat(nextTwo.situationCourante().id()).isEqualTo(second.id());
+        assertThat(nextTwo.situationCourante().ordre()).isEqualTo(2);
+        var mediumEnd = simulations.repondre(medium.executionId(),
+                new SimulationReponseRequest(second.id(), second.actions().get(0).id()));
+        assertThat(mediumEnd.scoreSur100()).isEqualByComparingTo("45.00");
+
+        var longPath = simulations.demarrer(published.id());
+        assertThatThrownBy(() -> simulations.repondre(longPath.executionId(),
+                new SimulationReponseRequest(second.id(), second.actions().get(0).id())))
+                .isInstanceOf(BusinessRuleException.class).extracting("code").isEqualTo("ETAPE_INVALIDE");
+        var nextThree = simulations.repondre(longPath.executionId(),
+                new SimulationReponseRequest(first.id(), first.actions().get(2).id()));
+        assertThat(nextThree.situationCourante().id()).isEqualTo(third.id());
+        assertThat(nextThree.situationCourante().ordre()).isEqualTo(2);
+        var resume = simulations.scenarioDeReprise(longPath.executionId());
+        assertThat(resume.situations()).extracting("id").containsExactly(first.id(), third.id());
+        assertThat(resume.situations()).extracting("ordre").containsExactly(1, 2);
+
+        var nextFour = simulations.repondre(longPath.executionId(),
+                new SimulationReponseRequest(third.id(), third.actions().get(0).id()));
+        assertThat(nextFour.situationCourante().id()).isEqualTo(fourth.id());
+        assertThat(nextFour.situationCourante().ordre()).isEqualTo(3);
+        var longEnd = simulations.repondre(longPath.executionId(),
+                new SimulationReponseRequest(fourth.id(), fourth.actions().get(0).id()));
+        assertThat(longEnd.scoreSur100()).isEqualByComparingTo("80.00");
+        assertThat(simulations.detailExecution(longPath.executionId()).reponses())
+                .extracting("situationId").containsExactly(first.id(), third.id(), fourth.id());
+    }
+
+    @Test
+    void publicationRefuseDestinationsInvalidesCyclesEtSituationsInaccessibles() {
+        authentifierAvecRole("formateur-graphes", "FORMATEUR");
+        UUID formationId = formations.creer(new FormationRequest("Validation des parcours", "Prérequis", null, null)).id();
+
+        var cibleAbsente = new SimulationScenarioRequest("Cible absente", null, 1, List.of(
+                new SimulationSituationRequest("Départ", "Choisir", 10, List.of(
+                        new SimulationActionRequest("Action", "Feedback", 5, TypeTransitionSimulation.SITUATION, 2),
+                        new SimulationActionRequest("Autre", "Feedback", 5)))));
+        assertThatThrownBy(() -> simulations.creerBrouillon(formationId, cibleAbsente))
+                .isInstanceOf(BusinessRuleException.class).extracting("code").isEqualTo("DESTINATION_INVALIDE");
+
+        var cycle = new SimulationScenarioRequest("Cycle", null, 1, List.of(
+                new SimulationSituationRequest("Une", "Choisir", 10, List.of(
+                        new SimulationActionRequest("Vers deux A", "Feedback", 5, TypeTransitionSimulation.SITUATION, 2),
+                        new SimulationActionRequest("Vers deux B", "Feedback", 5, TypeTransitionSimulation.SITUATION, 2))),
+                new SimulationSituationRequest("Deux", "Choisir", 10, List.of(
+                        new SimulationActionRequest("Retour A", "Feedback", 5, TypeTransitionSimulation.SITUATION, 1),
+                        new SimulationActionRequest("Retour B", "Feedback", 5, TypeTransitionSimulation.SITUATION, 1)))));
+        var cycleDraft = simulations.creerBrouillon(formationId, cycle);
+        assertThatThrownBy(() -> simulations.publier(cycleDraft.scenarioKey()))
+                .isInstanceOf(BusinessRuleException.class).extracting("code").isEqualTo("CYCLE_SCENARIO");
+
+        var inaccessible = new SimulationScenarioRequest("Étape inaccessible", null, 1, List.of(
+                new SimulationSituationRequest("Départ", "Choisir", 10, List.of(
+                        new SimulationActionRequest("Fin A", "Feedback", 5, TypeTransitionSimulation.FIN, null),
+                        new SimulationActionRequest("Fin B", "Feedback", 5, TypeTransitionSimulation.FIN, null))),
+                new SimulationSituationRequest("Inaccessible", "Choisir", 10, List.of(
+                        new SimulationActionRequest("Fin A", "Feedback", 5, TypeTransitionSimulation.FIN, null),
+                        new SimulationActionRequest("Fin B", "Feedback", 5, TypeTransitionSimulation.FIN, null)))));
+        var inaccessibleDraft = simulations.creerBrouillon(formationId, inaccessible);
+        assertThatThrownBy(() -> simulations.publier(inaccessibleDraft.scenarioKey()))
+                .isInstanceOf(BusinessRuleException.class).extracting("code").isEqualTo("SITUATIONS_INACCESSIBLES");
+    }
+
+    @Test
+    void contratHttpAccepteLesTransitionsEtRefuseUneCibleManquante() throws Exception {
+        String owner = UUID.randomUUID().toString();
+        authentifierAvecRole(owner, "FORMATEUR");
+        UUID formationId = formations.creer(new FormationRequest("Contrat transitions", "Prérequis", null, null)).id();
+        String json = """
+                {
+                  "titre":"Scénario API",
+                  "description":"Transitions HTTP",
+                  "niveau":1,
+                  "situations":[
+                    {"titre":"Départ","consigne":"Choisir","pointsMax":10,"actions":[
+                      {"libelle":"Continuer","feedback":"Suite","points":7,"transitionType":"SITUATION","situationCibleOrdre":2},
+                      {"libelle":"Terminer","feedback":"Fin","points":2,"transitionType":"FIN"}]},
+                    {"titre":"Arrivée","consigne":"Terminer","pointsMax":10,"actions":[
+                      {"libelle":"Fin A","feedback":"Retour","points":10,"transitionType":"FIN"},
+                      {"libelle":"Fin B","feedback":"Retour","points":0,"transitionType":"FIN"}]}
+                  ]
+                }
+                """;
+        mvc.perform(post("/api/trainings/formations/{formationId}/simulations", formationId)
+                        .with(jwtDuPrincipal(owner, "FORMATEUR"))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(json))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
+                        "$.situations[0].actions[0].transitionType").value("SITUATION"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
+                        "$.situations[0].actions[0].situationCibleOrdre").value(2));
+
+        String cibleManquante = json.replace("\"situationCibleOrdre\":2", "\"situationCibleOrdre\":null");
+        mvc.perform(post("/api/trainings/formations/{formationId}/simulations", formationId)
+                        .with(jwtDuPrincipal(owner, "FORMATEUR"))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(cibleManquante))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
     }
 
     @Test
@@ -520,6 +663,23 @@ class TrainingIntegrationTest {
         assertThat(simulations.demarrer(revision2.id()).scenarioRevisionId()).isEqualTo(revision2.id());
     }
 
+    private static SimulationScenarioRequest parcoursConditionnel() {
+        return new SimulationScenarioRequest("Parcours conditionnel", "Trois décisions possibles", 2, List.of(
+                new SimulationSituationRequest("Choisir une stratégie", "Quel niveau d'intervention adopter ?", 10, List.of(
+                        new SimulationActionRequest("Terminer immédiatement", "Feedback court", 5, TypeTransitionSimulation.FIN, null),
+                        new SimulationActionRequest("Évaluer la situation", "Feedback intermédiaire", 8, TypeTransitionSimulation.SITUATION, 2),
+                        new SimulationActionRequest("Sécuriser la zone", "Feedback approfondi", 3, TypeTransitionSimulation.SITUATION, 3))),
+                new SimulationSituationRequest("Confirmer les besoins", "Valider les moyens nécessaires.", 10, List.of(
+                        new SimulationActionRequest("Conclure", "Fin intermédiaire", 1, TypeTransitionSimulation.FIN, null),
+                        new SimulationActionRequest("Poursuivre", "Suite détaillée", 7, TypeTransitionSimulation.SITUATION, 4))),
+                new SimulationSituationRequest("Coordonner les renforts", "Choisir la coordination.", 10, List.of(
+                        new SimulationActionRequest("Transmettre la demande", "Coordination prise en compte", 9, TypeTransitionSimulation.SITUATION, 4),
+                        new SimulationActionRequest("Conclure", "Fin anticipée", 2, TypeTransitionSimulation.FIN, null))),
+                new SimulationSituationRequest("Bilan d'intervention", "Terminer la simulation.", 20, List.of(
+                        new SimulationActionRequest("Bilan complet", "Retour détaillé", 20, TypeTransitionSimulation.FIN, null),
+                        new SimulationActionRequest("Bilan partiel", "Retour partiel", 5, TypeTransitionSimulation.FIN, null)))));
+    }
+
     private static SimulationScenarioRequest scoreScenario() {
         return new SimulationScenarioRequest("Scénario test", "Description", 1, List.of(
                 new SimulationSituationRequest("Étape 1", "Choisir une action", 1, List.of(
@@ -619,6 +779,108 @@ class TrainingIntegrationTest {
         assertThat(certifications.count()).isEqualTo(1);
         assertThat(outbox.count()).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM evaluation_attempt_answer", Integer.class)).isEqualTo(2);
+    }
+
+    @Test
+    void suiviPedagogiqueCalculeLesEtapesApplicablesEtRespecteLePerimetreFormateur() {
+        String owner = UUID.randomUUID().toString();
+        String learner = UUID.randomUUID().toString();
+        String otherOwner = UUID.randomUUID().toString();
+
+        authentifierAvecRole(owner, "FORMATEUR");
+        UUID formationId = formations.creer(new FormationRequest("Coordination PIDEV", "Initiation aux secours", null, null)).id();
+        UUID sessionId = sessions.creer(formationId,
+                new SessionFormationRequest(Instant.parse("2027-02-01T10:00:00Z"), 10)).id();
+        formations.publier(formationId);
+        var evaluation = evaluationService.creer(formationId, new EvaluationCreateRequest(70, List.of(
+                new EvaluationQuestionRequest("Quelle est la première priorité ?", List.of(
+                        new EvaluationOptionRequest("Sécuriser la zone", true),
+                        new EvaluationOptionRequest("Déplacer immédiatement la victime", false))))));
+        var scenario = simulations.publier(simulations.creerBrouillon(formationId, scoreScenario()).scenarioKey());
+
+        authentifierAvecRole(learner, "APPRENANT");
+        sessions.inscrire(sessionId);
+        var attempt = evaluationService.passer(evaluation.id(), new EvaluationAnswerRequest(List.of(
+                new EvaluationAnswerRequest.SelectedAnswerRequest(evaluation.questions().getFirst().id(),
+                        evaluation.questions().getFirst().options().getFirst().id()))));
+        var execution = simulations.demarrer(scenario.id());
+        when(displayNames.resolveOrNull(learner)).thenReturn("Amina Diallo");
+
+        var personal = suiviPedagogique.progressionPersonnelle(0, 20);
+        assertThat(personal.content()).hasSize(1);
+        var progression = personal.content().getFirst();
+        assertThat(progression.etapesApplicables()).isEqualTo(2);
+        assertThat(progression.etapesAccomplies()).isEqualTo(1);
+        assertThat(progression.progressionPourcent()).isEqualByComparingTo("50.00");
+        assertThat(progression.inscriptions()).hasSize(1);
+        assertThat(progression.etapes()).anySatisfy(step -> {
+            assertThat(step.type().name()).isEqualTo("EVALUATION");
+            assertThat(step.reussie()).isTrue();
+            assertThat(step.dernierScoreSur100()).isEqualByComparingTo(attempt.scoreSur100());
+        });
+        assertThat(progression.etapes()).anySatisfy(step -> {
+            assertThat(step.type().name()).isEqualTo("SIMULATION");
+            assertThat(step.statut().name()).isEqualTo("EN_COURS");
+            assertThat(step.executionEnCoursId()).isEqualTo(execution.executionId());
+        });
+        assertThat(progression.certifications()).anySatisfy(condition ->
+                assertThat(condition.statut().name()).isEqualTo("A_DELIVRER"));
+
+        authentifierAvecRole(owner, "FORMATEUR");
+        UUID sansEtapeId = formations.creer(new FormationRequest("Formation sans activité", "Aucun prérequis", null, null)).id();
+        UUID sansEtapeSession = sessions.creer(sansEtapeId,
+                new SessionFormationRequest(Instant.parse("2027-02-02T10:00:00Z"), 10)).id();
+        formations.publier(sansEtapeId);
+        authentifierAvecRole(learner, "APPRENANT");
+        sessions.inscrire(sansEtapeSession);
+        var completePersonal = suiviPedagogique.progressionPersonnelle(0, 20);
+        assertThat(completePersonal.content()).hasSize(2);
+        assertThat(completePersonal.content().stream()
+                .filter(item -> item.formationId().equals(sansEtapeId)).findFirst().orElseThrow().progressionPourcent())
+                .isNull();
+
+        authentifierAvecRole(owner, "FORMATEUR");
+        var managed = suiviPedagogique.progressionFormation(formationId, 0, 100);
+        assertThat(managed.totalElements()).isEqualTo(1);
+        assertThat(managed.content().getFirst().apprenantDisplayName()).isEqualTo("Amina Diallo");
+        assertThat(managed.content().getFirst().progression().progressionPourcent()).isEqualByComparingTo("50.00");
+
+        authentifierAvecRole(otherOwner, "FORMATEUR");
+        assertThatThrownBy(() -> suiviPedagogique.progressionFormation(formationId, 0, 100))
+                .isInstanceOf(AccessDeniedException.class);
+        authentifierAvecRole(learner, "APPRENANT");
+        assertThatThrownBy(() -> suiviPedagogique.progressionFormation(formationId, 0, 100))
+                .isInstanceOf(AccessDeniedException.class);
+        authentifierAvecRole(UUID.randomUUID().toString(), "ADMIN");
+        assertThat(suiviPedagogique.progressionFormation(formationId, 0, 100).totalElements()).isEqualTo(1);
+    }
+
+    @Test
+    void endpointsSuiviPedagogiqueRespectentLesRolesEtLePerimetreHttp() throws Exception {
+        String owner = UUID.randomUUID().toString();
+        String otherOwner = UUID.randomUUID().toString();
+        String learner = UUID.randomUUID().toString();
+        authentifierAvecRole(owner, "FORMATEUR");
+        UUID formationId = formations.creer(new FormationRequest("Suivi avec autorisations", "", null, null)).id();
+
+        mvc.perform(get("/api/trainings/me/progression")
+                        .with(jwtDuPrincipal(learner, "APPRENANT")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/trainings/me/progression")
+                        .with(jwtDuPrincipal(owner, "FORMATEUR")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/trainings/formations/{formationId}/progression", formationId)
+                        .with(jwtDuPrincipal(owner, "FORMATEUR")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/trainings/formations/{formationId}/progression", formationId)
+                        .with(jwtDuPrincipal(otherOwner, "FORMATEUR")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/trainings/formations/{formationId}/progression", formationId)
+                        .with(jwtDuPrincipal(learner, "APPRENANT")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/trainings/formations/{formationId}/progression", formationId)
+                        .with(jwtDuPrincipal(UUID.randomUUID().toString(), "ADMIN")))
+                .andExpect(status().isOk());
     }
 
     @Test

@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import tn.esprit.rescueops.training.domain.Certification;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,6 +35,18 @@ public interface CertificationRepository extends JpaRepository<Certification, UU
     @EntityGraph(attributePaths = {"evaluation", "evaluation.formation"})
     Page<Certification> findByEvaluation_Formation_IdOrderByDateDelivranceDescIdDesc(UUID formationId,
                                                                                      Pageable pageable);
+
+    @EntityGraph(attributePaths = {"evaluation", "evaluation.formation"})
+    List<Certification> findByEvaluation_Formation_IdAndTitulaireUserIdInOrderByDateDelivranceDesc(
+            UUID formationId, Collection<String> titulaireUserIds);
+
+    @EntityGraph(attributePaths = {"evaluation", "evaluation.formation"})
+    List<Certification> findByEvaluation_Formation_IdAndTitulaireUserIdOrderByDateDelivranceDesc(
+            UUID formationId, String titulaireUserId);
+
+    @EntityGraph(attributePaths = {"evaluation", "evaluation.formation"})
+    List<Certification> findByEvaluation_Formation_IdInAndTitulaireUserIdOrderByDateDelivranceDesc(
+            Collection<UUID> formationIds, String titulaireUserId);
 
     @Query("select c.id from Certification c where c.valideJusquAu < :date")
     List<UUID> findExpiredIds(@Param("date") LocalDate date);

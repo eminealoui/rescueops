@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.testcontainers.junit.jupiter.Container;
@@ -36,6 +37,7 @@ import tn.esprit.rescueops.training.service.CertificationService;
 import tn.esprit.rescueops.training.service.EvaluationService;
 import tn.esprit.rescueops.training.service.FormationService;
 import tn.esprit.rescueops.training.service.SessionFormationService;
+import tn.esprit.rescueops.training.service.UserDisplayNameResolver;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Date;
@@ -43,6 +45,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -57,6 +60,7 @@ class CertificationEventIntegrationTest {
     @Container
     @ServiceConnection
     static final MySQLContainer mysql = new MySQLContainer("mysql:8.4.13")
+            .withTmpFs(Map.of("/var/lib/mysql", "rw"))
             .withStartupTimeoutSeconds(240)
             .withConnectTimeoutSeconds(240);
 
@@ -75,6 +79,7 @@ class CertificationEventIntegrationTest {
     @Autowired CachingConnectionFactory rabbitConnectionFactory;
     @Autowired JdbcTemplate jdbc;
     @Autowired Clock clock;
+    @MockitoBean UserDisplayNameResolver displayNames;
 
     private final String queueName = "ms-training-certification-test-" + UUID.randomUUID();
 

@@ -58,6 +58,7 @@ class StatistiquesIntegrationTest {
     @Container
     @ServiceConnection
     static final MySQLContainer mysql = new MySQLContainer("mysql:8.4.13")
+            .withTmpFs(Map.of("/var/lib/mysql", "rw"))
             .withStartupTimeoutSeconds(240)
             .withConnectTimeoutSeconds(240);
 

@@ -22,6 +22,7 @@ import tn.esprit.rescueops.training.service.FormationService;
 import tn.esprit.rescueops.training.service.SessionFormationService;
 import tn.esprit.rescueops.training.service.ServiceProfilIndisponibleException;
 import tn.esprit.rescueops.training.service.SimulationService;
+import tn.esprit.rescueops.training.service.SuiviPedagogiqueService;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -74,6 +75,8 @@ class CertificationDocumentControllerTest {
     StatistiquesService statistiquesService;
     @MockitoBean
     StatistiquesRepository statistiquesRepository;
+    @MockitoBean
+    SuiviPedagogiqueService suiviPedagogiqueService;
 
     @Test
     void pdfEstReserveAuRoleApprenantEtRenvoieUnTelechargementPrive() throws Exception {

@@ -42,8 +42,9 @@ class CertificationServiceTest {
     private final CertificationRepository certifications = mock(CertificationRepository.class);
     private final CertificationEventOutboxRepository outbox = mock(CertificationEventOutboxRepository.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-01T10:00:00Z"), ZoneOffset.UTC);
+    private final UserDisplayNameResolver displayNames = mock(UserDisplayNameResolver.class);
     private final CertificationService service = new CertificationService(evaluations, tentatives,
-            certifications, outbox, clock);
+            certifications, outbox, clock, displayNames);
 
     @AfterEach
     void nettoyerSecurite() {

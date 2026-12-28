@@ -37,7 +37,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/trainings")
 @Validated
-@Tag(name = "Simulations BF-18", description = "Scénarios versionnés, exécutions linéaires et résultats calculés par le serveur.")
+@Tag(name = "Simulations BF-18", description = "Scénarios versionnés, parcours conditionnels et résultats calculés par le serveur.")
 public class SimulationController {
 
     private final SimulationService service;
@@ -50,7 +50,7 @@ public class SimulationController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
     @Operation(summary = "Créer un brouillon de scénario",
-            description = "Le créateur est dérivé du token. Un brouillon peut rester incomplet jusqu'à sa publication.")
+            description = "Le créateur est dérivé du token. Un brouillon peut rester incomplet jusqu'à sa publication. Chaque action peut poursuivre vers la situation suivante, cibler une situation par son ordre dans la révision ou terminer le parcours. Les champs de transition absents conservent le parcours linéaire historique.")
     @ApiResponses({@ApiResponse(responseCode = "201", description = "Brouillon créé"),
             @ApiResponse(responseCode = "400", description = "Corps invalide"),
             @ApiResponse(responseCode = "403", description = "Formation hors du périmètre du formateur"),
@@ -63,7 +63,7 @@ public class SimulationController {
     @PutMapping("/simulations/{scenarioKey}/brouillon")
     @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
     @Operation(summary = "Enregistrer un brouillon ou créer la prochaine révision brouillon",
-            description = "Une révision publiée est immuable. Une sauvegarde après publication crée une nouvelle révision.")
+            description = "Une révision publiée est immuable. Une sauvegarde après publication crée une nouvelle révision. Chaque action peut poursuivre vers la situation suivante, cibler une situation de la même révision ou terminer le parcours. Les champs de transition absents conservent le parcours linéaire historique.")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "Brouillon enregistré"),
             @ApiResponse(responseCode = "400", description = "Corps invalide"),
             @ApiResponse(responseCode = "403", description = "Formation hors du périmètre du formateur"),
@@ -77,7 +77,7 @@ public class SimulationController {
     @PostMapping("/simulations/{scenarioKey}/publier")
     @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
     @Operation(summary = "Publier le brouillon d'un scénario",
-            description = "Valide la présence d'au moins une situation et de deux actions par situation; l'ancienne révision active est archivée transactionnellement.")
+            description = "Valide au moins une situation et deux actions par situation, les destinations, l'accessibilité de toutes les situations, l'absence de cycle et la terminaison de chaque parcours; l'ancienne révision active est archivée transactionnellement.")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "Révision publiée"),
             @ApiResponse(responseCode = "403", description = "Formation hors du périmètre du formateur"),
             @ApiResponse(responseCode = "404", description = "Brouillon absent"),
@@ -126,7 +126,7 @@ public class SimulationController {
     @PostMapping("/simulations/executions/{executionId}/reponses")
     @PreAuthorize("hasRole('APPRENANT')")
     @Operation(summary = "Soumettre une action pour l'étape courante",
-            description = "Le serveur vérifie l'étape et l'action, enregistre une seule réponse puis calcule le score final. Les doublons renvoient 409.")
+            description = "Le serveur vérifie l'étape et l'action, enregistre une seule réponse, choisit la transition configurée et calcule le score sur les situations parcourues. Les doublons renvoient 409.")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "Réponse enregistrée"),
             @ApiResponse(responseCode = "400", description = "Corps invalide"),
             @ApiResponse(responseCode = "403", description = "Exécution appartenant à un autre apprenant"),
@@ -152,7 +152,7 @@ public class SimulationController {
     @GetMapping("/simulations/executions/{executionId}/reprise")
     @PreAuthorize("hasRole('APPRENANT')")
     @Operation(summary = "Relire la révision d'origine d'une tentative en cours",
-            description = "Seul l'apprenant propriétaire peut relire cette révision, même archivée, sans barème ni corrigé.")
+            description = "Seul l'apprenant propriétaire peut reprendre cette tentative, même si sa révision est archivée. Les situations déjà parcourues sont projetées dans l'ordre des réponses, suivies de l'étape courante; aucun barème ni corrigé n'est renvoyé.")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "Révision de la tentative"),
             @ApiResponse(responseCode = "403", description = "Rôle insuffisant ou tentative d'un autre apprenant"),
             @ApiResponse(responseCode = "404", description = "Exécution ou révision indisponible"),

@@ -125,17 +125,17 @@ class CertificationDocumentServiceTest {
     }
 
     @Test
-    void indisponibiliteDeMsUserRenvoie503SansGenererDeNom() {
+    void indisponibiliteDeMsUserConserveLeCertificatAvecUnNomDeSecours() {
         UUID id = UUID.randomUUID();
         when(certifications.findById(id)).thenReturn(Optional.of(certification(id, HOLDER_ID,
                 "Formation", LocalDate.of(2027, 1, 1))));
         when(users.summary(HOLDER_ID)).thenThrow(msUserFailure(503));
         FormationServiceTest.authentifierAvecRoles(HOLDER_ID, "APPRENANT");
 
-        assertThatThrownBy(() -> service.pdfPourTitulaire(id))
-                .isInstanceOfSatisfying(ServiceProfilIndisponibleException.class,
-                        failure -> assertThat(failure.status().value()).isEqualTo(503));
-        verify(pdfGenerator, never()).generate(any());
+        service.pdfPourTitulaire(id);
+        var data = org.mockito.ArgumentCaptor.forClass(CertificationPdfData.class);
+        verify(pdfGenerator).generate(data.capture());
+        assertThat(data.getValue().titulaire()).isEqualTo("Titulaire non identifié");
     }
 
     @Test
@@ -145,7 +145,10 @@ class CertificationDocumentServiceTest {
                 "Formation", LocalDate.of(2027, 1, 1))));
         when(users.summary(HOLDER_ID)).thenReturn(new UserSummaryResponse(HOLDER_ID, "Utilisateur", null));
         FormationServiceTest.authentifierAvecRoles(HOLDER_ID, "APPRENANT");
-        assertThatThrownBy(() -> service.pdfPourTitulaire(id)).isInstanceOf(ResponseStatusException.class);
+        service.pdfPourTitulaire(id);
+        var fallback = org.mockito.ArgumentCaptor.forClass(CertificationPdfData.class);
+        verify(pdfGenerator).generate(fallback.capture());
+        assertThat(fallback.getValue().titulaire()).isEqualTo("Titulaire non identifié");
 
         SecurityContextHolder.clearContext();
         Certification withoutTitle = certification(id, HOLDER_ID, " ", LocalDate.of(2027, 1, 1));
@@ -153,21 +156,21 @@ class CertificationDocumentServiceTest {
         when(users.summary(HOLDER_ID)).thenReturn(new UserSummaryResponse(HOLDER_ID, "Élodie Noël", null));
         FormationServiceTest.authentifierAvecRoles(HOLDER_ID, "APPRENANT");
         assertThatThrownBy(() -> service.pdfPourTitulaire(id)).isInstanceOf(ResponseStatusException.class);
-        verify(pdfGenerator, never()).generate(any());
+        verify(pdfGenerator).generate(any());
     }
 
     @Test
-    void refuseUnResumeMsUserAssocieAuMauvaisCompte() {
+    void refuseUnResumeMsUserAssocieAuMauvaisCompteEtAfficheLeNomDeSecours() {
         UUID id = UUID.randomUUID();
         when(certifications.findById(id)).thenReturn(Optional.of(certification(id, HOLDER_ID,
                 "Formation", LocalDate.of(2027, 1, 1))));
         when(users.summary(HOLDER_ID)).thenReturn(new UserSummaryResponse("autre-utilisateur", "Nom inattendu", null));
         FormationServiceTest.authentifierAvecRoles(HOLDER_ID, "APPRENANT");
 
-        assertThatThrownBy(() -> service.pdfPourTitulaire(id))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        failure -> assertThat(failure.getStatusCode().value()).isEqualTo(502));
-        verify(pdfGenerator, never()).generate(any());
+        service.pdfPourTitulaire(id);
+        var data = org.mockito.ArgumentCaptor.forClass(CertificationPdfData.class);
+        verify(pdfGenerator).generate(data.capture());
+        assertThat(data.getValue().titulaire()).isEqualTo("Titulaire non identifié");
     }
 
     private static Certification certification(UUID id, String holder, String title, LocalDate expiry) {

@@ -9,6 +9,7 @@ import tn.esprit.rescueops.training.domain.ScenarioSimulation;
 import tn.esprit.rescueops.training.domain.StatutScenarioSimulation;
 
 import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,6 +21,9 @@ public interface ScenarioSimulationRepository extends JpaRepository<ScenarioSimu
 
     List<ScenarioSimulation> findByFormation_IdAndStatutOrderByTitreAsc(UUID formationId,
                                                                          StatutScenarioSimulation statut);
+
+    List<ScenarioSimulation> findByFormation_IdInAndStatutOrderByTitreAsc(Collection<UUID> formationIds,
+                                                                           StatutScenarioSimulation statut);
 
     @Query("select s.formation.id from ScenarioSimulation s where s.scenarioKey = :key order by s.revision desc")
     List<UUID> findFormationIdsByScenarioKeyOrderByRevisionDesc(@Param("key") UUID scenarioKey);

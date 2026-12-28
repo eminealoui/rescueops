@@ -24,6 +24,7 @@ import tn.esprit.rescueops.training.domain.SituationSimulation;
 import tn.esprit.rescueops.training.domain.StatutExecutionSimulation;
 import tn.esprit.rescueops.training.domain.StatutFormation;
 import tn.esprit.rescueops.training.domain.StatutScenarioSimulation;
+import tn.esprit.rescueops.training.domain.TypeTransitionSimulation;
 import tn.esprit.rescueops.training.dto.SimulationActionApprenantResponse;
 import tn.esprit.rescueops.training.dto.SimulationActionGestionResponse;
 import tn.esprit.rescueops.training.dto.SimulationExecutionHistoriqueResponse;
@@ -49,8 +50,14 @@ import tn.esprit.rescueops.training.repository.SituationSimulationRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -66,11 +73,13 @@ public class SimulationService {
     private final ReponseSimulationRepository reponses;
     private final InscriptionSessionRepository inscriptions;
     private final Clock clock;
+    private final UserDisplayNameResolver displayNames;
 
     public SimulationService(FormationRepository formations, ScenarioSimulationRepository scenarios,
                              SituationSimulationRepository situations, ActionSimulationRepository actions,
                              ExecutionSimulationRepository executions, ReponseSimulationRepository reponses,
-                             InscriptionSessionRepository inscriptions, Clock clock) {
+                             InscriptionSessionRepository inscriptions, Clock clock,
+                             UserDisplayNameResolver displayNames) {
         this.formations = formations;
         this.scenarios = scenarios;
         this.situations = situations;
@@ -79,6 +88,7 @@ public class SimulationService {
         this.reponses = reponses;
         this.inscriptions = inscriptions;
         this.clock = clock;
+        this.displayNames = displayNames;
     }
 
     @Transactional
@@ -263,7 +273,7 @@ public class SimulationService {
         execution.setStatut(StatutExecutionSimulation.EN_COURS);
         execution.setCommenceeLe(clock.instant());
         ExecutionSimulation saved = executions.saveAndFlush(execution);
-        return progress(saved, toLearnerSituation(steps.getFirst()), null, null);
+        return progress(saved, toLearnerSituation(steps.getFirst(), 1), null, null);
     }
 
     @Transactional
@@ -291,11 +301,11 @@ public class SimulationService {
         }
 
         List<SituationSimulation> steps = situations.findByScenario_IdOrderByOrdreAsc(execution.getScenario().getId());
-        int expectedIndex = alreadyAnswered.size();
-        if (expectedIndex >= steps.size()) {
+        ParcoursCourant parcours = parcoursCourant(steps, alreadyAnswered);
+        SituationSimulation expected = parcours.prochaine();
+        if (expected == null) {
             throw new ConflictException("EXECUTION_TERMINEE", "Toutes les situations ont déjà reçu une réponse.");
         }
-        SituationSimulation expected = steps.get(expectedIndex);
         if (!expected.getId().equals(request.situationId())) {
             throw new BusinessRuleException("ETAPE_INVALIDE", "La réponse doit correspondre à l'étape courante.");
         }
@@ -310,7 +320,7 @@ public class SimulationService {
         answer.setSituation(expected);
         answer.setAction(action);
         answer.setScenarioRevisionId(execution.getScenario().getId());
-        answer.setOrdre(expected.getOrdre());
+        answer.setOrdre(alreadyAnswered.size() + 1);
         answer.setPointsObtenus(action.getPoints());
         answer.setRepondueLe(clock.instant());
         try {
@@ -319,17 +329,19 @@ public class SimulationService {
             throw new ConflictException("REPONSE_DEJA_SOUMISE", "Une réponse a déjà été enregistrée pour cette situation.");
         }
 
-        boolean finished = expectedIndex + 1 == steps.size();
-        SituationSimulation next = finished ? null : steps.get(expectedIndex + 1);
+        SituationSimulation next = destination(action, steps);
+        boolean finished = next == null;
         if (finished) {
             long earned = action.getPoints() + alreadyAnswered.stream().mapToLong(ReponseSimulation::getPointsObtenus).sum();
-            long maximum = steps.stream().mapToLong(SituationSimulation::getPointsMax).sum();
+            long maximum = parcours.parcourues().stream().mapToLong(SituationSimulation::getPointsMax).sum()
+                    + expected.getPointsMax();
             execution.setScoreSur100(CalculateurScoreSimulation.calculer(earned, maximum));
             execution.setStatut(StatutExecutionSimulation.TERMINEE);
             execution.setTermineeLe(clock.instant());
             executions.saveAndFlush(execution);
         }
-        return progress(execution, next == null ? null : toLearnerSituation(next), action.getPoints(), action.getFeedback());
+        return progress(execution, next == null ? null : toLearnerSituation(next, alreadyAnswered.size() + 2),
+                action.getPoints(), action.getFeedback());
     }
 
     @Transactional(readOnly = true)
@@ -358,7 +370,15 @@ public class SimulationService {
                 || revision.getFormation().getStatut() != StatutFormation.PUBLIEE) {
             throw new NotFoundException("Révision de reprise indisponible");
         }
-        return toLearnerScenario(revision);
+        List<SituationSimulation> steps = situations.findByScenario_IdOrderByOrdreAsc(revision.getId());
+        List<ReponseSimulation> answers = reponses.findByExecution_IdOrderByOrdreAsc(executionId);
+        ParcoursCourant parcours = parcoursCourant(steps, answers);
+        if (parcours.prochaine() == null) {
+            throw new ConflictException("EXECUTION_TERMINEE", "Cette exécution ne comporte plus d'étape à reprendre.");
+        }
+        List<SituationSimulation> projection = new ArrayList<>(parcours.parcourues());
+        projection.add(parcours.prochaine());
+        return toLearnerScenario(revision, projection);
     }
 
     @Transactional(readOnly = true)
@@ -402,7 +422,7 @@ public class SimulationService {
         return new SimulationExecutionHistoriqueResponse(execution.getId(), scenario.getId(), scenario.getScenarioKey(),
                 scenario.getRevision(), scenario.getFormation().getId(), scenario.getTitre(), execution.getApprenantUserId(),
                 execution.getStatut(), execution.getScoreSur100(), execution.getCommenceeLe(), execution.getTermineeLe(),
-                answerRows);
+                answerRows, displayNames.resolveOrNull(execution.getApprenantUserId()));
     }
 
     private SimulationExecutionProgressResponse progress(ExecutionSimulation execution,
@@ -420,18 +440,26 @@ public class SimulationService {
                 scenario.getSituations().stream().map(step -> new SimulationSituationGestionResponse(step.getId(),
                         step.getOrdre(), step.getTitre(), step.getConsigne(), step.getPointsMax(),
                         step.getActions().stream().map(action -> new SimulationActionGestionResponse(action.getId(),
-                                action.getOrdre(), action.getLibelle(), action.getFeedback(), action.getPoints())).toList()))
-                        .toList());
+                                action.getOrdre(), action.getLibelle(), action.getFeedback(), action.getPoints(),
+                                typeTransition(action),
+                                action.getSituationCibleOrdre())).toList()))
+                        .toList(), displayNames.resolveOrNull(scenario.getCreePar()));
     }
 
     private SimulationScenarioApprenantResponse toLearnerScenario(ScenarioSimulation scenario) {
-        return new SimulationScenarioApprenantResponse(scenario.getId(), scenario.getScenarioKey(), scenario.getRevision(),
-                scenario.getTitre(), scenario.getDescription(), scenario.getNiveau(),
-                scenario.getSituations().stream().map(this::toLearnerSituation).toList());
+        return toLearnerScenario(scenario, scenario.getSituations());
     }
 
-    private SimulationSituationApprenantResponse toLearnerSituation(SituationSimulation step) {
-        return new SimulationSituationApprenantResponse(step.getId(), step.getOrdre(), step.getTitre(), step.getConsigne(),
+    private SimulationScenarioApprenantResponse toLearnerScenario(ScenarioSimulation scenario,
+                                                                   List<SituationSimulation> parcours) {
+        return new SimulationScenarioApprenantResponse(scenario.getId(), scenario.getScenarioKey(), scenario.getRevision(),
+                scenario.getTitre(), scenario.getDescription(), scenario.getNiveau(),
+                java.util.stream.IntStream.range(0, parcours.size())
+                        .mapToObj(index -> toLearnerSituation(parcours.get(index), index + 1)).toList());
+    }
+
+    private SimulationSituationApprenantResponse toLearnerSituation(SituationSimulation step, int ordreParcours) {
+        return new SimulationSituationApprenantResponse(step.getId(), ordreParcours, step.getTitre(), step.getConsigne(),
                 step.getActions().stream().map(action -> new SimulationActionApprenantResponse(
                         action.getId(), action.getOrdre(), action.getLibelle())).toList());
     }
@@ -442,7 +470,8 @@ public class SimulationService {
                 scenario.getNiveau(), scenario.getStatut(), scenario.getPublieLe());
     }
 
-    private void replaceSituations(ScenarioSimulation scenario, List<tn.esprit.rescueops.training.dto.SimulationSituationRequest> input) {
+    private void replaceSituations(ScenarioSimulation scenario,
+                                   List<tn.esprit.rescueops.training.dto.SimulationSituationRequest> input) {
         if (input == null) {
             return;
         }
@@ -469,6 +498,19 @@ public class SimulationService {
                     choice.setLibelle(choiceSource.libelle().trim());
                     choice.setFeedback(choiceSource.feedback().trim());
                     choice.setPoints(choiceSource.points());
+                    TypeTransitionSimulation transition = choiceSource.transitionType() == null
+                            ? TypeTransitionSimulation.SUIVANTE : choiceSource.transitionType();
+                    Integer targetOrder = choiceSource.situationCibleOrdre();
+                    if ((transition == TypeTransitionSimulation.SITUATION) != (targetOrder != null)) {
+                        throw new BusinessRuleException("TRANSITION_INVALIDE",
+                                "Une transition SITUATION doit cibler une situation; les autres transitions n'acceptent pas de cible.");
+                    }
+                    if (targetOrder != null && (targetOrder < 1 || targetOrder > input.size())) {
+                        throw new BusinessRuleException("DESTINATION_INVALIDE",
+                                "La situation cible doit appartenir au scénario envoyé.");
+                    }
+                    choice.setTransitionType(transition);
+                    choice.setSituationCibleOrdre(targetOrder);
                     choices.add(choice);
                 }
             }
@@ -493,6 +535,118 @@ public class SimulationService {
                 }
             }
         }
+
+        List<SituationSimulation> steps = scenario.getSituations().stream()
+                .sorted(java.util.Comparator.comparingInt(SituationSimulation::getOrdre)).toList();
+        Map<Integer, Set<Integer>> edges = new HashMap<>();
+        for (int index = 0; index < steps.size(); index++) {
+            SituationSimulation step = steps.get(index);
+            if (step.getOrdre() != index + 1) {
+                throw new BusinessRuleException("ORDRE_SITUATION_INVALIDE",
+                        "Les situations doivent être ordonnées sans trou à partir de 1.");
+            }
+            if (step.getPointsMax() <= 0) {
+                throw new BusinessRuleException("POINTS_MAX_INVALIDE", "Chaque situation doit avoir un maximum de points positif.");
+            }
+            Set<Integer> destinations = new HashSet<>();
+            for (ActionSimulation action : step.getActions()) {
+                SituationSimulation destination = destination(action, steps);
+                if (destination != null) {
+                    destinations.add(destination.getOrdre());
+                }
+            }
+            edges.put(step.getOrdre(), destinations);
+        }
+
+        Map<Integer, Integer> degresEntrants = new HashMap<>();
+        for (SituationSimulation step : steps) degresEntrants.put(step.getOrdre(), 0);
+        for (Set<Integer> destinations : edges.values()) {
+            for (int ordre : destinations) {
+                if (!degresEntrants.containsKey(ordre)) {
+                    throw new BusinessRuleException("DESTINATION_INVALIDE", "La transition cible une situation absente.");
+                }
+                degresEntrants.compute(ordre, (ignored, degre) -> degre + 1);
+            }
+        }
+        Deque<Integer> sansPredecesseur = new ArrayDeque<>();
+        degresEntrants.forEach((ordre, degre) -> { if (degre == 0) sansPredecesseur.addLast(ordre); });
+        int tries = 0;
+        while (!sansPredecesseur.isEmpty()) {
+            int ordre = sansPredecesseur.removeFirst();
+            tries++;
+            for (int destination : edges.getOrDefault(ordre, Set.of())) {
+                int restant = degresEntrants.compute(destination, (ignored, degre) -> degre - 1);
+                if (restant == 0) sansPredecesseur.addLast(destination);
+            }
+        }
+        if (tries != steps.size()) {
+            throw new BusinessRuleException("CYCLE_SCENARIO", "Le parcours ne peut pas contenir de cycle.");
+        }
+
+        Set<Integer> accessibles = new HashSet<>();
+        Deque<Integer> aVisiter = new ArrayDeque<>();
+        aVisiter.add(steps.getFirst().getOrdre());
+        while (!aVisiter.isEmpty()) {
+            int ordre = aVisiter.removeFirst();
+            if (accessibles.add(ordre)) {
+                aVisiter.addAll(edges.getOrDefault(ordre, Set.of()));
+            }
+        }
+        if (accessibles.size() != steps.size()) {
+            throw new BusinessRuleException("SITUATIONS_INACCESSIBLES",
+                    "Chaque situation doit être accessible depuis la première situation.");
+        }
+    }
+
+    private static TypeTransitionSimulation typeTransition(ActionSimulation action) {
+        return action.getTransitionType() == null ? TypeTransitionSimulation.SUIVANTE : action.getTransitionType();
+    }
+
+    private static SituationSimulation destination(ActionSimulation action, List<SituationSimulation> steps) {
+        TypeTransitionSimulation transition = typeTransition(action);
+        return switch (transition) {
+            case FIN -> {
+                if (action.getSituationCibleOrdre() != null) throw new BusinessRuleException("TRANSITION_INVALIDE", "Une transition FIN ne doit pas avoir de cible.");
+                yield null;
+            }
+            case SITUATION -> {
+                Integer ordre = action.getSituationCibleOrdre();
+                if (ordre == null || ordre < 1 || ordre > steps.size()) {
+                    throw new BusinessRuleException("DESTINATION_INVALIDE", "La situation cible doit appartenir à cette révision.");
+                }
+                yield steps.get(ordre - 1);
+            }
+            case SUIVANTE -> {
+                if (action.getSituationCibleOrdre() != null) throw new BusinessRuleException("TRANSITION_INVALIDE", "Une transition SUIVANTE ne doit pas avoir de cible.");
+                int indexSuivant = action.getSituation().getOrdre();
+                yield indexSuivant < steps.size() ? steps.get(indexSuivant) : null;
+            }
+        };
+    }
+
+    private static ParcoursCourant parcoursCourant(List<SituationSimulation> steps, List<ReponseSimulation> answers) {
+        if (steps.isEmpty()) {
+            throw new ConflictException("PARCOURS_INCOHERENT", "La révision ne contient plus de situation.");
+        }
+        List<SituationSimulation> parcourues = new ArrayList<>();
+        SituationSimulation current = steps.getFirst();
+        for (int index = 0; index < answers.size(); index++) {
+            ReponseSimulation answer = answers.get(index);
+            if (current == null || answer.getOrdre() != index + 1
+                    || !current.getId().equals(answer.getSituation().getId())
+                    || !current.getId().equals(answer.getAction().getSituation().getId())) {
+                throw new ConflictException("PARCOURS_INCOHERENT", "Les réponses enregistrées ne suivent pas le parcours de la révision.");
+            }
+            parcourues.add(current);
+            current = destination(answer.getAction(), steps);
+            if (current == null && index + 1 < answers.size()) {
+                throw new ConflictException("PARCOURS_INCOHERENT", "Une réponse existe après la fin du parcours.");
+            }
+        }
+        return new ParcoursCourant(parcourues, current);
+    }
+
+    private record ParcoursCourant(List<SituationSimulation> parcourues, SituationSimulation prochaine) {
     }
 
     private Formation formation(UUID id) {

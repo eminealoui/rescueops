@@ -12,5 +12,14 @@ public record SimulationExecutionHistoriqueResponse(UUID id, UUID scenarioRevisi
                                                      String apprenantUserId,
                                                      StatutExecutionSimulation statut, BigDecimal scoreSur100,
                                                      Instant commenceeLe, Instant termineeLe,
-                                                     List<SimulationReponseHistoriqueResponse> reponses) {
+                                                     List<SimulationReponseHistoriqueResponse> reponses,
+                                                     String apprenantDisplayName) {
+    public SimulationExecutionHistoriqueResponse(UUID id, UUID scenarioRevisionId, UUID scenarioKey,
+                                                  int revision, UUID formationId, String scenarioTitre,
+                                                  String apprenantUserId, StatutExecutionSimulation statut,
+                                                  BigDecimal scoreSur100, Instant commenceeLe, Instant termineeLe,
+                                                  List<SimulationReponseHistoriqueResponse> reponses) {
+        this(id, scenarioRevisionId, scenarioKey, revision, formationId, scenarioTitre, apprenantUserId,
+                statut, scoreSur100, commenceeLe, termineeLe, reponses, null);
+    }
 }

@@ -2,6 +2,8 @@ package tn.esprit.rescueops.training.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -39,4 +41,11 @@ public class ActionSimulation {
 
     @Column(name = "points", nullable = false)
     private int points;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "transition_type", nullable = false, length = 20)
+    private TypeTransitionSimulation transitionType = TypeTransitionSimulation.SUIVANTE;
+
+    @Column(name = "situation_cible_ordre")
+    private Integer situationCibleOrdre;
 }

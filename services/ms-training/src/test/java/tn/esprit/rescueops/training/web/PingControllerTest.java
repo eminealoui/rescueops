@@ -38,6 +38,7 @@ import tn.esprit.rescueops.training.service.EvaluationService;
 import tn.esprit.rescueops.training.service.SimulationService;
 import tn.esprit.rescueops.training.service.ConsultationFormationService;
 import tn.esprit.rescueops.training.service.StatistiquesService;
+import tn.esprit.rescueops.training.service.SuiviPedagogiqueService;
 import tn.esprit.rescueops.training.repository.StatistiquesRepository;
 import tn.esprit.rescueops.common.error.BusinessRuleException;
 import tn.esprit.rescueops.common.error.ConflictException;
@@ -113,11 +114,26 @@ class PingControllerTest {
     @MockitoBean
     StatistiquesRepository statistiquesRepository;
 
+    @MockitoBean
+    SuiviPedagogiqueService suiviPedagogiqueService;
+
     @Test
     void sansTokenLaRequeteEstRefusee() throws Exception {
         mvc.perform(get("/api/trainings/ping"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("NON_AUTHENTIFIE"));
+    }
+
+    @Test
+    void suiviPedagogiqueRespecteLesRolesApprenantFormateurEtAdmin() throws Exception {
+        UUID formationId = UUID.randomUUID();
+        mvc.perform(get("/api/trainings/me/progression")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_FORMATEUR"))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/trainings/formations/{id}/progression", formationId)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_APPRENANT"))))
+                .andExpect(status().isForbidden());
+        org.mockito.Mockito.verifyNoInteractions(suiviPedagogiqueService);
     }
 
     @Test

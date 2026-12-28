@@ -10,5 +10,13 @@ public record SimulationScenarioGestionResponse(UUID id, UUID scenarioKey, UUID 
                                                  String titre, String description, Integer niveau,
                                                  StatutScenarioSimulation statut, String creePar, Instant creeLe,
                                                  Instant publieLe,
-                                                 List<SimulationSituationGestionResponse> situations) {
+                                                 List<SimulationSituationGestionResponse> situations,
+                                                 String creeParDisplayName) {
+    public SimulationScenarioGestionResponse(UUID id, UUID scenarioKey, UUID formationId, int revision,
+                                              String titre, String description, Integer niveau,
+                                              StatutScenarioSimulation statut, String creePar, Instant creeLe,
+                                              Instant publieLe, List<SimulationSituationGestionResponse> situations) {
+        this(id, scenarioKey, formationId, revision, titre, description, niveau, statut, creePar, creeLe,
+                publieLe, situations, null);
+    }
 }

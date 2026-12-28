@@ -18,9 +18,11 @@ import java.util.UUID;
 public class FormationService {
 
     private final FormationRepository repository;
+    private final UserDisplayNameResolver displayNames;
 
-    public FormationService(FormationRepository repository) {
+    public FormationService(FormationRepository repository, UserDisplayNameResolver displayNames) {
         this.repository = repository;
+        this.displayNames = displayNames;
     }
 
     @Transactional
@@ -62,6 +64,6 @@ public class FormationService {
 
     private FormationResponse toResponse(Formation x) {
         return new FormationResponse(x.getId(), x.getTitre(), x.getPrerequis(), x.getScenarioSimulation(),
-                x.getNiveauSimulation(), x.getStatut(), x.getCreeLe());
+                x.getNiveauSimulation(), x.getStatut(), x.getCreeLe(), displayNames.resolveOrNull(x.getCreePar()));
     }
 }

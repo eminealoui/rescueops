@@ -43,19 +43,22 @@ public class ConsultationFormationService {
     private final TentativeEvaluationRepository tentatives;
     private final CertificationRepository certifications;
     private final Clock clock;
+    private final UserDisplayNameResolver displayNames;
 
     public ConsultationFormationService(FormationRepository formations,
                                         InscriptionSessionRepository inscriptions,
                                         EvaluationRepository evaluations,
                                         TentativeEvaluationRepository tentatives,
                                         CertificationRepository certifications,
-                                        Clock clock) {
+                                        Clock clock,
+                                        UserDisplayNameResolver displayNames) {
         this.formations = formations;
         this.inscriptions = inscriptions;
         this.evaluations = evaluations;
         this.tentatives = tentatives;
         this.certifications = certifications;
         this.clock = clock;
+        this.displayNames = displayNames;
     }
 
     @Transactional(readOnly = true)
@@ -70,7 +73,7 @@ public class ConsultationFormationService {
         } else {
             throw new AccessDeniedException("Accès réservé au formateur et à l'administrateur.");
         }
-        return TrainingPageResponse.from(result, ConsultationFormationService::toResponse);
+        return TrainingPageResponse.from(result, this::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -98,7 +101,7 @@ public class ConsultationFormationService {
         requireFormationOwnerOrAdmin(evaluation.getFormation(), user);
         Page<TentativeEvaluation> result = tentatives.findByEvaluation_IdOrderBySoumiseLeDescIdDesc(
                 evaluationId, pageRequest(page, size, "soumiseLe"));
-        return TrainingPageResponse.from(result, ConsultationFormationService::toResultat);
+        return TrainingPageResponse.from(result, this::toResultat);
     }
 
     @Transactional(readOnly = true)
@@ -126,13 +129,14 @@ public class ConsultationFormationService {
         return new CertificationResponse(certification.getId(), certification.getEvaluation().getId(),
                 certification.getEvaluation().getFormation().getId(),
                 UUID.fromString(certification.getTitulaireUserId()), certification.getDateDelivrance(),
-                certification.getValideJusquAu(), certification.estValideAu(todayUtc));
+                certification.getValideJusquAu(), certification.estValideAu(todayUtc),
+                displayNames.resolveOrNull(certification.getTitulaireUserId()));
     }
 
-    private static FormationResponse toResponse(Formation formation) {
+    private FormationResponse toResponse(Formation formation) {
         return new FormationResponse(formation.getId(), formation.getTitre(), formation.getPrerequis(),
                 formation.getScenarioSimulation(), formation.getNiveauSimulation(), formation.getStatut(),
-                formation.getCreeLe());
+                formation.getCreeLe(), displayNames.resolveOrNull(formation.getCreePar()));
     }
 
     private static InscriptionHistoriqueResponse toInscriptionResponse(InscriptionSession inscription) {
@@ -151,10 +155,10 @@ public class ConsultationFormationService {
                 tentative.isReussie(), tentative.getSoumiseLe());
     }
 
-    private static EvaluationResultatResponse toResultat(TentativeEvaluation tentative) {
+    private EvaluationResultatResponse toResultat(TentativeEvaluation tentative) {
         return new EvaluationResultatResponse(tentative.getId(), tentative.getEvaluation().getId(),
                 tentative.getApprenantUserId(), tentative.getScoreSur100(), tentative.isReussie(),
-                tentative.getSoumiseLe());
+                tentative.getSoumiseLe(), displayNames.resolveOrNull(tentative.getApprenantUserId()));
     }
 
     private static PageRequest pageRequest(int page, int size, String primarySort) {
