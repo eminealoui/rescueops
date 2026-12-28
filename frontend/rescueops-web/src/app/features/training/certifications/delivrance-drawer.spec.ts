@@ -23,7 +23,7 @@ const evaluation: EvaluationResponse = {
 const autreEvaluation = { ...evaluation, id: 'qcm-2' };
 const reussite: EvaluationResultatResponse = {
   id: 'reussite', evaluationId: evaluation.id, apprenantUserId: '70dce606-aaad-4e0f-9226-04d89790be8a',
-  scoreSur100: 87.5, reussie: true, soumiseLe: '2026-11-10T17:00:00Z',
+  scoreSur100: 87.5, reussie: true, soumiseLe: '2026-11-10T17:00:00Z', apprenantDisplayName: 'Amina Diallo',
 };
 const echec = { ...reussite, id: 'echec', reussie: false, scoreSur100: 100 };
 const demande = { evaluationId: evaluation.id, titulaireUserId: reussite.apprenantUserId, valideJusquAu: '2099-02-12' };

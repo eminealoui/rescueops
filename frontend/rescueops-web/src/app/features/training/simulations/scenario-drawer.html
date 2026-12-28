@@ -60,6 +60,7 @@
             <strong>{{ a.ordre }}. {{ a.libelle }}</strong>
             <p class="mono">{{ a.points }} pts</p>
             <p class="muted prose">{{ a.feedback }}</p>
+            <p class="route-preview"><span aria-hidden="true">→</span> {{ destination(a, s.ordre, detail.situations.length, detail.situations) }}</p>
           </div>
         } @empty { <p class="muted">Aucune action pour le moment.</p> }
       </section>
@@ -69,7 +70,7 @@
       <p class="mono">Formation · {{ detail.formationId }}</p>
       <p class="mono">Scénario · {{ detail.scenarioKey }}</p>
       <p class="mono">Révision · {{ detail.id }}</p>
-      <p class="mono">Créateur · {{ detail.creePar }}</p>
+      <p>Créateur · {{ detail.creeParDisplayName?.trim() || 'Identité indisponible' }}</p>
     </details>
   }
 </div>

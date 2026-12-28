@@ -44,6 +44,7 @@
 .line { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .line .mono { color: var(--text-2); font-size: 11px; }
 .description { white-space: pre-line; }
+.learner-name, .trainer-name { color: var(--text-2); font-size: 12px; overflow-wrap: anywhere; }
 .revisions { display: grid; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px dashed var(--line); }
 .revision { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
 .revision > div { display: grid; gap: 4px; min-width: 0; }

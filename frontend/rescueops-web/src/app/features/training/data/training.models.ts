@@ -14,6 +14,56 @@ export interface TrainingPageResponse<T> {
   last: boolean;
 }
 
+export type TypeEtapeProgression = 'EVALUATION' | 'SIMULATION';
+export type StatutEtapeProgression = 'A_FAIRE' | 'EN_COURS' | 'TERMINEE';
+export type StatutConditionCertification = 'REUSSITE_QCM_REQUISE' | 'A_DELIVRER' | 'VALIDE' | 'EXPIREE';
+
+export interface InscriptionProgressionResponse {
+  sessionId: string;
+  dateDebut: string;
+  inscritLe: string;
+}
+
+export interface EtapeProgressionResponse {
+  id: string;
+  type: TypeEtapeProgression;
+  numero: number;
+  titre: string;
+  statut: StatutEtapeProgression;
+  tentatives: number;
+  meilleurScoreSur100: number | null;
+  dernierScoreSur100: number | null;
+  reussie: boolean | null;
+  derniereActivite: string | null;
+  executionEnCoursId: string | null;
+}
+
+export interface ConditionCertificationProgressionResponse {
+  evaluationId: string;
+  numeroEvaluation: number;
+  statut: StatutConditionCertification;
+  certificationId: string | null;
+  valideJusquAu: string | null;
+}
+
+export interface ProgressionFormationResponse {
+  formationId: string;
+  formationTitre: string | null;
+  prerequis: string;
+  inscriptions: InscriptionProgressionResponse[];
+  etapesAccomplies: number;
+  etapesApplicables: number;
+  progressionPourcent: number | null;
+  etapes: EtapeProgressionResponse[];
+  certifications: ConditionCertificationProgressionResponse[];
+}
+
+export interface SuiviApprenantResponse {
+  apprenantUserId: string;
+  apprenantDisplayName: string | null;
+  progression: ProgressionFormationResponse;
+}
+
 export type StatistiquesPortee = 'TOUTES_FORMATIONS' | 'FORMATIONS_DU_FORMATEUR';
 export type StatistiquesGranularite = 'JOUR' | 'SEMAINE';
 
@@ -123,6 +173,7 @@ export interface FormationResponse {
   niveauSimulation: number | null;
   statut: StatutFormation;
   creeLe: string;
+  formateurDisplayName?: string | null;
 }
 
 export interface SessionFormationRequest {
@@ -144,6 +195,7 @@ export interface InscriptionSessionResponse {
   sessionId: string;
   apprenantUserId: string;
   inscritLe: string;
+  apprenantDisplayName?: string | null;
 }
 
 export interface InscriptionHistoriqueResponse {
@@ -219,6 +271,7 @@ export interface EvaluationResultatResponse {
   scoreSur100: number;
   reussie: boolean;
   soumiseLe: string;
+  apprenantDisplayName?: string | null;
 }
 
 export interface TentativeEvaluationHistoriqueResponse {
@@ -246,6 +299,7 @@ export interface CertificationResponse {
   dateDelivrance: string;
   valideJusquAu: string;
   valide: boolean;
+  titulaireDisplayName?: string | null;
 }
 
 /** Contrat minimal retourné par GET /api/trainings/certifications/{id}/verification. */
@@ -272,10 +326,15 @@ export interface SimulationSituationRequest {
   actions?: SimulationActionRequest[] | null;
 }
 
+export type SimulationTransitionType = 'SUIVANTE' | 'SITUATION' | 'FIN';
+
 export interface SimulationActionRequest {
   libelle: string;
   feedback: string;
   points: number;
+  /** Omitted by older clients; the backend interprets it as SUIVANTE. */
+  transitionType?: SimulationTransitionType | null;
+  situationCibleOrdre?: number | null;
 }
 
 /** DTO de gestion FORMATEUR/ADMIN, incluant volontairement points et feedback. */
@@ -289,6 +348,7 @@ export interface SimulationScenarioGestionResponse {
   niveau: number | null;
   statut: StatutScenarioSimulation;
   creePar: string;
+  creeParDisplayName?: string | null;
   creeLe: string;
   publieLe: string | null;
   situations: SimulationSituationGestionResponse[];
@@ -309,6 +369,9 @@ export interface SimulationActionGestionResponse {
   libelle: string;
   feedback: string;
   points: number;
+  /** Optional for compatibility with responses from older linear API versions. */
+  transitionType?: SimulationTransitionType | null;
+  situationCibleOrdre?: number | null;
 }
 
 export interface SimulationScenarioResumeResponse {
@@ -378,6 +441,7 @@ export interface SimulationExecutionHistoriqueResponse {
   commenceeLe: string;
   termineeLe: string | null;
   reponses: SimulationReponseHistoriqueResponse[];
+  apprenantDisplayName?: string | null;
 }
 
 export interface SimulationReponseHistoriqueResponse {

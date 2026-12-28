@@ -113,7 +113,8 @@ export class DelivranceDrawer {
     const date = demande.valideJusquAu.split('-').reverse().join('/');
     this.confirm.demander({
       titre: 'Délivrer cette certification ?',
-      texte: 'Titulaire ' + demande.titulaireUserId + '. La certification sera valide jusqu’au ' + date + ' inclus.',
+      texte: 'Titulaire ' + (tentative.apprenantDisplayName?.trim() || 'identité indisponible')
+        + '. La certification sera valide jusqu’au ' + date + ' inclus.',
       action: 'Délivrer',
     }).pipe(
       take(1),

@@ -83,7 +83,9 @@ describe('ScenarioEditor', () => {
     soumettre(el);
     expect(emis).toEqual([{
       titre: 'Feu', description: null, niveau: null,
-      situations: [{ titre: 'Départ', consigne: 'Fumée visible', pointsMax: 5, actions: [{ libelle: 'Alerter', feedback: 'Réflexe correct', points: 5 }] }],
+      situations: [{ titre: 'Départ', consigne: 'Fumée visible', pointsMax: 5, actions: [{
+        libelle: 'Alerter', feedback: 'Réflexe correct', points: 5, transitionType: 'SUIVANTE', situationCibleOrdre: null,
+      }] }],
     }]);
   });
 
@@ -101,9 +103,64 @@ describe('ScenarioEditor', () => {
     expect(emis.length).toBe(1);
     const corps = emis[0];
     expect(corps.situations?.map(s => s.titre)).toEqual(['Victime', 'Arrivée']);
-    expect(corps.situations?.[1].actions).toEqual([{ libelle: 'Évaluer', feedback: 'Bon choix', points: 10 }]);
+    expect(corps.situations?.[1].actions).toEqual([{
+      libelle: 'Évaluer', feedback: 'Bon choix', points: 10, transitionType: 'SUIVANTE', situationCibleOrdre: null,
+    }]);
     expect(JSON.stringify(corps)).not.toContain('situation-1');
     expect(JSON.stringify(corps)).not.toContain('"id"');
+  });
+
+  it('conserve la situation cible quand son ordre change et permet de suivre la branche dans l’aperçu', async () => {
+    const action = (id: string, ordre: number, libelle: string, transitionType: 'SUIVANTE' | 'SITUATION' | 'FIN', cible: number | null) => ({
+      id, ordre, libelle, feedback: 'Retour pédagogique', points: 5, transitionType, situationCibleOrdre: cible,
+    });
+    const ciblePreservee: SimulationScenarioGestionResponse = {
+      ...brouillon,
+      situations: [
+        { ...brouillon.situations[0], actions: [
+          action('branch-a', 1, 'Coordonner les renforts', 'SITUATION', 3),
+          action('branch-b', 2, 'Terminer', 'FIN', null),
+        ] },
+        { ...brouillon.situations[1], id: 'step-middle', ordre: 2, titre: 'Évaluer les besoins', actions: [
+          action('middle-a', 1, 'Poursuivre', 'FIN', null), action('middle-b', 2, 'Conclure', 'FIN', null),
+        ] },
+        { ...brouillon.situations[1], id: 'step-target', ordre: 3, titre: 'Renforts reçus', actions: [
+          action('target-a', 1, 'Bilan complet', 'FIN', null), action('target-b', 2, 'Bilan bref', 'FIN', null),
+        ] },
+      ],
+    };
+    const el = await creer(ciblePreservee);
+    expect(el.textContent).toContain('Situation 3 · Renforts reçus');
+    const choixApercu = Array.from(el.querySelectorAll<HTMLButtonElement>('.preview-option'))
+      .find(button => button.textContent?.includes('Coordonner les renforts'))!;
+    choixApercu.click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Renforts reçus');
+
+    el.querySelector<HTMLButtonElement>('[aria-label="Monter la situation 3"]')!.click();
+    fixture.detectChanges();
+    soumettre(el);
+    expect(emis[0].situations?.map(s => s.titre)).toEqual(['Arrivée', 'Renforts reçus', 'Évaluer les besoins']);
+    expect(emis[0].situations?.[0]?.actions?.[0]).toMatchObject({ transitionType: 'SITUATION', situationCibleOrdre: 2 });
+  });
+
+  it('bloque une référence cible qui disparaît au lieu d’envoyer une transition incohérente', async () => {
+    const source = {
+      ...brouillon,
+      situations: brouillon.situations.map((situation, index) => ({
+        ...situation,
+        actions: index === 0 ? situation.actions.map((action, actionIndex) => actionIndex === 0
+          ? { ...action, transitionType: 'SITUATION' as const, situationCibleOrdre: 2 } : action)
+          : [{ id: 'end-a', ordre: 1, libelle: 'Fin A', feedback: 'Fin', points: 5 },
+              { id: 'end-b', ordre: 2, libelle: 'Fin B', feedback: 'Fin', points: 1 }],
+      })),
+    };
+    const el = await creer(source);
+    el.querySelector<HTMLButtonElement>('[aria-label="Retirer la situation 2"]')!.click();
+    fixture.detectChanges();
+    soumettre(el);
+    expect(emis).toEqual([]);
+    expect(el.textContent).toContain('La situation cible n’existe plus');
   });
 
   it('n’émet rien lorsque l’éditeur est désactivé pendant un envoi', async () => {

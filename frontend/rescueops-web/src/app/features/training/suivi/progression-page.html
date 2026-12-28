@@ -1,0 +1,173 @@
+<section class="hero rise" aria-labelledby="progression-title">
+  <div>
+    <div class="eyebrow">Module 06 · Formations</div>
+    <h1 id="progression-title">Suivi <em>pédagogique</em></h1>
+    @if (mode() === 'apprenant') {
+      <p>Vos étapes, vos résultats et les conditions de certification de chaque formation inscrite.</p>
+    } @else {
+      <p>Suivi des apprenants inscrits à vos formations et des étapes pédagogiques applicables.</p>
+    }
+  </div>
+</section>
+
+@if (peutGerer() && estApprenant()) {
+  <div class="modes" role="group" aria-label="Choisir le suivi pédagogique">
+    <button type="button" class="chip" [class.on]="mode() === 'formateur'" [attr.aria-pressed]="mode() === 'formateur'" (click)="changerMode('formateur')">Espace formateur</button>
+    <button type="button" class="chip" [class.on]="mode() === 'apprenant'" [attr.aria-pressed]="mode() === 'apprenant'" (click)="changerMode('apprenant')">Mon parcours</button>
+  </div>
+}
+
+@if (mode() === 'formateur') {
+  <section class="card filters" aria-label="Filtres du suivi formateur" [attr.aria-busy]="chargementFormations() || chargement()">
+    <div class="field">
+      <label for="progression-formation">Formation</label>
+      <select id="progression-formation" class="input" [value]="formationId()" [disabled]="chargementFormations() || !formations().length" (change)="choisirFormation($event)">
+        @for (formation of formations(); track formation.id) {
+          <option [value]="formation.id">{{ formation.titre?.trim() || 'Formation sans titre' }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="progression-etat">État d’avancement · page courante</label>
+      <select id="progression-etat" class="input" [value]="filtre()" (change)="choisirFiltreEvenement($event)">
+        @for (item of filtres; track item.value) { <option [value]="item.value">{{ item.label }}</option> }
+      </select>
+    </div>
+    <p class="filter-note">Le filtre d’état s’applique aux apprenants de la page reçue par l’API. La pagination et le nombre total restent ceux du serveur.</p>
+  </section>
+
+  @if (chargementFormations()) {
+    <div class="card state" role="status" aria-live="polite">Chargement des formations autorisées…</div>
+  } @else if (erreurFormations()) {
+    <div class="card state" role="alert"><p>La liste des formations n’a pas pu être chargée.</p><button type="button" class="btn btn-outline" (click)="reessayer()">Réessayer</button></div>
+  } @else if (!formations().length) {
+    <div class="card state">Aucune formation n’est disponible dans votre périmètre.</div>
+  } @else if (chargement()) {
+    <div class="card state" role="status" aria-live="polite">Chargement du suivi…</div>
+  } @else if (erreur()) {
+    <div class="card state" role="alert"><p>Le suivi de cette formation n’a pas pu être chargé. Vérifiez que vous êtes autorisé à la consulter.</p><button type="button" class="btn btn-outline" (click)="reessayer()">Réessayer</button></div>
+  } @else if (learnersPage(); as page) {
+    <div class="section-head">
+      <div><div class="eyebrow">Apprenants inscrits</div><h2>Progression <em>individuelle</em></h2></div>
+      <span class="count" aria-live="polite">{{ apprenantsAffiches().length }} affiché{{ apprenantsAffiches().length === 1 ? '' : 's' }} · {{ page.totalElements }} au total</span>
+    </div>
+    @if (!page.content.length) {
+      <div class="card state">Aucun apprenant inscrit à cette formation.</div>
+    } @else if (!apprenantsAffiches().length) {
+      <div class="card state">Aucun apprenant de cette page ne correspond à l’état choisi.</div>
+    } @else {
+      <section class="progress-grid" aria-label="Suivi des apprenants de la page courante">
+        @for (row of apprenantsAffiches(); track row.apprenantUserId) {
+          <article class="card progress-card">
+            <div class="card-heading">
+              <div><div class="eyebrow">Apprenant</div><h3>{{ nomApprenant(row) }}</h3></div>
+              <span class="tag" [class.tag-ok]="etatAvancement(row.progression) === 'TERMINEE'" [class.tag-warn]="etatAvancement(row.progression) === 'EN_COURS'">{{ libelleAvancement(row.progression) }}</span>
+            </div>
+            <ng-container [ngTemplateOutlet]="detailsProgression" [ngTemplateOutletContext]="{ $implicit: row.progression }" />
+          </article>
+        }
+      </section>
+    }
+    @if (page.totalPages > 1) {
+      <nav class="pagination" aria-label="Pagination des apprenants suivis">
+        <button type="button" class="btn btn-outline" [disabled]="page.first || chargement()" (click)="changerPage(page, page.page - 1)">Page précédente</button>
+        <span class="mono page-summary">Page {{ page.page + 1 }} sur {{ page.totalPages }} · {{ page.totalElements }} apprenants</span>
+        <button type="button" class="btn btn-outline" [disabled]="page.last || chargement()" (click)="changerPage(page, page.page + 1)">Page suivante</button>
+      </nav>
+    }
+  }
+} @else {
+  @if (chargement()) {
+    <div class="card state" role="status" aria-live="polite">Chargement de votre progression…</div>
+  } @else if (erreur()) {
+    <div class="card state" role="alert"><p>Votre progression n’a pas pu être chargée.</p><button type="button" class="btn btn-outline" (click)="reessayer()">Réessayer</button></div>
+  } @else if (learnerProgress(); as page) {
+    @if (!page.content.length) {
+      <div class="card state">Aucune inscription ni étape de formation à afficher.</div>
+    } @else {
+      <section class="progress-grid learner-grid" aria-label="Progression personnelle par formation">
+        @for (progress of page.content; track progress.formationId) {
+          <article class="card progress-card learner-card">
+            <div class="card-heading">
+              <div><div class="eyebrow">Formation</div><h2>{{ titreFormation(progress) }}</h2></div>
+              <span class="tag" [class.tag-ok]="etatAvancement(progress) === 'TERMINEE'" [class.tag-warn]="etatAvancement(progress) === 'EN_COURS'">{{ libelleAvancement(progress) }}</span>
+            </div>
+            <div class="registrations" aria-label="État des inscriptions">
+              <span class="registration-status"><strong>Inscrit</strong></span>
+              @for (registration of progress.inscriptions; track registration.sessionId) {
+                <span class="registration-date">Session · {{ registration.dateDebut | date:'d MMM y · HH:mm' }}</span>
+              }
+            </div>
+            <ng-container [ngTemplateOutlet]="detailsProgression" [ngTemplateOutletContext]="{ $implicit: progress }" />
+          </article>
+        }
+      </section>
+    }
+    @if (page.totalPages > 1) {
+      <nav class="pagination" aria-label="Pagination de la progression personnelle">
+        <button type="button" class="btn btn-outline" [disabled]="page.first || chargement()" (click)="changerPage(page, page.page - 1)">Page précédente</button>
+        <span class="mono page-summary">Page {{ page.page + 1 }} sur {{ page.totalPages }} · {{ page.totalElements }} formations</span>
+        <button type="button" class="btn btn-outline" [disabled]="page.last || chargement()" (click)="changerPage(page, page.page + 1)">Page suivante</button>
+      </nav>
+    }
+  }
+}
+
+<ng-template #detailsProgression let-progress>
+  <div class="progress-summary">
+    @if (progress.progressionPourcent !== null) {
+      <div class="progress-track" role="progressbar" [attr.aria-label]="'Progression de ' + (progress.formationTitre || 'la formation')" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progress.progressionPourcent" [attr.aria-valuetext]="progress.etapesAccomplies + ' étapes accomplies sur ' + progress.etapesApplicables">
+        <span [style.width.%]="progress.progressionPourcent"></span>
+      </div>
+      <strong class="num percent">{{ progress.progressionPourcent | number:'1.0-1' }}%</strong>
+    } @else {
+      <span class="not-calculable">Progression non calculable · aucune étape publiée applicable</span>
+    }
+    <span class="step-count">{{ progress.etapesAccomplies }} étape{{ progress.etapesAccomplies === 1 ? '' : 's' }} accomplie{{ progress.etapesAccomplies === 1 ? '' : 's' }} sur {{ progress.etapesApplicables }}</span>
+    @if (progress.etapesApplicables > 0) { <span class="step-count">{{ progress.etapesApplicables - progress.etapesAccomplies }} restante{{ progress.etapesApplicables - progress.etapesAccomplies === 1 ? '' : 's' }}</span> }
+  </div>
+
+  @if (progress.etapes.length) {
+    <section class="steps" aria-label="Étapes pédagogiques applicables">
+      @for (step of progress.etapes; track step.id) {
+        <article class="step-row">
+          <span class="step-kind" [class.qcm]="step.type === 'EVALUATION'">{{ step.type === 'EVALUATION' ? 'QCM' : 'Simulation' }}</span>
+          <div class="step-copy">
+            <strong>{{ step.titre }}</strong>
+            @if (step.tentatives) {
+              <span class="step-result">
+                {{ step.tentatives }} tentative{{ step.tentatives === 1 ? '' : 's' }}
+                @if (step.meilleurScoreSur100 !== null) { · meilleur résultat {{ step.meilleurScoreSur100 | number:'1.0-2' }}/100 }
+                @if (step.dernierScoreSur100 !== null) { · dernier résultat {{ step.dernierScoreSur100 | number:'1.0-2' }}/100 }
+                @if (step.reussie === true) { · réussite QCM }
+                @if (step.reussie === false) { · seuil non atteint }
+              </span>
+            } @else if (step.statut === 'EN_COURS') { <span class="step-result">Tentative en cours</span> }
+          </div>
+          <span class="tag" [class.tag-ok]="step.statut === 'TERMINEE'" [class.tag-warn]="step.statut === 'EN_COURS'">{{ libelleEtapeStatus(step.statut) }}</span>
+          @if (step.type === 'SIMULATION' && step.executionEnCoursId) {
+            <a class="resume-link simulation-resume" [routerLink]="['/formations/simulations']" [queryParams]="{ executionId: step.executionEnCoursId }">Reprendre<span class="sr-only"> {{ step.titre }}</span></a>
+          }
+          @if (mode() === 'apprenant' && step.type === 'EVALUATION') {
+            <a class="resume-link quiz-link" [routerLink]="['/formations/quiz']" [queryParams]="{ formationId: progress.formationId }">Ouvrir les QCM<span class="sr-only"> de {{ progress.formationTitre || 'cette formation' }}</span></a>
+          }
+        </article>
+      }
+    </section>
+  } @else {
+    <p class="empty-steps">Aucune évaluation ou simulation publiée n’est applicable actuellement.</p>
+  }
+
+  @if (progress.certifications.length) {
+    <section class="certification-conditions" aria-label="Conditions de certification">
+      <h3>Certifications et conditions</h3>
+      <ul>
+        @for (condition of progress.certifications; track condition.evaluationId) {
+          <li><span>{{ libelleCertification(condition.statut) }}</span>
+            @if (condition.valideJusquAu) { <time [attr.datetime]="condition.valideJusquAu">Valide jusqu’au {{ condition.valideJusquAu | date:'d MMM y' : 'UTC' }}</time> }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</ng-template>

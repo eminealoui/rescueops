@@ -5,6 +5,7 @@ import { CertificationsPage } from './certifications/certifications-page';
 import { SimulationsPage } from './simulations/simulations-page';
 import { TRAINING_ROUTES } from './training.routes';
 import { StatistiquesPage } from './statistiques/statistiques-page';
+import { ProgressionPage } from './suivi/progression-page';
 
 describe('TRAINING_ROUTES', () => {
   const enfants = TRAINING_ROUTES[0].children ?? [];
@@ -15,6 +16,13 @@ describe('TRAINING_ROUTES', () => {
     expect(simulations?.title).toBe('Simulations · RescueOps');
     const composant = await (simulations?.loadComponent as () => Promise<unknown>)();
     expect(composant).toBe(SimulationsPage);
+  });
+
+  it('charge le suivi pédagogique à la demande derrière le guard FORMATEUR/ADMIN/APPRENANT', async () => {
+    const route = enfants.find(r => r.path === 'progression');
+    expect(route?.canActivate?.length).toBe(1);
+    expect(route?.title).toBe('Suivi pédagogique · RescueOps');
+    expect(await (route?.loadComponent as () => Promise<unknown>)()).toBe(ProgressionPage);
   });
 
   it('charge les certifications à la demande derrière un guard', async () => {

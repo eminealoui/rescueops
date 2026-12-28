@@ -21,6 +21,7 @@ const seconde = { ...formation, id: 'formation-2', titre: 'Logistique' };
 const certificat: CertificationResponse = {
   id: 'certificat-1', formationId: formation.id, evaluationId: 'evaluation-1', titulaireUserId: titulaire,
   dateDelivrance: '2026-11-09T12:00:00Z', valideJusquAu: '2027-11-09', valide: true,
+  titulaireDisplayName: 'Amina Diallo',
 };
 const page = <T>(content: T[], numero = 0, total = content.length): TrainingPageResponse<T> => ({
   content, page: numero, size: 12, totalElements: total, totalPages: Math.ceil(total / 12),
@@ -114,7 +115,8 @@ describe('CertificationsPage', () => {
     expect(el.querySelector('.tag-ok')?.textContent).toContain('Valide');
     expect(el.querySelector('.tag-danger')?.textContent).toContain('Expirée');
     expect(el.textContent).toContain('02/01/2099');
-    expect(el.textContent).toContain(titulaire);
+    expect(el.textContent).toContain('Amina Diallo');
+    expect(el.textContent).not.toContain(titulaire);
     expect(el.querySelector('#certification-titulaire')).toBeNull();
     bouton('Délivrer une certification')!.click();
     expect(ouvrir).toHaveBeenCalledWith(DelivranceDrawer, expect.objectContaining({
@@ -153,7 +155,8 @@ describe('CertificationsPage', () => {
     expect(ancienne.observed).toBe(false);
     ancienne.next(page([certificat]));
     await stabiliser();
-    expect(el.textContent).toContain(autre);
+    expect(el.textContent).toContain('Amina Diallo');
+    expect(el.textContent).not.toContain(autre);
     expect(el.textContent).not.toContain(titulaire);
   });
 

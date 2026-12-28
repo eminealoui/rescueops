@@ -124,7 +124,7 @@
               <article class="card result-card">
                 <div class="card-top"><span class="tag" [class.tag-ok]="resultat.reussie" [class.tag-danger]="!resultat.reussie">{{ resultat.reussie ? 'RÉUSSITE' : 'ÉCHEC' }}</span><time class="mono date" [attr.datetime]="resultat.soumiseLe">{{ resultat.soumiseLe | date: 'd MMM y · HH:mm' }}</time></div>
                 <div class="score-line"><span class="eyebrow">Score</span><strong class="num">{{ resultat.scoreSur100 | number: '1.2-2' }}</strong><span class="mono">/ 100</span></div>
-                <details class="technical-reference"><summary>Identifiant apprenant</summary><code class="mono uuid-value">{{ resultat.apprenantUserId }}</code></details>
+                <p class="result-learner">{{ resultat.apprenantDisplayName?.trim() || 'Identité indisponible' }}</p>
               </article>
             }
           </div>

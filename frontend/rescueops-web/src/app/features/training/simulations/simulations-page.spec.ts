@@ -2,7 +2,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { Overlay } from '@angular/cdk/overlay';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SimulationApi } from '../api/simulation.api';
@@ -45,12 +45,14 @@ const page = <T>(content: T[], current = 0, total = content.length, size = 12): 
 describe('SimulationsPage', () => {
   let roles: string[];
   let training: Record<'formationsGestion' | 'mesInscriptions' | 'formation', ReturnType<typeof vi.fn>>;
-  let api: Record<'pourFormation' | 'resultatsFormation' | 'monHistorique', ReturnType<typeof vi.fn>>;
+  let api: Record<'pourFormation' | 'resultatsFormation' | 'monHistorique' | 'execution', ReturnType<typeof vi.fn>>;
+  let resumeExecutionId: string | null;
   let dialog: { open: ReturnType<typeof vi.fn> };
   let fixture: ComponentFixture<SimulationsPage>;
 
   beforeEach(async () => {
     roles = ['FORMATEUR'];
+    resumeExecutionId = null;
     training = {
       formationsGestion: vi.fn(() => of(page([formation]))),
       mesInscriptions: vi.fn(() => of(page([inscription, { ...inscription, inscriptionId: 'inscription-2', sessionId: 'session-2' }]))),
@@ -58,14 +60,16 @@ describe('SimulationsPage', () => {
     };
     api = {
       pourFormation: vi.fn(() => of(revisions)),
-      resultatsFormation: vi.fn(() => of(page([execution({ apprenantUserId: 'apprenant-9' })]))),
+      resultatsFormation: vi.fn(() => of(page([execution({ apprenantUserId: 'apprenant-9', apprenantDisplayName: 'Amina Diallo' })]))),
       monHistorique: vi.fn(() => of(page([execution({}), execution({ id: 'execution-x', apprenantUserId: 'autre' })]))),
+      execution: vi.fn(() => of(execution({ id: 'execution-1', statut: 'EN_COURS', scoreSur100: null }))),
     };
     dialog = { open: vi.fn(() => ({ closed: of(undefined) })) };
     await TestBed.configureTestingModule({
       imports: [SimulationsPage],
       providers: [
         provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: (key: string) => key === 'executionId' ? resumeExecutionId : null } } } },
         { provide: AuthService, useValue: { hasRole: (r: string) => roles.includes(r), utilisateur: () => ({ sub: 'apprenant-1' }) } },
         { provide: TrainingApi, useValue: training },
         { provide: SimulationApi, useValue: api },
@@ -110,13 +114,14 @@ describe('SimulationsPage', () => {
     }));
   });
 
-  it('formateur : affiche les résultats de la formation avec l’identifiant de l’apprenant et le score serveur', () => {
+  it('formateur : affiche les résultats de la formation avec le nom de l’apprenant et le score serveur', () => {
     const el = creer();
     bouton(el, 'Résultats')!.click();
     fixture.detectChanges();
     expect(el.textContent).toContain('Exécutions de la formation');
     expect(el.textContent).toContain('75.00');
-    expect(el.textContent).toContain('apprenant-9');
+    expect(el.textContent).toContain('Amina Diallo');
+    expect(el.textContent).not.toContain('apprenant-9');
     bouton(el, 'Voir le détail')!.click();
     expect(dialog.open).toHaveBeenLastCalledWith(ExecutionDrawer, expect.objectContaining({
       data: expect.objectContaining({ mode: 'gestion' }),
@@ -157,6 +162,26 @@ describe('SimulationsPage', () => {
     expect(el.textContent).toContain('Mon historique');
     expect(el.querySelectorAll('article.item').length).toBe(1);
     expect(el.textContent).not.toContain('Apprenant ·');
+  });
+
+  it('apprenant : ouvre directement la reprise demandée par le suivi après vérification serveur du propriétaire', () => {
+    roles = ['APPRENANT'];
+    resumeExecutionId = 'execution-1';
+    const el = creer();
+    expect(api.execution).toHaveBeenCalledWith('execution-1');
+    expect(dialog.open).toHaveBeenCalledWith(ExecutionDrawer, expect.objectContaining({
+      data: expect.objectContaining({ mode: 'personnel', execution: expect.objectContaining({ id: 'execution-1', statut: 'EN_COURS' }) }),
+    }));
+    expect(el.textContent).toContain('Simulations');
+  });
+
+  it('apprenant : refuse côté interface une reprise dont l’exécution ne lui appartient pas', () => {
+    roles = ['APPRENANT'];
+    resumeExecutionId = 'execution-foreign';
+    api.execution.mockReturnValue(of(execution({ id: 'execution-foreign', apprenantUserId: 'another-learner', statut: 'EN_COURS' })));
+    creer();
+    expect(api.execution).toHaveBeenCalledWith('execution-foreign');
+    expect(dialog.open).not.toHaveBeenCalledWith(ExecutionDrawer, expect.anything());
   });
 
   it('apprenant : signale l’erreur de chargement des scénarios et permet de réessayer', () => {

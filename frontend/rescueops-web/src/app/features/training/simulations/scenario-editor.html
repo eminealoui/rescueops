@@ -1,9 +1,12 @@
 <form id="scenario-form" [formGroup]="form" (ngSubmit)="soumettre()" novalidate>
   <fieldset class="editor" [disabled]="desactive()">
     <legend class="sr-only">Contenu du brouillon</legend>
-    <p>Le titre suffit pour enregistrer un brouillon. Pour publier, ajoutez au moins une situation et deux actions par situation.</p>
+    <p>Le titre suffit pour enregistrer un brouillon. Pour publier, chaque situation doit proposer au moins deux actions et le parcours doit se terminer sans boucle.</p>
     @if (invalide() && form.invalid) {
       <p class="field-error" role="alert">Corrigez les champs signalés avant d’enregistrer.</p>
+    }
+    @if (erreurTransition()) {
+      <p class="field-error" role="alert">Une action doit cibler une situation existante, ou retirer sa cible si elle termine ou poursuit le parcours.</p>
     }
     <div class="pair">
       <label class="field">Titre du scénario
@@ -28,12 +31,12 @@
         <div class="tools">
           @if (situations.length > 1) {
             <button class="btn btn-outline" type="button" [attr.aria-label]="'Monter la situation ' + (i + 1)"
-              [disabled]="$first" (click)="deplacer(situations, i, i - 1, '#situation-')">↑</button>
+              [disabled]="$first" (click)="deplacer(situations, i, i - 1, '#situation-', true)">↑</button>
             <button class="btn btn-outline" type="button" [attr.aria-label]="'Descendre la situation ' + (i + 1)"
-              [disabled]="$last" (click)="deplacer(situations, i, i + 1, '#situation-')">↓</button>
+              [disabled]="$last" (click)="deplacer(situations, i, i + 1, '#situation-', true)">↓</button>
           }
           <button class="btn btn-outline" type="button" [attr.aria-label]="'Retirer la situation ' + (i + 1)"
-            (click)="retirer(situations, i, '#ajout-situation')">Retirer la situation</button>
+            (click)="retirer(situations, i, '#ajout-situation', true)">Retirer la situation</button>
         </div>
         <div class="pair">
           <label class="field">Titre de la situation
@@ -86,6 +89,27 @@
                 [attr.aria-invalid]="erreur(a.controls.feedback)"></textarea>
               @if (erreur(a.controls.feedback)) { <span class="field-error">Feedback obligatoire, 1 000 caractères maximum.</span> }
             </label>
+            <label class="field">Après ce choix
+              <select class="input" formControlName="transitionType" [attr.aria-label]="'Transition après l’action ' + (j + 1) + ' de la situation ' + (i + 1)"
+                (change)="transitionChange(a)">
+                <option value="SUIVANTE">Situation suivante</option>
+                <option value="SITUATION">Situation cible</option>
+                <option value="FIN">Fin du parcours</option>
+              </select>
+            </label>
+            @if (a.controls.transitionType.value === 'SITUATION') {
+              <label class="field">Situation cible
+                <select class="input" formControlName="situationCibleCle" required
+                  [attr.aria-label]="'Situation cible de l’action ' + (j + 1) + ' de la situation ' + (i + 1)"
+                  [attr.aria-invalid]="cibleInvalide(a)">
+                  <option [ngValue]="null">Choisir une situation</option>
+                  @for (cible of graphe(); track cible.cle) {
+                    <option [value]="cible.cle">{{ cible.ordre }} · {{ cible.titre }}</option>
+                  }
+                </select>
+                @if (cibleInvalide(a)) { <span class="field-error">La situation cible n’existe plus. Choisissez une destination.</span> }
+              </label>
+            }
           </fieldset>
         }
         <button type="button" class="btn btn-outline add" [id]="'ajout-action-' + i" (click)="ajouterAction(i)">Ajouter une action</button>
@@ -93,4 +117,55 @@
     }
     <button type="button" id="ajout-situation" class="btn btn-outline add" (click)="ajouterSituation()">Ajouter une situation</button>
   </fieldset>
+
+  <section class="flow-preview" aria-labelledby="flow-title">
+    <div class="preview-heading">
+      <div><div class="eyebrow">Structure du parcours</div><h3 id="flow-title">Embranchements</h3></div>
+      @if (obstacle(); as probleme) { <span class="flow-state" role="status">À corriger avant publication</span> }
+      @else if (graphe().length) { <span class="flow-state valid">Parcours sans boucle détectée</span> }
+    </div>
+    @if (obstacle(); as probleme) { <p class="field-error" role="status">{{ probleme }}</p> }
+    @if (erreurTransition()) { <p class="field-error" role="alert">Une référence de situation est invalide.</p> }
+    @if (graphe().length) {
+      <ol class="flow-map" aria-label="Carte du parcours conditionnel">
+        @for (node of graphe(); track node.cle) {
+          <li class="flow-node">
+            <div class="flow-node-title"><span>Situation {{ node.ordre }}</span><strong>{{ node.titre }}</strong></div>
+            <ul class="flow-edges">
+              @for (action of node.actions; track action.cle) {
+                <li [class.invalid-edge]="action.referenceInvalide">
+                  <span class="flow-choice">{{ action.libelle }}</span>
+                  <span aria-hidden="true" class="flow-arrow">→</span>
+                  <span class="flow-destination">{{ action.destination }}</span>
+                </li>
+              } @empty { <li class="muted">Aucune action pour l’instant.</li> }
+            </ul>
+          </li>
+        }
+      </ol>
+    } @else { <p class="muted">Ajoutez une situation pour voir le parcours.</p> }
+  </section>
+
+  <section class="learner-preview" aria-labelledby="learner-preview-title">
+    <div class="preview-heading">
+      <div><div class="eyebrow">Aperçu pédagogique</div><h3 id="learner-preview-title">Vue apprenant</h3></div>
+      <button class="btn btn-outline" type="button" (click)="recommencerApercu()">Recommencer l’aperçu</button>
+    </div>
+    @if (situationApercue(); as apercu) {
+      <div class="preview-question">
+        <span class="eyebrow">Situation {{ apercu.ordre }}</span>
+        <h4>{{ apercu.titre }}</h4>
+        <p class="prose">{{ apercu.consigne || 'La consigne apparaîtra ici.' }}</p>
+      </div>
+      <div class="preview-options" aria-label="Choix de démonstration">
+        @for (action of apercu.actions; track action.cle) {
+          <button class="preview-option" type="button" [disabled]="action.referenceInvalide" (click)="apercevoir(action)">
+            <span>{{ action.libelle }}</span><span class="preview-destination">{{ action.destination }}</span>
+          </button>
+        } @empty { <p class="muted">Ajoutez une action pour lancer l’aperçu.</p> }
+      </div>
+    } @else if (previewTermine()) {
+      <div class="preview-finished" role="status"><strong>Fin de l’aperçu</strong><p>Le choix sélectionné termine le parcours de démonstration.</p></div>
+    } @else { <p class="muted">Ajoutez une situation pour lancer l’aperçu.</p> }
+  </section>
 </form>

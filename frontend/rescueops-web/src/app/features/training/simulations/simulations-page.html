@@ -166,7 +166,7 @@
                   <summary>Références techniques</summary>
                   <p class="mono">Exécution · {{ e.id }}</p>
                   <p class="mono">Formation · {{ e.formationId }}</p>
-                  @if (manager) { <p class="mono">Apprenant · {{ e.apprenantUserId }}</p> }
+                  @if (manager) { <p class="learner-name">Apprenant · {{ e.apprenantDisplayName?.trim() || 'Identité indisponible' }}</p> }
                 </details>
                 <button type="button" class="btn btn-outline" aria-haspopup="dialog" (click)="ouvrirResultat(e)">
                   {{ !manager && e.statut === 'EN_COURS' ? 'Voir et reprendre' : 'Voir le détail' }}

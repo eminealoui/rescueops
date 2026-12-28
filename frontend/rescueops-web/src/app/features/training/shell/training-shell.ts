@@ -14,6 +14,7 @@ const ESPACES: readonly EspaceFormation[] = [
   { label: 'Gestion', path: 'gestion', roles: ['FORMATEUR', 'ADMIN'] },
   { label: 'Statistiques', path: 'statistiques', roles: ['FORMATEUR', 'ADMIN'] },
   { label: 'Mon espace', path: 'mon-espace', roles: ['APPRENANT'] },
+  { label: 'Progression', path: 'progression', roles: ['APPRENANT', 'FORMATEUR', 'ADMIN'] },
   { label: 'Quiz', path: 'quiz', roles: ['FORMATEUR', 'APPRENANT', 'ADMIN'] },
   { label: 'Simulations', path: 'simulations', roles: ['FORMATEUR', 'APPRENANT', 'ADMIN'] },
   { label: 'Certifications', path: 'certifications', roles: ['FORMATEUR', 'APPRENANT', 'ADMIN', 'GESTIONNAIRE_RESSOURCES'] },

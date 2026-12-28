@@ -118,6 +118,22 @@ describe('ScenarioDrawer', () => {
     expect(el.textContent).toContain('Publiée');
   });
 
+  it('signale un cycle et empêche la publication avant l’envoi au serveur', async () => {
+    const boucle: SimulationScenarioGestionResponse = {
+      ...complet,
+      situations: [{ ...complet.situations[0], actions: [
+        { ...complet.situations[0].actions[0], transitionType: 'SITUATION', situationCibleOrdre: 1 },
+        { ...complet.situations[0].actions[1], transitionType: 'FIN', situationCibleOrdre: null },
+      ] }],
+    };
+    api.detail.mockReturnValue(of(boucle));
+    const el = await creer({ resume: resume(boucle) });
+    expect(el.textContent).toContain('Le parcours contient une boucle');
+    expect(bouton(el, 'Publier')?.disabled).toBe(true);
+    bouton(el, 'Publier')!.click();
+    expect(api.publier).not.toHaveBeenCalled();
+  });
+
   it('n’envoie pas la publication si la confirmation est annulée', async () => {
     confirm.demander.mockReturnValue(of(null));
     const el = await creer({ resume: resume(complet) });

@@ -2,7 +2,10 @@ import {
   SimulationExecutionHistoriqueResponse, SimulationExecutionProgressResponse, SimulationScenarioApprenantResponse,
   SimulationScenarioGestionResponse,
 } from '../data/training.models';
-import { estRevision, obstaclePublication, progressionValide, situationApprenant, situationDeReprise } from './simulation-parcours';
+import {
+  estRevision, libelleTransition, obstacleParcours, obstaclePublication, progressionValide, situationApprenant,
+  situationDeReprise,
+} from './simulation-parcours';
 
 const revision: SimulationScenarioGestionResponse = {
   id: 'revision-1', scenarioKey: 'scenario-1', formationId: 'formation-1', revision: 1, titre: 'Zone inondée',
@@ -45,12 +48,44 @@ describe('simulation-parcours', () => {
     expect(estRevision(apprenant)).toBe(false);
   });
 
-  it('reprend les règles de publication du backend : une situation et deux actions bornées par pointsMax', () => {
+  it('valide aussi les transitions, destinations, cycles et situations accessibles avant publication', () => {
     expect(obstaclePublication(revision)).toBeNull();
     expect(obstaclePublication({ ...revision, situations: [] })).toContain('Ajoutez une situation');
     expect(obstaclePublication({ ...revision, situations: [{ ...revision.situations[0], actions: [revision.situations[0].actions[0]] }] }))
       .toContain('deux actions');
     expect(obstaclePublication({ ...revision, situations: [{ ...revision.situations[0], pointsMax: 5 }] })).toContain('dépasse');
+    const boucle = [
+      { ordre: 1, pointsMax: 10, actions: [
+        { points: 4, libelle: 'Retour', transitionType: 'SITUATION' as const, situationCibleOrdre: 1 },
+        { points: 5, libelle: 'Fin', transitionType: 'FIN' as const, situationCibleOrdre: null },
+      ] },
+      { ordre: 2, pointsMax: 10, actions: [
+        { points: 4, libelle: 'Fin A', transitionType: 'FIN' as const, situationCibleOrdre: null },
+        { points: 5, libelle: 'Fin B', transitionType: 'FIN' as const, situationCibleOrdre: null },
+      ] },
+    ];
+    expect(obstacleParcours(boucle)).toContain('boucle');
+    const inaccessible = boucle.map((step, index) => ({ ...step, ordre: index + 1, actions: step.actions.map(action => ({
+      ...action, transitionType: 'FIN' as const, situationCibleOrdre: null,
+    })) }));
+    expect(obstacleParcours(inaccessible)).toContain('atteinte');
+    const branche = [
+      { ordre: 1, pointsMax: 10, actions: [
+        { points: 4, libelle: 'Passer à 3', transitionType: 'SITUATION' as const, situationCibleOrdre: 3 },
+        { points: 5, libelle: 'Continuer', transitionType: 'SUIVANTE' as const, situationCibleOrdre: null },
+      ] },
+      { ordre: 2, pointsMax: 10, actions: [
+        { points: 4, libelle: 'Aller à 3', transitionType: 'SITUATION' as const, situationCibleOrdre: 3 },
+        { points: 5, libelle: 'Fin', transitionType: 'FIN' as const, situationCibleOrdre: null },
+      ] },
+      { ordre: 3, pointsMax: 10, actions: [
+        { points: 4, libelle: 'Fin A', transitionType: 'FIN' as const, situationCibleOrdre: null },
+        { points: 5, libelle: 'Fin B', transitionType: 'FIN' as const, situationCibleOrdre: null },
+      ] },
+    ];
+    expect(obstacleParcours(branche)).toBeNull();
+    expect(libelleTransition({ id: 'a', ordre: 1, libelle: 'Go', feedback: '', points: 0,
+      transitionType: 'SITUATION', situationCibleOrdre: 2 }, 1, 2, revision.situations)).toContain('Victime');
   });
 
   it('projette une situation en liste blanche sans points ni feedback', () => {
@@ -63,12 +98,15 @@ describe('simulation-parcours', () => {
     ]);
   });
 
-  it('calcule la situation de reprise uniquement si les réponses forment un préfixe exact de la révision', () => {
+  it('reprend le chemin projeté par le serveur, y compris lorsqu’il saute une situation d’ordre auteur', () => {
     expect(situationDeReprise(execution([]), revision)?.id).toBe('situation-1');
     const suivante = situationDeReprise(execution([premiereReponse]), revision);
     expect(suivante?.id).toBe('situation-2');
     expect(JSON.stringify(suivante)).not.toContain('feedback');
-    expect(situationDeReprise(execution([{ ...premiereReponse, situationId: 'situation-2' }]), revision)).toBeNull();
+    const situationBranchee = { ...revision.situations[1], id: 'situation-3', ordre: 2, titre: 'Coordonner les renforts' };
+    const projectionBranchee = { ...revision, situations: [revision.situations[0], situationBranchee] };
+    expect(situationDeReprise(execution([premiereReponse]), projectionBranchee)?.id).toBe('situation-3');
+    expect(situationDeReprise(execution([{ ...premiereReponse, situationId: 'situation-2' }]), projectionBranchee)).toBeNull();
     expect(situationDeReprise(execution([{ ...premiereReponse, actionId: 'action-3' }]), revision)).toBeNull();
     expect(situationDeReprise(execution([premiereReponse], 'TERMINEE'), revision)).toBeNull();
     expect(situationDeReprise({ ...execution([]), scenarioRevisionId: 'autre' }, revision)).toBeNull();
@@ -85,6 +123,8 @@ describe('simulation-parcours', () => {
       ...debut, situationCourante: situationApprenant(revision.situations[1]), pointsObtenusPourEtapePrecedente: 10, feedbackEtapePrecedente: 'Bon choix',
     };
     expect(progressionValide(etape2, 'revision-1', precedent)).toBe(true);
+    const branche = { ...situationApprenante, id: 'situation-3', ordre: 2, titre: 'Coordonner les renforts' };
+    expect(progressionValide({ ...etape2, situationCourante: branche }, 'revision-1', precedent)).toBe(true);
     expect(progressionValide({ ...etape2, executionId: 'autre' }, 'revision-1', precedent)).toBe(false);
     expect(progressionValide({ ...etape2, situationCourante: situationApprenante }, 'revision-1', precedent)).toBe(false);
 

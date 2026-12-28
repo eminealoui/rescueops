@@ -56,7 +56,7 @@
               <input type="radio" name="tentative" [value]="t.id" [checked]="selection?.id === t.id"
                 [disabled]="!eligible(t)" (change)="choisirTentative(t)" />
               <span class="resultat">
-                <span class="mono">{{ t.apprenantUserId }}</span>
+                <strong>{{ t.apprenantDisplayName?.trim() || 'Identité indisponible' }}</strong>
                 <span class="ligne">
                   <span class="tag" [class.tag-ok]="t.reussie" [class.tag-danger]="!t.reussie">{{ t.reussie ? 'Réussie' : 'Échouée' }}</span>
                   <strong>{{ t.scoreSur100 | number:'1.0-2' }} / 100</strong>

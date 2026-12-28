@@ -116,7 +116,7 @@
               </div>
               <h3>{{ titre(c.formationId) }}</h3>
               @if (espace === 'gestion') {
-                <div class="titulaire"><span>Titulaire</span><code class="mono">{{ c.titulaireUserId }}</code></div>
+                <div class="titulaire"><span>Titulaire</span><strong>{{ c.titulaireDisplayName?.trim() || 'Identité indisponible' }}</strong></div>
               }
               <dl>
                 <div>

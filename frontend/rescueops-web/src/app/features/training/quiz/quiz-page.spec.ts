@@ -2,7 +2,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { Overlay } from '@angular/cdk/overlay';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { EvaluationApi } from '../api/evaluation.api';
@@ -39,9 +39,11 @@ describe('QuizPage', () => {
   let evaluationApi: { pourFormation: ReturnType<typeof vi.fn>; resultats: ReturnType<typeof vi.fn> };
   let dialog: { open: ReturnType<typeof vi.fn> };
   let fixture: ComponentFixture<QuizPage>;
+  let requestedFormationId: string | null;
 
   beforeEach(async () => {
     roles = ['FORMATEUR'];
+    requestedFormationId = null;
     training = {
       formationsGestion: vi.fn(() => of(page([formation]))),
       mesInscriptions: vi.fn(() => of(page([inscription]))),
@@ -55,6 +57,7 @@ describe('QuizPage', () => {
       imports: [QuizPage],
       providers: [
         provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: (key: string) => key === 'formationId' ? requestedFormationId : null } } } },
         { provide: AuthService, useValue: { hasRole: (role: string) => roles.includes(role) } },
         { provide: TrainingApi, useValue: training },
         { provide: EvaluationApi, useValue: evaluationApi },
@@ -83,10 +86,25 @@ describe('QuizPage', () => {
     expect(f.nativeElement.textContent).not.toContain('Passer cette évaluation');
   });
 
+  it('ouvre le QCM demandé depuis la progression même si la formation est sur une page d’inscriptions suivante', () => {
+    roles = ['APPRENANT'];
+    requestedFormationId = 'formation-b';
+    const secondeInscription: InscriptionHistoriqueResponse = {
+      ...inscription, inscriptionId: 'inscription-b', formationId: 'formation-b', formationTitre: 'Coordination',
+    };
+    training.mesInscriptions.mockReturnValueOnce(of(page([inscription], 0, 13, 12)))
+      .mockReturnValueOnce(of(page([secondeInscription], 1, 13, 12)));
+    const f = creer();
+    expect(training.mesInscriptions).toHaveBeenNthCalledWith(1, 0, 12);
+    expect(training.mesInscriptions).toHaveBeenNthCalledWith(2, 1, 12);
+    expect(evaluationApi.pourFormation).toHaveBeenCalledWith('formation-b');
+    expect((f.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#quiz-learner-formation')?.value).toBe('formation-b');
+  });
+
   it('charge les résultats uniquement à la demande et suit la pagination serveur', () => {
     const row: EvaluationResultatResponse = {
       id: 'attempt-a', evaluationId: evaluation.id, apprenantUserId: 'learner-uuid',
-      scoreSur100: 87.5, reussie: true, soumiseLe: '2026-12-03T11:00:00Z',
+      scoreSur100: 87.5, reussie: true, soumiseLe: '2026-12-03T11:00:00Z', apprenantDisplayName: 'Amina Diallo',
     };
     evaluationApi.resultats.mockReturnValue(of(page([row], 0, 25, 12)));
     const f = creer();
@@ -95,7 +113,8 @@ describe('QuizPage', () => {
     button.click(); f.detectChanges();
     expect(evaluationApi.resultats).toHaveBeenCalledWith(evaluation.id, 0, 12);
     expect(f.nativeElement.querySelector('.results-grid').textContent).toContain('87.50');
-    expect(f.nativeElement.textContent).toContain('learner-uuid');
+    expect(f.nativeElement.textContent).toContain('Amina Diallo');
+    expect(f.nativeElement.textContent).not.toContain('learner-uuid');
     expect(f.nativeElement.querySelector('.results-section .pagination .page-summary').textContent).toContain('25 tentative(s)');
 
     evaluationApi.resultats.mockReturnValueOnce(of(page([row], 1, 25, 12)));
@@ -137,7 +156,7 @@ describe('QuizPage', () => {
     const lente = new Subject<TrainingPageResponse<EvaluationResultatResponse>>();
     const tentative: EvaluationResultatResponse = {
       id: 'tentative-b', evaluationId: quatreQuestions.id, apprenantUserId: 'apprenant-b',
-      scoreSur100: 75, reussie: true, soumiseLe: '2026-12-03T11:00:00Z',
+      scoreSur100: 75, reussie: true, soumiseLe: '2026-12-03T11:00:00Z', apprenantDisplayName: 'Karim Ben Ali',
     };
     evaluationApi.pourFormation.mockReturnValue(of([evaluation, quatreQuestions]));
     evaluationApi.resultats.mockReturnValueOnce(lente).mockReturnValueOnce(of(page([tentative])));
@@ -152,7 +171,7 @@ describe('QuizPage', () => {
     lente.next(page([]));
     f.detectChanges();
 
-    expect(root.querySelector('.result-card')?.textContent).toContain('apprenant-b');
+    expect(root.querySelector('.result-card')?.textContent).toContain('Karim Ben Ali');
     expect(root.querySelector('.results-section')?.getAttribute('aria-busy')).toBe('false');
     expect(lente.observed).toBe(false);
   });

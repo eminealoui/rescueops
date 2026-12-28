@@ -15,6 +15,12 @@ export const TRAINING_ROUTES: Routes = [
         loadComponent: () => import('./apprenant/espace-apprenant-page').then((m) => m.EspaceApprenantPage),
       },
       {
+        path: 'progression',
+        title: 'Suivi pédagogique · RescueOps',
+        canActivate: [roleGuard('APPRENANT', 'FORMATEUR', 'ADMIN')],
+        loadComponent: () => import('./suivi/progression-page').then((m) => m.ProgressionPage),
+      },
+      {
         path: 'catalogue',
         title: 'Catalogue des formations · RescueOps',
         canActivate: [roleGuard('FORMATEUR', 'APPRENANT', 'ADMIN', 'GESTIONNAIRE_RESSOURCES')],

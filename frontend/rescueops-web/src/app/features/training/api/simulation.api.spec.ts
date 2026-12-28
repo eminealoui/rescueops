@@ -2,6 +2,7 @@ import { HttpContext, provideHttpClient } from '@angular/common/http';
 import { ERREUR_GEREE } from '../../../core/http/error.interceptor';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { SimulationScenarioRequest } from '../data/training.models';
 import { SimulationApi } from './simulation.api';
 
 describe('SimulationApi', () => {
@@ -85,5 +86,21 @@ describe('SimulationApi', () => {
     const results = http.expectOne((req) => req.url === '/api/trainings/formations/formation-id/simulations/executions');
     expect([results.request.params.get('page'), results.request.params.get('size')]).toEqual(['1', '30']);
     results.flush({ content: [], page: 1, size: 30, totalElements: 0, totalPages: 0, first: false, last: true });
+  });
+
+  it('transmet les transitions conditionnelles et leurs cibles dans le corps de gestion', () => {
+    const scenario: SimulationScenarioRequest = {
+      titre: 'Zone inondée',
+      situations: [{ titre: 'Arrivée', consigne: 'Évaluer', pointsMax: 10, actions: [
+        { libelle: 'Orienter', feedback: 'Bonne décision', points: 8, transitionType: 'SITUATION', situationCibleOrdre: 3 },
+        { libelle: 'Terminer', feedback: 'Fin anticipée', points: 3, transitionType: 'FIN', situationCibleOrdre: null },
+      ] }],
+    };
+    api.creerBrouillon('formation-id', scenario).subscribe();
+    const create = http.expectOne('/api/trainings/formations/formation-id/simulations');
+    expect(create.request.body.situations[0].actions.map((action: { transitionType: string; situationCibleOrdre: number | null }) => [
+      action.transitionType, action.situationCibleOrdre,
+    ])).toEqual([['SITUATION', 3], ['FIN', null]]);
+    create.flush({});
   });
 });

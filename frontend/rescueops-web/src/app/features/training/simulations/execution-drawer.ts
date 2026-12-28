@@ -47,6 +47,14 @@ export class ExecutionDrawer {
   protected readonly choix = signal<string | null>(null);
   protected readonly progression = signal<Progression | null>(null);
   private readonly executionId = signal(this.data.mode === 'demarrage' ? null : this.data.execution.id);
+  protected readonly parcoursLabel = computed(() => {
+    const ordre = this.situation()?.ordre;
+    return Number.isInteger(ordre) && ordre! > 0 ? 'Étape ' + ordre + ' · parcours adaptatif' : 'Parcours adaptatif';
+  });
+  protected readonly reponsesDejaEnregistrees = computed(() => {
+    const execution = this.historique.valeur();
+    return execution?.statut === 'EN_COURS' ? execution.reponses.length : 0;
+  });
   readonly ecriture = new EcritureSimulation();
 
   constructor() {
@@ -86,7 +94,7 @@ export class ExecutionDrawer {
     this.vue.set('historique');
     this.reprise.vider();
     this.situation.set(null);
-    this.progression.set(null);
+    if (this.progression()?.statut !== 'TERMINEE') this.progression.set(null);
     this.choix.set(null);
     const contexte = new HttpContext().set(ERREUR_GEREE, true);
     this.historique.charger(this.api.execution(id, contexte).pipe(map(execution => {
@@ -137,8 +145,14 @@ export class ExecutionDrawer {
   private avancer(retour: Progression): void {
     this.executionId.set(retour.executionId);
     this.choix.set(null);
-    this.situation.set(retour.situationCourante ? situationApprenant(retour.situationCourante) : null);
+    this.historique.vider();
     this.progression.set(retour);
+    if (retour.statut === 'TERMINEE') {
+      this.situation.set(null);
+      this.consulter();
+      return;
+    }
+    this.situation.set(retour.situationCourante ? situationApprenant(retour.situationCourante) : null);
     this.vue.set('parcours');
     this.recentrer();
   }

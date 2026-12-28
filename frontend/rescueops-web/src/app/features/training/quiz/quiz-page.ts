@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import { Dialog } from '@angular/cdk/dialog';
 import { Overlay } from '@angular/cdk/overlay';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { EvaluationApi } from '../api/evaluation.api';
@@ -29,6 +29,7 @@ type ModeQuiz = 'gestion' | 'apprenant';
 })
 export class QuizPage {
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
   private readonly formationsApi = inject(TrainingApi);
   private readonly evaluationsApi = inject(EvaluationApi);
   private readonly dialog = inject(Dialog);
@@ -36,6 +37,7 @@ export class QuizPage {
   private readonly injector = inject(Injector);
   private readonly titreResultats = viewChild<ElementRef<HTMLElement>>('titreResultats');
   private requeteResultats?: Subscription;
+  private formationDemandee: string | null = this.route.snapshot.queryParamMap.get('formationId');
 
   protected readonly peutGerer = computed(() => this.auth.hasRole('FORMATEUR') || this.auth.hasRole('ADMIN'));
   protected readonly estApprenant = computed(() => this.auth.hasRole('APPRENANT'));
@@ -162,7 +164,17 @@ export class QuizPage {
     this.formationsApi.mesInscriptions(page, PAGE_SIZE).subscribe({
       next: (response) => {
         this.inscriptions.set(response);
-        const selected = this.uniqueFormations(response.content)[0] ?? null;
+        const uniques = this.uniqueFormations(response.content);
+        const hadRequestedFormation = this.formationDemandee !== null;
+        const requested = this.formationDemandee
+          ? uniques.find((inscription) => inscription.formationId === this.formationDemandee) ?? null
+          : null;
+        if (this.formationDemandee && !requested && !response.last) {
+          this.chargerInscriptions(page + 1);
+          return;
+        }
+        const selected = requested ?? (hadRequestedFormation ? null : uniques[0] ?? null);
+        this.formationDemandee = null;
         this.formationApprenantId.set(selected?.formationId ?? null);
         this.chargementInscriptions.set(false);
         if (selected) this.chargerEvaluationsApprenant(selected.formationId);

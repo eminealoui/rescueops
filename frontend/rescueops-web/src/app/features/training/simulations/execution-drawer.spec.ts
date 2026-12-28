@@ -114,12 +114,26 @@ describe('ExecutionDrawer', () => {
       statut: 'TERMINEE', situationCourante: null, pointsObtenusPourEtapePrecedente: 0, feedbackEtapePrecedente: 'Non',
       scoreSur100: 50, termineeLe: '2026-12-02T09:05:00Z',
     })));
+    api.execution.mockReturnValueOnce(of({
+      ...execution,
+      statut: 'TERMINEE',
+      scoreSur100: 50,
+      termineeLe: '2026-12-02T09:05:00Z',
+      reponses: [...execution.reponses, {
+        situationId: 'situation-2', situationTitre: 'Victime', actionId: 'action-4', actionChoisie: 'Ignorer',
+        pointsObtenus: 0, feedback: 'Non', repondueLe: '2026-12-02T09:05:00Z',
+      }],
+    }));
     choisir(el, 'action-4');
     bouton(el, 'Valider mon choix')!.click();
     fixture.detectChanges();
     expect(api.repondre).toHaveBeenLastCalledWith('execution-1', { situationId: 'situation-2', actionId: 'action-4' });
     expect(el.textContent).toContain('Simulation terminée');
     expect(el.textContent).toContain('50.00');
+    expect(el.textContent).toContain('Parcours réellement effectué');
+    expect(el.textContent).toContain('Évaluer le courant');
+    expect(el.textContent).toContain('Ignorer');
+    expect(el.textContent).toContain('Non');
     bouton(el, 'Mon historique')!.click();
     expect(ref.close).toHaveBeenCalledWith('historique');
   });
@@ -147,7 +161,7 @@ describe('ExecutionDrawer', () => {
     fixture.detectChanges();
     expect(api.execution).toHaveBeenCalledWith('execution-1', expect.any(HttpContext));
     expect(api.repondre).toHaveBeenCalledTimes(1);
-    expect(el.textContent).toContain('Réponses enregistrées');
+    expect(el.textContent).toContain('Décisions déjà enregistrées');
   });
 
   it('rejette une progression serveur incohérente au lieu d’afficher une étape locale', async () => {
@@ -164,7 +178,7 @@ describe('ExecutionDrawer', () => {
     const el = await creer({ mode: 'personnel', execution });
     const contexte = api.execution.mock.calls[0][1] as HttpContext;
     expect(contexte.get(ERREUR_GEREE)).toBe(true);
-    expect(el.textContent).toContain('Réponses enregistrées');
+    expect(el.textContent).toContain('Décisions déjà enregistrées');
     expect(el.textContent).toContain('Évaluer le courant');
     bouton(el, 'Reprendre')!.click();
     fixture.detectChanges();
@@ -186,6 +200,17 @@ describe('ExecutionDrawer', () => {
     expect(el.textContent).toContain('Une victime appelle');
     expect(el.querySelector('input[value="action-1"]')).toBeNull();
     expect(el.textContent).not.toContain('pts');
+
+    api.execution.mockReturnValueOnce(of({
+      ...execution,
+      statut: 'TERMINEE',
+      scoreSur100: 100,
+      termineeLe: '2026-12-02T09:05:00Z',
+      reponses: [...execution.reponses, {
+        situationId: s2.id, situationTitre: s2.titre, actionId: 'action-3', actionChoisie: 'Rassurer',
+        pointsObtenus: 10, feedback: 'Bien', repondueLe: '2026-12-02T09:05:00Z',
+      }],
+    }));
 
     api.repondre.mockReturnValueOnce(of(progression({
       statut: 'TERMINEE', situationCourante: null, pointsObtenusPourEtapePrecedente: 10,
@@ -254,6 +279,44 @@ describe('ExecutionDrawer', () => {
     expect(api.repondre).not.toHaveBeenCalled();
   });
 
+  it('reprend une étape choisie par embranchement, même si elle n’est pas la situation auteur suivante', async () => {
+    const reponse = execution.reponses[0];
+    const cible: SimulationSituationApprenantResponse = {
+      ...s2, id: 'situation-3', ordre: 2, titre: 'Coordonner les renforts',
+      consigne: 'Les renforts sont disponibles.',
+      actions: [{ id: 'action-5', ordre: 1, libelle: 'Demander du renfort' }, { id: 'action-6', ordre: 2, libelle: 'Attendre' }],
+    };
+    api.execution.mockReturnValue(of({ ...execution, reponses: [reponse] }));
+    api.scenarioDeReprise.mockReturnValue(of({ ...revisionV1, situations: [s1, cible] }));
+    const el = await creer({ mode: 'personnel', execution });
+    bouton(el, 'Reprendre')!.click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Coordonner les renforts');
+    expect(el.textContent).not.toContain('Une victime appelle');
+    expect(el.textContent).not.toContain('Secret');
+    expect(api.repondre).not.toHaveBeenCalled();
+  });
+
+  it('affiche la transition reçue du serveur sans reconstruire la destination par ordre local', async () => {
+    const el = await creer({ mode: 'demarrage', scenario, formationTitre: 'Secourisme' });
+    bouton(el, 'Démarrer')!.click();
+    fixture.detectChanges();
+    const cible: SimulationSituationApprenantResponse = {
+      ...s2, id: 'situation-3', ordre: 2, titre: 'Coordonner les renforts',
+      consigne: 'Les renforts sont disponibles.',
+      actions: [{ id: 'action-5', ordre: 1, libelle: 'Demander du renfort' }, { id: 'action-6', ordre: 2, libelle: 'Attendre' }],
+    };
+    api.repondre.mockReturnValueOnce(of(progression({
+      situationCourante: cible, pointsObtenusPourEtapePrecedente: 10, feedbackEtapePrecedente: 'Bonne coordination.',
+    })));
+    choisir(el, 'action-1');
+    bouton(el, 'Valider mon choix')!.click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Coordonner les renforts');
+    expect(el.textContent).not.toContain('Une victime appelle');
+    expect(el.textContent).toContain('Bonne coordination.');
+  });
+
   it('respecte le refus 403 de reprise sans lecture de la révision ni nouvelle tentative', async () => {
     api.scenarioDeReprise.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
     const el = await creer({ mode: 'personnel', execution });
@@ -286,10 +349,11 @@ describe('ExecutionDrawer', () => {
 
   it('montre au formateur le détail et les points obtenus, sans action de reprise ni de réponse', async () => {
     roles = ['FORMATEUR'];
-    api.execution.mockReturnValue(of({ ...execution, apprenantUserId: 'apprenant-2' }));
-    const el = await creer({ mode: 'gestion', execution: { ...execution, apprenantUserId: 'apprenant-2' } });
+    api.execution.mockReturnValue(of({ ...execution, apprenantUserId: 'apprenant-2', apprenantDisplayName: 'Amina Diallo' }));
+    const el = await creer({ mode: 'gestion', execution: { ...execution, apprenantUserId: 'apprenant-2', apprenantDisplayName: 'Amina Diallo' } });
     expect(el.textContent).toContain('10 pts');
-    expect(el.textContent).toContain('apprenant-2');
+    expect(el.textContent).toContain('Amina Diallo');
+    expect(el.textContent).not.toContain('apprenant-2');
     expect(bouton(el, 'Reprendre')).toBeUndefined();
     expect(el.querySelector('input[type="radio"]')).toBeNull();
   });

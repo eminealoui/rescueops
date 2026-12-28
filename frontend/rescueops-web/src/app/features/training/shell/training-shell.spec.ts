@@ -63,15 +63,23 @@ describe('TrainingShell par rôle', () => {
     expect(trainerLearner).toContain('Mon espace');
   });
 
-  it('rend les sept espaces accessibles au compte formateur et apprenant', async () => {
+  it('rend les huit espaces accessibles au compte formateur et apprenant', async () => {
     const f = await creer(['FORMATEUR', 'APPRENANT']);
     const nav = f.nativeElement.querySelector('nav') as HTMLElement;
     expect(nav.getAttribute('aria-label')).toBe('Espaces de formation');
     expect(nav.getAttribute('tabindex')).toBe('0');
     expect(Array.from(nav.querySelectorAll('a'), lien => lien.textContent?.trim())).toEqual([
-      'Catalogue', 'Gestion', 'Statistiques', 'Mon espace', 'Quiz', 'Simulations', 'Certifications',
+      'Catalogue', 'Gestion', 'Statistiques', 'Mon espace', 'Progression', 'Quiz', 'Simulations', 'Certifications',
     ]);
     expect(nav.querySelector('[aria-disabled="true"]')).toBeNull();
+  });
+
+  it('réserve l’espace formateur et apprenant aux rôles autorisés', async () => {
+    for (const role of ['FORMATEUR', 'ADMIN', 'APPRENANT']) {
+      const nav = (await creer([role])).nativeElement.querySelector('nav') as HTMLElement;
+      expect(nav.querySelector('a[href$="/progression"]')?.textContent).toContain('Progression');
+    }
+    expect((await creer(['GESTIONNAIRE_RESSOURCES'])).nativeElement.querySelector('nav a[href$="/progression"]')).toBeNull();
   });
 
   it('active le lien Certifications uniquement pour les quatre rôles autorisés', async () => {

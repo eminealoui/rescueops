@@ -3,10 +3,11 @@ import { Overlay } from '@angular/cdk/overlay';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { map, Observable, of, switchMap } from 'rxjs';
+import { map, Observable, of, switchMap, take } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SimulationApi } from '../api/simulation.api';
 import { TrainingApi } from '../api/training.api';
+import { ActivatedRoute } from '@angular/router';
 import {
   SimulationExecutionHistoriqueResponse as Execution, SimulationScenarioResumeResponse as Resume,
   StatutFormation, TrainingPageResponse as Page,
@@ -28,6 +29,7 @@ interface FormationChoix { id: string; titre: string; statut?: StatutFormation }
 })
 export class SimulationsPage {
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
   private readonly training = inject(TrainingApi);
   private readonly api = inject(SimulationApi);
   private readonly dialog = inject(Dialog);
@@ -73,6 +75,8 @@ export class SimulationsPage {
 
   constructor() {
     this.chargerEspace();
+    const executionId = this.route.snapshot.queryParamMap.get('executionId');
+    if (executionId && this.apprenant()) this.ouvrirDepuisProgression(executionId);
   }
 
   protected changerMode(gestion: boolean): void {
@@ -191,6 +195,19 @@ export class SimulationsPage {
     this.executions.vider();
     this.chargerFormations(0);
     if (!this.gestion() && this.apprenant()) this.chargerExecutions(0);
+  }
+
+  private ouvrirDepuisProgression(executionId: string): void {
+    const learnerId = this.auth.utilisateur()?.sub;
+    if (!learnerId || !this.apprenant()) return;
+    this.api.execution(executionId).pipe(take(1)).subscribe({
+      next: (execution) => {
+        if (execution.id !== executionId || execution.apprenantUserId !== learnerId || execution.statut !== 'EN_COURS') return;
+        this.ouvrirExecution({ mode: 'personnel', execution });
+      },
+      // L’API et les notifications communes présentent déjà les erreurs d’accès et de réseau.
+      error: () => undefined,
+    });
   }
 
   private optionsTiroir() {

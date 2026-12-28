@@ -51,6 +51,7 @@
           <span class="tag" [class.tag-ok]="formation.statut === 'PUBLIEE'" [class.tag-warn]="formation.statut === 'BROUILLON'" [class.tag-danger]="formation.statut === 'ARCHIVEE'">{{ formation.statut }}</span>
         </div>
         <h3>{{ titre(formation) }}</h3>
+        @if (formation.formateurDisplayName?.trim()) { <p class="trainer-name">Formateur · {{ formation.formateurDisplayName }}</p> }
         <p class="prerequisites"><span class="label">Prérequis</span>{{ formation.prerequis }}</p>
         <div class="meta">
           @if (formation.niveauSimulation !== null) { <span class="chip-static">Niveau de simulation {{ formation.niveauSimulation }}</span> }

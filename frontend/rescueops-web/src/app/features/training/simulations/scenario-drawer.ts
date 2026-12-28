@@ -9,7 +9,7 @@ import {
   SimulationScenarioGestionResponse as Revision, SimulationScenarioRequest, SimulationScenarioResumeResponse,
 } from '../data/training.models';
 import { ScenarioEditor } from './scenario-editor';
-import { estRevision, obstaclePublication } from './simulation-parcours';
+import { estRevision, libelleTransition, obstaclePublication } from './simulation-parcours';
 import { EcritureSimulation, LectureSimulation } from './simulation-requetes';
 
 export interface ScenarioData {
@@ -43,6 +43,7 @@ export class ScenarioDrawer {
     const detail = this.revision.valeur();
     return detail?.statut === 'BROUILLON' ? obstaclePublication(detail) : null;
   });
+  protected readonly destination = libelleTransition;
   readonly ecriture = new EcritureSimulation();
 
   constructor() {
