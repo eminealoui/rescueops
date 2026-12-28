@@ -10,11 +10,14 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { EvaluationApi } from '../api/evaluation.api';
 import { TrainingApi } from '../api/training.api';
 import {
-  EvaluationResponse, EvaluationResultatResponse, FormationResponse, InscriptionHistoriqueResponse, TrainingPageResponse,
+  EvaluationGestionResponse, EvaluationResponse, EvaluationResultatResponse, FormationResponse, InscriptionHistoriqueResponse, TrainingPageResponse,
 } from '../data/training.models';
+import { Confirm } from '../../../core/ui/confirm';
+import { ToastService } from '../../../core/ui/toast.service';
+import { formationParDefaut, libelleStatut } from '../shared/libelles';
 import { quizErrorMessage } from './quiz-errors';
 import { EvaluationCreateForm } from './evaluation-create-form';
-import { EvaluationDetailDrawer } from './evaluation-detail-drawer';
+import { EvaluationDetailData, EvaluationDetailDrawer } from './evaluation-detail-drawer';
 import { QuizRunnerDialog } from './quiz-runner-dialog';
 
 const PAGE_SIZE = 12;
@@ -35,6 +38,11 @@ export class QuizPage {
   private readonly dialog = inject(Dialog);
   private readonly overlay = inject(Overlay);
   private readonly injector = inject(Injector);
+  private readonly confirm = inject(Confirm);
+  private readonly toast = inject(ToastService);
+  protected readonly libelleStatut = libelleStatut;
+  protected readonly edition = signal<EvaluationGestionResponse | null>(null);
+  protected readonly actionEnCours = signal<string | null>(null);
   private readonly titreResultats = viewChild<ElementRef<HTMLElement>>('titreResultats');
   private requeteResultats?: Subscription;
   private formationDemandee: string | null = this.route.snapshot.queryParamMap.get('formationId');
@@ -94,10 +102,10 @@ export class QuizPage {
     const liste = management ? this.evaluationsGestion() : this.evaluationsApprenant();
     const evaluation = this.evaluationChoisie();
     return [
-      { titre: management ? 'Formations' : 'Inscriptions', valeur: totalFormations ?? '—', detail: 'total retourné par le serveur' },
+      { titre: management ? 'Formations' : 'Inscriptions', valeur: totalFormations ?? '—', detail: 'au total' },
       { titre: 'QCM', valeur: liste?.length ?? '—', detail: 'dans la formation sélectionnée' },
       { titre: 'Questions', valeur: evaluation?.questions.length ?? '—', detail: 'dans le QCM sélectionné' },
-      { titre: 'Seuil', valeur: evaluation?.scoreMinimal === null || evaluation?.scoreMinimal === undefined ? '—' : `${evaluation.scoreMinimal} / 100`, detail: 'valeur retournée par le backend' },
+      { titre: 'Seuil', valeur: evaluation?.scoreMinimal === null || evaluation?.scoreMinimal === undefined ? '—' : `${evaluation.scoreMinimal} / 100`, detail: 'score minimal de réussite' },
     ];
   });
 
@@ -121,7 +129,7 @@ export class QuizPage {
     this.formationsApi.formationsGestion(page, PAGE_SIZE).subscribe({
       next: (response) => {
         this.formationsGestion.set(response);
-        const selected = response.content[0] ?? null;
+        const selected = formationParDefaut(response.content) ?? null;
         this.formationGestionId.set(selected?.id ?? null);
         this.afficherCreation.set(false);
         this.chargementFormationsGestion.set(false);
@@ -143,7 +151,7 @@ export class QuizPage {
   protected selectionnerFormationGestionId(id: string): void {
     if (!id || !this.formationsGestion()?.content.some((formation) => formation.id === id)) return;
     this.formationGestionId.set(id);
-    this.afficherCreation.set(false);
+    this.fermerCreation();
     this.chargerEvaluationsGestion(id);
   }
 
@@ -212,7 +220,62 @@ export class QuizPage {
   }
 
   protected ouvrirDetail(evaluation: EvaluationResponse): void {
-    this.dialog.open<void, EvaluationResponse, EvaluationDetailDrawer>(EvaluationDetailDrawer, {
+    if (this.mode() !== 'gestion') { this.afficherDetail(evaluation); return; }
+    this.evaluationsApi.gestion(evaluation.id).subscribe({
+      next: (gestion) => this.afficherDetail({ ...evaluation, corrige: gestion.questions }),
+      error: () => this.afficherDetail(evaluation),
+    });
+  }
+
+  protected modifier(evaluation: EvaluationResponse): void {
+    if (!this.peutGerer() || this.actionEnCours()) return;
+    this.actionEnCours.set(evaluation.id);
+    this.evaluationsApi.gestion(evaluation.id).subscribe({
+      next: (gestion) => {
+        this.actionEnCours.set(null);
+        if (gestion.nombreTentatives > 0) {
+          this.toast.info('Ce QCM a déjà été passé. Désactivez-le et créez-en un nouveau pour changer son contenu.');
+          return;
+        }
+        this.afficherCreation.set(false);
+        this.edition.set(gestion);
+      },
+      error: () => this.actionEnCours.set(null),
+    });
+  }
+
+  protected changerActivation(evaluation: EvaluationResponse): void {
+    if (!this.peutGerer() || this.actionEnCours()) return;
+    const activer = evaluation.active === false;
+    this.confirm.demander(activer
+      ? { titre: 'Réactiver ce QCM ?', texte: 'Les apprenants inscrits pourront de nouveau le passer.', action: 'Réactiver' }
+      : { titre: 'Désactiver ce QCM ?', texte: 'Les apprenants ne pourront plus le passer. Les résultats déjà obtenus sont conservés.', action: 'Désactiver' },
+    ).subscribe((reponse) => {
+      if (reponse === null) return;
+      this.actionEnCours.set(evaluation.id);
+      this.evaluationsApi.changerActivation(evaluation.id, activer).subscribe({
+        next: () => {
+          this.actionEnCours.set(null);
+          this.toast.ok(activer ? 'QCM réactivé.' : 'QCM désactivé.');
+          this.apresCreation();
+        },
+        error: () => this.actionEnCours.set(null),
+      });
+    });
+  }
+
+  protected peutPasser(evaluation: EvaluationResponse): boolean {
+    return evaluation.questions.length > 0 && evaluation.tentativesRestantes !== 0;
+  }
+
+  protected libelleTentatives(evaluation: EvaluationResponse): string {
+    if (evaluation.questions.length === 0) return 'Inscrivez-vous à une session ouverte pour passer ce QCM.';
+    if (evaluation.tentativesMax == null || evaluation.tentativesRestantes == null) return 'Tentatives illimitées';
+    return `${evaluation.tentativesRestantes} tentative(s) restante(s) sur ${evaluation.tentativesMax}`;
+  }
+
+  private afficherDetail(evaluation: EvaluationDetailData): void {
+    this.dialog.open<void, EvaluationDetailData, EvaluationDetailDrawer>(EvaluationDetailDrawer, {
       data: evaluation,
       ariaLabelledBy: 'evaluation-drawer-title',
       panelClass: 'training-drawer-panel',
@@ -224,7 +287,7 @@ export class QuizPage {
 
   protected passer(evaluation: EvaluationResponse): void {
     if (!this.estApprenant()) return;
-    this.dialog.open<boolean, { evaluationId: string }, QuizRunnerDialog>(QuizRunnerDialog, {
+    const ref = this.dialog.open<boolean, { evaluationId: string }, QuizRunnerDialog>(QuizRunnerDialog, {
       data: { evaluationId: evaluation.id },
       ariaLabelledBy: 'runner-title',
       panelClass: 'training-drawer-panel',
@@ -232,6 +295,12 @@ export class QuizPage {
       positionStrategy: this.overlay.position().global().right('0').top('0'),
       autoFocus: 'first-tabbable', restoreFocus: true, backdropClass: 'dlg-fond',
     });
+    if (evaluation.tentativesMax != null) {
+      ref?.closed.subscribe(() => {
+        const formationId = this.formationApprenantId();
+        if (formationId) this.chargerEvaluationsApprenant(formationId);
+      });
+    }
   }
 
   protected ouvrirResultats(evaluation: EvaluationResponse, numero: number): void {
@@ -260,9 +329,10 @@ export class QuizPage {
     return `${nombre} question${nombre === 1 ? '' : 's'} · seuil ${seuil}`;
   }
 
-  protected fermerCreation(): void { this.afficherCreation.set(false); }
+  protected fermerCreation(): void { this.afficherCreation.set(false); this.edition.set(null); }
 
   protected apresCreation(): void {
+    this.edition.set(null);
     const formationId = this.formationGestionId();
     if (formationId) this.chargerEvaluationsGestion(formationId);
   }
@@ -272,6 +342,7 @@ export class QuizPage {
   }
 
   protected basculerCreation(): void {
+    this.edition.set(null);
     if (this.peutGerer() && this.formationChoisieGestion()) this.afficherCreation.update((value) => !value);
   }
 

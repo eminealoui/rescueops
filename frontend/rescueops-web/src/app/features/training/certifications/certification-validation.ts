@@ -3,6 +3,9 @@ import { ValidatorFn } from '@angular/forms';
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Numéro imprimé sur le certificat, par exemple CERT-2026-00042. */
+export const NUMERO_CERTIFICAT = /^\s*CERT-\d{4}-\d{5,18}\s*$/i;
+
 export function aujourdHuiUtc(): string {
   return new Date().toISOString().slice(0, 10);
 }

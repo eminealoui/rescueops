@@ -81,7 +81,7 @@ describe('options ECharts Statistiques', () => {
     };
     expect(options.series).toHaveLength(2);
     expect(options.series.map((series) => series.name)).toEqual([
-      'Délivrées sur la période', 'Stock valide à la date du calcul',
+      'Délivrées sur la période', 'En cours de validité',
     ]);
     expect(options.series.every((series) => series.stack === undefined)).toBe(true);
     expect(options.aria.description).toContain('ne forment pas un total commun');

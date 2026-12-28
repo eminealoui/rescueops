@@ -25,6 +25,7 @@
           </div>
           <h2 id="result-title">Certificat authentique et valide</h2>
           <dl class="certificate-facts">
+            @if (cert.numero) { <div><dt>Numéro</dt><dd>{{ cert.numero }}</dd></div> }
             <div><dt>Titulaire</dt><dd>{{ cert.titulaire }}</dd></div>
             <div><dt>Formation</dt><dd>{{ cert.formation }}</dd></div>
             <div><dt>Délivré le</dt><dd><time [attr.datetime]="cert.dateDelivrance">{{ cert.dateDelivrance | date: 'dd/MM/yyyy' : 'UTC' }}</time></dd></div>
@@ -43,6 +44,25 @@
           </div>
           <h2 id="result-title">Certificat expiré</h2>
           <dl class="certificate-facts">
+            @if (cert.numero) { <div><dt>Numéro</dt><dd>{{ cert.numero }}</dd></div> }
+            <div><dt>Titulaire</dt><dd>{{ cert.titulaire }}</dd></div>
+            <div><dt>Formation</dt><dd>{{ cert.formation }}</dd></div>
+            <div><dt>Délivré le</dt><dd><time [attr.datetime]="cert.dateDelivrance">{{ cert.dateDelivrance | date: 'dd/MM/yyyy' : 'UTC' }}</time></dd></div>
+            <div><dt>Valide jusqu’au</dt><dd><time [attr.datetime]="cert.valideJusquAu">{{ dateCivile(cert.valideJusquAu) }}</time></dd></div>
+          </dl>
+        </section>
+      }
+    }
+    @case ('revoque') {
+      @if (certification(); as cert) {
+        <section class="card verification-result" aria-labelledby="result-title">
+          <div class="result-heading">
+            <span class="status-tag expired" aria-label="Statut : révoqué">RÉVOQUÉ</span>
+            <span class="state-symbol expired-symbol" aria-hidden="true">!</span>
+          </div>
+          <h2 id="result-title">Certificat révoqué</h2>
+          <dl class="certificate-facts">
+            @if (cert.numero) { <div><dt>Numéro</dt><dd>{{ cert.numero }}</dd></div> }
             <div><dt>Titulaire</dt><dd>{{ cert.titulaire }}</dd></div>
             <div><dt>Formation</dt><dd>{{ cert.formation }}</dd></div>
             <div><dt>Délivré le</dt><dd><time [attr.datetime]="cert.dateDelivrance">{{ cert.dateDelivrance | date: 'dd/MM/yyyy' : 'UTC' }}</time></dd></div>
@@ -55,7 +75,7 @@
       <section class="card verification-state" role="status" aria-live="polite">
         <span class="state-symbol muted-symbol" aria-hidden="true">?</span>
         <h2>Certificat inconnu ou inaccessible</h2>
-        <p>La vérification n’a retourné aucune information affichable.</p>
+        <p>Aucun certificat consultable ne correspond à ce lien.</p>
       </section>
     }
     @case ('inaccessible') {

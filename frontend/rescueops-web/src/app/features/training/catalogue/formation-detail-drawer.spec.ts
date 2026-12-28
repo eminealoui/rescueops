@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { Confirm } from '../../../core/ui/confirm';
 import { ToastService } from '../../../core/ui/toast.service';
 import { InscriptionHistoriqueResponse, SessionFormationResponse } from '../data/training.models';
 import { TrainingApi } from '../api/training.api';
@@ -15,7 +16,7 @@ const formationData: FormationDetailData = {
   },
 };
 const session: SessionFormationResponse = {
-  id: 'session-a', formationId: 'formation-a', dateDebut: '2026-12-10T08:00:00Z', capacite: 18, inscrits: 3, placesRestantes: 15,
+  id: 'session-a', formationId: 'formation-a', dateDebut: '2099-12-10T08:00:00Z', capacite: 18, inscrits: 3, placesRestantes: 15,
 };
 const page = (content: InscriptionHistoriqueResponse[] = []) => ({
   content, page: 0, size: 100, totalElements: content.length, totalPages: content.length ? 1 : 0, first: true, last: true,
@@ -27,17 +28,20 @@ describe('FormationDetailDrawer', () => {
     sessions: ReturnType<typeof vi.fn>;
     mesInscriptions: ReturnType<typeof vi.fn>;
     inscrire: ReturnType<typeof vi.fn>;
+    desinscrire: ReturnType<typeof vi.fn>;
   };
   let auth: { hasRole: ReturnType<typeof vi.fn> };
   let toast: { ok: ReturnType<typeof vi.fn> };
 
   async function creer(roleApprenant: boolean, inscrits: InscriptionHistoriqueResponse[] = [], sessions: SessionFormationResponse[] = [session]) {
     api = {
+      desinscrire: vi.fn(),
       formation: vi.fn(() => of(formationData.formation)),
       sessions: vi.fn(() => of(sessions)),
       mesInscriptions: vi.fn(() => of(page(inscrits))),
       inscrire: vi.fn(() => of({ id: 'inscription-a', sessionId: session.id, apprenantUserId: 'apprenant-a', inscritLe: '2026-12-05T09:00:00Z' })),
     };
+    api.desinscrire = vi.fn(() => of(undefined));
     auth = { hasRole: vi.fn((role: string) => role === 'APPRENANT' && roleApprenant) };
     toast = { ok: vi.fn() };
     await TestBed.configureTestingModule({
@@ -48,6 +52,7 @@ describe('FormationDetailDrawer', () => {
         { provide: TrainingApi, useValue: api },
         { provide: AuthService, useValue: auth },
         { provide: ToastService, useValue: toast },
+        { provide: Confirm, useValue: { demander: vi.fn(() => of('')) } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(FormationDetailDrawer);
@@ -68,7 +73,7 @@ describe('FormationDetailDrawer', () => {
     const fixture = await creer(false);
     expect(api.mesInscriptions).not.toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('.enroll')).toBeNull();
-    expect((fixture.nativeElement.textContent as string)).toContain('réservée au rôle APPRENANT');
+    expect((fixture.nativeElement.textContent as string)).toContain('réservée aux apprenants');
   });
 
   it('reconnaît une inscription existante et empêche sa nouvelle soumission', async () => {
@@ -113,5 +118,25 @@ describe('FormationDetailDrawer', () => {
     (fixture.nativeElement.querySelector('.enroll') as HTMLButtonElement).click();
     expect(api.sessions).toHaveBeenCalledTimes(2);
     expect(api.mesInscriptions).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['Annulée', { annuleeLe: '2026-12-01T09:00:00Z' }],
+    ['Commencée', { dateDebut: '2020-01-10T08:00:00Z' }],
+  ])('n’ouvre pas l’inscription à une session : %s', async (libelle, changement) => {
+    const fixture = await creer(true, [], [{ ...session, ...changement }]);
+    expect(fixture.nativeElement.textContent).toContain(libelle);
+    expect(fixture.nativeElement.querySelector('.enroll')).toBeNull();
+  });
+
+  it('désinscrit après confirmation puis recharge les places', async () => {
+    const fixture = await creer(true, [{
+      inscriptionId: 'inscription-a', sessionId: session.id, formationId: 'formation-a', formationTitre: 'Sécurité civile',
+      prerequis: '', dateDebut: session.dateDebut, capacite: 18, inscritLe: '2026-12-01T09:00:00Z',
+    }]);
+    (fixture.nativeElement.querySelector('.unenroll') as HTMLButtonElement).click();
+    expect(api.desinscrire).toHaveBeenCalledWith(session.id);
+    expect(toast.ok).toHaveBeenCalledWith('Désinscription enregistrée.');
+    expect(api.sessions).toHaveBeenCalledTimes(2);
   });
 });

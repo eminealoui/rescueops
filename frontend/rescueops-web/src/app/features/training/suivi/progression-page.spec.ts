@@ -125,4 +125,12 @@ describe('ProgressionPage', () => {
     expect(api.maProgression).toHaveBeenCalledTimes(2);
     expect(element.textContent).toContain('Aucune inscription');
   });
+
+  it('affiche le dernier jour de validité tel qu’il est enregistré', () => {
+    api.maProgression.mockReturnValue(of(page([{
+      ...progress(),
+      certifications: [{ evaluationId: 'evaluation-1', numeroEvaluation: 1, statut: 'VALIDE', certificationId: 'c-1', valideJusquAu: '2028-12-28' }],
+    } as ProgressionFormationResponse])));
+    expect(creer().textContent).toMatch(/28 d[ée]c\S* 2028/i);
+  });
 });

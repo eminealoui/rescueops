@@ -25,6 +25,15 @@ export class TrainingApi {
     return this.http.get<FormationResponse>(`${this.base}/formations/${id}`);
   }
 
+  modifierFormation(id: string, request: FormationRequest) {
+    return this.http.put<FormationResponse>(`${this.base}/formations/${id}`, request);
+  }
+
+  archiverFormation(id: string) {
+    return this.http.post<FormationResponse>(`${this.base}/formations/${id}/archiver`, null);
+  }
+
+  /** Publie un brouillon ou réactive une formation archivée. */
   publierFormation(id: string) {
     return this.http.post<FormationResponse>(`${this.base}/formations/${id}/publier`, null);
   }
@@ -39,6 +48,18 @@ export class TrainingApi {
 
   session(id: string) {
     return this.http.get<SessionFormationResponse>(`${this.base}/sessions/${id}`);
+  }
+
+  modifierSession(id: string, request: SessionFormationRequest) {
+    return this.http.put<SessionFormationResponse>(`${this.base}/sessions/${id}`, request);
+  }
+
+  annulerSession(id: string) {
+    return this.http.post<SessionFormationResponse>(`${this.base}/sessions/${id}/annuler`, null);
+  }
+
+  desinscrire(sessionId: string) {
+    return this.http.delete<void>(`${this.base}/sessions/${sessionId}/inscriptions/me`);
   }
 
   inscrire(sessionId: string) {

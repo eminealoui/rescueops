@@ -37,7 +37,7 @@
   <div class="card state" role="status" aria-live="polite">Chargement des formations…</div>
 } @else if (erreurChargement()) {
   <div class="card state error-state" role="alert">
-    <p>Le catalogue n’a pas pu être chargé. Le détail de l’erreur est affiché par les notifications communes.</p>
+    <p>Le catalogue n’a pas pu être chargé.</p>
     <button type="button" class="btn btn-outline" (click)="charger()">Réessayer</button>
   </div>
 } @else if (formations().length === 0) {
@@ -50,7 +50,7 @@
       <article class="card formation rise" [style.animation-delay.s]="0.03 * i">
         <div class="card-head">
           <div class="eyebrow">Formation</div>
-          <span class="tag tag-ok">PUBLIÉE</span>
+          <span class="tag tag-ok">Publiée</span>
         </div>
         <h3>{{ titre(formation) }}</h3>
         <p class="prerequis"><span class="label">Prérequis</span>{{ formation.prerequis }}</p>

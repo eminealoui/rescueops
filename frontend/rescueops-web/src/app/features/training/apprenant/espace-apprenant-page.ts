@@ -16,6 +16,9 @@ import {
   TentativeEvaluationHistoriqueResponse, TrainingPageResponse,
 } from '../data/training.models';
 import { formaterDateCivile } from '../certifications/certification-validation';
+import { Confirm } from '../../../core/ui/confirm';
+import { ToastService } from '../../../core/ui/toast.service';
+import { sessionCommencee } from '../shared/libelles';
 import { HistoriqueDetailData, LearnerHistoryDetailDrawer } from './learner-history-detail-drawer';
 
 type SectionApprenant = 'inscriptions' | 'evaluations' | 'certifications' | 'simulations';
@@ -56,6 +59,9 @@ export class EspaceApprenantPage {
   private readonly simulationApi = inject(SimulationApi);
   private readonly dialog = inject(Dialog);
   private readonly overlay = inject(Overlay);
+  private readonly confirm = inject(Confirm);
+  private readonly toast = inject(ToastService);
+  protected readonly desinscriptionEnCours = signal<string | null>(null);
 
   protected readonly inscriptions = creerEtat<InscriptionHistoriqueResponse>();
   protected readonly evaluations = creerEtat<TentativeEvaluationHistoriqueResponse>();
@@ -147,16 +153,32 @@ export class EspaceApprenantPage {
     return titre?.trim() || 'Titre non renseigné';
   }
 
-  protected titreFormationCertifiee(formationId: string): string | null {
-    const tentative = this.evaluations.reponse()?.content.find(
-      (item) => item.formationId === formationId && item.formationTitre?.trim(),
-    );
-    if (tentative?.formationTitre?.trim()) return tentative.formationTitre.trim();
+  protected peutSeDesinscrire(inscription: InscriptionHistoriqueResponse): boolean {
+    return !inscription.sessionAnnuleeLe && !sessionCommencee(inscription);
+  }
 
-    const inscription = this.inscriptions.reponse()?.content.find(
-      (item) => item.formationId === formationId && item.formationTitre?.trim(),
-    );
-    return inscription?.formationTitre?.trim() || null;
+  protected desinscrire(inscription: InscriptionHistoriqueResponse): void {
+    if (this.desinscriptionEnCours()) return;
+    this.confirm.demander({
+      titre: 'Se désinscrire de cette session ?',
+      texte: `Votre place pour « ${this.titreFormation(inscription.formationTitre)} » sera libérée.`,
+      action: 'Se désinscrire',
+    }).subscribe((reponse) => {
+      if (reponse === null) return;
+      this.desinscriptionEnCours.set(inscription.inscriptionId);
+      this.trainingApi.desinscrire(inscription.sessionId).subscribe({
+        next: () => {
+          this.desinscriptionEnCours.set(null);
+          this.toast.ok('Désinscription enregistrée.');
+          this.chargerInscriptions(0);
+        },
+        error: () => this.desinscriptionEnCours.set(null),
+      });
+    });
+  }
+
+  protected etatCertification(certification: CertificationResponse): string {
+    return certification.revoqueeLe ? 'Révoquée' : certification.valide ? 'Valide' : 'Expirée';
   }
 
   protected ouvrirDetailInscription(inscription: InscriptionHistoriqueResponse): void {
@@ -186,7 +208,7 @@ export class EspaceApprenantPage {
           this.erreurPdf.set({ id: certification.id, message: 'Le document reçu ne peut pas être téléchargé.' });
           return;
         }
-        this.declencherTelechargement(pdf, certification.id);
+        this.declencherTelechargement(pdf, certification.numero ?? certification.id);
       },
       error: (erreur: unknown) => {
         const status = erreur instanceof HttpErrorResponse ? erreur.status : -1;
@@ -242,11 +264,11 @@ export class EspaceApprenantPage {
     this.charger(this.simulations, page, () => this.simulationApi.monHistorique(page, PAGE_SIZE));
   }
 
-  private declencherTelechargement(pdf: Blob, certificationId: string): void {
+  private declencherTelechargement(pdf: Blob, reference: string): void {
     const url = URL.createObjectURL(pdf);
     const lien = this.document.createElement('a');
     lien.href = url;
-    lien.download = `certificat-rescueops-${certificationId}.pdf`;
+    lien.download = `certificat-rescueops-${reference}.pdf`;
     lien.hidden = true;
     this.document.body.appendChild(lien);
     lien.click();

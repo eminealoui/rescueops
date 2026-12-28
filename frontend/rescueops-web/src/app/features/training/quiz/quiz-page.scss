@@ -45,9 +45,6 @@
 .score-line strong { margin-left: auto; font-size: 34px; }
 .score-line > .mono { color: var(--text-2); }
 .result-learner { color: var(--text-2); font-size: 12px; }
-.technical-reference { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
-.technical-reference summary { width: fit-content; color: var(--brand); font-size: 12px; cursor: pointer; }
-.technical-reference code { display: block; margin-top: 8px; color: var(--text-2); font-size: 11px; overflow-wrap: anywhere; word-break: break-word; }
 .tag-ok::before { background: var(--ok); }
 .tag-danger::before { background: var(--danger); }
 .tag-warn::before { background: var(--warn); }

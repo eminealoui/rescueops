@@ -4,6 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ERREUR_GEREE } from '../../../core/http/error.interceptor';
+import { Confirm } from '../../../core/ui/confirm';
+import { ToastService } from '../../../core/ui/toast.service';
 import { CertificationApi } from '../api/certification.api';
 import { TrainingApi } from '../api/training.api';
 import { CertificationResponse, FormationResponse, TrainingPageResponse } from '../data/training.models';
@@ -21,7 +23,11 @@ const seconde = { ...formation, id: 'formation-2', titre: 'Logistique' };
 const certificat: CertificationResponse = {
   id: 'certificat-1', formationId: formation.id, evaluationId: 'evaluation-1', titulaireUserId: titulaire,
   dateDelivrance: '2026-11-09T12:00:00Z', valideJusquAu: '2027-11-09', valide: true,
-  titulaireDisplayName: 'Amina Diallo',
+  titulaireDisplayName: 'Amina Diallo', numero: 'CERT-2026-00001', formationTitre: 'Secourisme',
+};
+const verification = {
+  titulaire: 'Amina Diallo', formation: 'Secourisme', dateDelivrance: certificat.dateDelivrance,
+  valideJusquAu: certificat.valideJusquAu, valide: true, revoquee: false, numero: 'CERT-2026-00001',
 };
 const page = <T>(content: T[], numero = 0, total = content.length): TrainingPageResponse<T> => ({
   content, page: numero, size: 12, totalElements: total, totalPages: Math.ceil(total / 12),
@@ -40,6 +46,8 @@ describe('CertificationsPage', () => {
   let training: Record<'formationsGestion' | 'formationsPubliees', ReturnType<typeof vi.fn>>;
   let api: Record<keyof CertificationApi, ReturnType<typeof vi.fn>>;
   let ouvrir: ReturnType<typeof vi.fn>;
+  let demander: ReturnType<typeof vi.fn>;
+  let toast: Record<'ok' | 'danger', ReturnType<typeof vi.fn>>;
   let fixture: ComponentFixture<CertificationsPage>;
   let el: HTMLElement;
 
@@ -54,18 +62,24 @@ describe('CertificationsPage', () => {
       mesCertifications: vi.fn(() => of(page([certificat]))),
       certificationsValides: vi.fn(() => of([certificat])),
       delivrer: vi.fn(),
+      revoquer: vi.fn(() => of({ ...certificat, valide: false, revoqueeLe: '2026-12-01T09:00:00Z' })),
+      verifierNumero: vi.fn(() => of(verification)),
       telechargerPdf: vi.fn(() => of(new Blob(['%PDF-1.7'], { type: 'application/pdf' }))),
       verifier: vi.fn(),
     };
     ouvrir = vi.fn(() => ({ closed: of(undefined) }));
+    demander = vi.fn(() => of('Fraude constatée'));
+    toast = { ok: vi.fn(), danger: vi.fn() };
     TestBed.configureTestingModule({
       imports: [CertificationsPage],
       providers: [
-        { provide: AuthService, useValue: { hasRole: (role: string) => roles.includes(role), utilisateur: () => ({ sub: titulaire }), reconnecter: vi.fn() } },
+        { provide: AuthService, useValue: { hasRole: (role: string) => roles.includes(role), hasAnyRole: (liste: string[]) => liste.some(role => roles.includes(role)), utilisateur: () => ({ sub: titulaire }), reconnecter: vi.fn() } },
         { provide: TrainingApi, useValue: training },
         { provide: CertificationApi, useValue: api },
         { provide: Router, useValue: { url: '/formations/certifications' } },
         { provide: Dialog, useValue: { open: ouvrir } },
+        { provide: Confirm, useValue: { demander } },
+        { provide: ToastService, useValue: toast },
       ],
     });
   });
@@ -185,10 +199,10 @@ describe('CertificationsPage', () => {
     expect(api.pourFormation).not.toHaveBeenCalled();
   });
 
-  it('apprenant : utilise /me sans identifiant, retrouve les titres publiés une seule fois et conserve les références des autres', async () => {
+  it('apprenant : utilise /me sans identifiant, affiche les titres reçus, même pour une formation archivée', async () => {
     roles = ['APPRENANT'];
     api.mesCertifications.mockReturnValueOnce(of(page([certificat], 0, 15)))
-      .mockReturnValueOnce(of(page([{ ...certificat, formationId: 'archive', valide: false }], 1, 15)));
+      .mockReturnValueOnce(of(page([{ ...certificat, formationId: 'archive', formationTitre: 'Ancien module', valide: false }], 1, 15)));
     creer();
     await stabiliser();
     expect(api.mesCertifications).toHaveBeenCalledWith(0, 12, expect.any(HttpContext));
@@ -200,9 +214,9 @@ describe('CertificationsPage', () => {
     bouton('Page suivante')!.click();
     await stabiliser();
     expect(api.mesCertifications).toHaveBeenLastCalledWith(1, 12, expect.any(HttpContext));
-    expect(el.textContent).toContain('Formation · archive');
+    expect(el.textContent).toContain('Ancien module');
     expect(el.textContent).toContain('Expirée');
-    expect(training.formationsPubliees).toHaveBeenCalledTimes(1);
+    expect(training.formationsPubliees).not.toHaveBeenCalled();
     expect(training.formationsGestion).not.toHaveBeenCalled();
     expect(api.pourFormation).not.toHaveBeenCalled();
     expect(api.certificationsValides).not.toHaveBeenCalled();
@@ -260,7 +274,7 @@ describe('CertificationsPage', () => {
     const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:rescueops-certification');
     const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      expect(this.download).toBe(`certificat-rescueops-${certificat.id}.pdf`);
+      expect(this.download).toBe('certificat-rescueops-CERT-2026-00001.pdf');
       expect(this.href).toBe('blob:rescueops-certification');
     });
     creer();
@@ -280,14 +294,38 @@ describe('CertificationsPage', () => {
     }
   });
 
-  it('garde les certifications lisibles par identifiant si le catalogue est indisponible', async () => {
+  it('n’affiche jamais d’identifiant quand le titre manque et retire le PDF d’une certification révoquée', async () => {
     roles = ['APPRENANT'];
-    training.formationsPubliees.mockReturnValue(echec(503));
+    api.mesCertifications.mockReturnValue(of(page([{
+      ...certificat, formationTitre: null, valide: false, revoqueeLe: '2026-12-01T09:00:00Z', motifRevocation: 'Erreur de saisie',
+    }])));
     creer();
     await stabiliser();
-    expect(el.textContent).toContain('Formation · formation-1');
-    expect(el.textContent).toContain('09/11/2027');
-    expect(el.textContent).not.toContain('stack interne');
+    expect(el.textContent).toContain('Formation sans titre');
+    expect(el.textContent).not.toContain('formation-1');
+    expect(el.textContent).toContain('Révoquée');
+    expect(el.textContent).toContain('Erreur de saisie');
+    expect(el.querySelector('.certification-pdf-button')).toBeNull();
+  });
+
+  it('révoque avec un motif, puis recharge la liste', async () => {
+    creer();
+    await stabiliser();
+    bouton('Révoquer')!.click();
+    await stabiliser();
+    expect(api.revoquer).toHaveBeenCalledWith(certificat.id, 'Fraude constatée');
+    expect(toast.ok).toHaveBeenCalledWith('Certification révoquée.');
+    expect(api.pourFormation).toHaveBeenCalledTimes(2);
+  });
+
+  it('ne révoque ni sans motif ni après un abandon', async () => {
+    demander.mockReturnValueOnce(of('')).mockReturnValueOnce(of(null));
+    creer();
+    await stabiliser();
+    bouton('Révoquer')!.click();
+    expect(toast.danger).toHaveBeenCalledWith('Indiquez le motif de la révocation.');
+    bouton('Révoquer')!.click();
+    expect(api.revoquer).not.toHaveBeenCalled();
   });
 
   it('rejette une certification personnelle d’un autre titulaire sans afficher son identité', async () => {
@@ -301,68 +339,61 @@ describe('CertificationsPage', () => {
     expect(training.formationsPubliees).not.toHaveBeenCalled();
   });
 
-  it('gestionnaire : exige un UUID complet et ne consulte que les certifications valides de cet identifiant', async () => {
+  it('gestionnaire : vérifie un certificat par son numéro et rien d’autre', async () => {
     roles = ['GESTIONNAIRE_RESSOURCES'];
     creer();
     await stabiliser();
     expect(training.formationsGestion).not.toHaveBeenCalled();
-    expect(training.formationsPubliees).not.toHaveBeenCalled();
     expect(api.mesCertifications).not.toHaveBeenCalled();
     expect(bouton('Délivrer une certification')).toBeUndefined();
     saisir('incomplet');
     bouton('Vérifier')!.click();
     await stabiliser();
-    expect(el.textContent).toContain('UUID valide');
-    expect(api.certificationsValides).not.toHaveBeenCalled();
-    saisir('  ' + titulaire.toUpperCase() + ' ');
+    expect(el.textContent).toContain('Le numéro ressemble à CERT-2026-00042');
+    expect(api.verifierNumero).not.toHaveBeenCalled();
+    saisir('  cert-2026-00001 ');
     bouton('Vérifier')!.click();
     await stabiliser();
-    expect(api.certificationsValides).toHaveBeenCalledWith(titulaire, expect.any(HttpContext));
-    verifierErreurLocale(api.certificationsValides);
-    expect(el.textContent).toContain('Secourisme');
-    expect(el.querySelector('.tag-ok')).not.toBeNull();
-    saisir(autre);
+    expect(api.verifierNumero).toHaveBeenCalledWith('CERT-2026-00001', expect.any(HttpContext));
+    verifierErreurLocale(api.verifierNumero);
+    expect(el.querySelector('.certificat')?.textContent).toContain('Amina Diallo');
+    expect(el.querySelector('.tag-ok')?.textContent).toContain('Valide');
+    saisir('CERT-2026-00002');
     await stabiliser();
     expect(el.querySelector('.certificat')).toBeNull();
-    expect(api.certificationsValides).toHaveBeenCalledTimes(1);
-    api.certificationsValides.mockReturnValueOnce(of([]));
-    bouton('Vérifier')!.click();
-    await stabiliser();
-    expect(el.textContent).toContain('Aucune certification valide');
-    expect(api.delivrer).not.toHaveBeenCalled();
+    expect(api.verifierNumero).toHaveBeenCalledTimes(1);
   });
 
-  it('efface une recherche en vol dès la modification de l’UUID', async () => {
+  it('signale un certificat révoqué et un numéro inconnu', async () => {
     roles = ['GESTIONNAIRE_RESSOURCES'];
-    const ancienne = new Subject<CertificationResponse[]>();
-    api.certificationsValides.mockReturnValueOnce(ancienne);
+    api.verifierNumero.mockReturnValueOnce(of({ ...verification, valide: false, revoquee: true })).mockReturnValueOnce(echec(404));
     creer();
-    saisir(titulaire);
+    saisir('CERT-2026-00001');
+    bouton('Vérifier')!.click();
+    await stabiliser();
+    expect(el.querySelector('.tag-danger')?.textContent).toContain('Révoqué');
+    saisir('CERT-2026-00009');
+    bouton('Vérifier')!.click();
+    await stabiliser();
+    expect(el.textContent).toContain('Aucun certificat ne porte ce numéro.');
+    expect(el.textContent).not.toContain('stack interne');
+  });
+
+  it('efface une recherche en vol dès la modification du numéro', async () => {
+    roles = ['GESTIONNAIRE_RESSOURCES'];
+    const ancienne = new Subject<typeof verification>();
+    api.verifierNumero.mockReturnValueOnce(ancienne);
+    creer();
+    saisir('CERT-2026-00001');
     bouton('Vérifier')!.click();
     fixture.detectChanges();
     await vi.waitFor(() => expect(ancienne.observed).toBe(true));
-    saisir(autre);
+    saisir('CERT-2026-00002');
     await stabiliser();
     expect(ancienne.observed).toBe(false);
-    ancienne.next([certificat]);
+    ancienne.next(verification);
     await stabiliser();
     expect(el.querySelector('.certificat')).toBeNull();
-  });
-
-  it('refuse une réponse de vérification contenant un certificat expiré ou étranger', async () => {
-    roles = ['GESTIONNAIRE_RESSOURCES'];
-    api.certificationsValides.mockReturnValueOnce(of([{ ...certificat, valide: false }]))
-      .mockReturnValueOnce(of([{ ...certificat, titulaireUserId: autre }]));
-    creer();
-    saisir(titulaire);
-    bouton('Vérifier')!.click();
-    await stabiliser();
-    expect(el.querySelector('.certificat')).toBeNull();
-    bouton('Réessayer')!.click();
-    await stabiliser();
-    expect(el.querySelector('.certificat')).toBeNull();
-    expect(el.textContent).not.toContain(autre);
-    expect(api.certificationsValides).toHaveBeenCalledTimes(2);
   });
 
   it('ADMIN peut gérer et vérifier, sans accès personnel implicite', async () => {
@@ -370,12 +401,12 @@ describe('CertificationsPage', () => {
     creer();
     await stabiliser();
     expect(bouton('Mes certifications')).toBeUndefined();
-    bouton('Vérifier un titulaire')!.click();
+    bouton('Vérifier un certificat')!.click();
     await stabiliser();
     expect(el.querySelector('#certification-titulaire')).not.toBeNull();
     expect(el.querySelector('.certificat')).toBeNull();
     expect(api.mesCertifications).not.toHaveBeenCalled();
-    expect(api.certificationsValides).not.toHaveBeenCalled();
+    expect(api.verifierNumero).not.toHaveBeenCalled();
     expect(bouton('Délivrer une certification')).toBeUndefined();
   });
 
@@ -384,19 +415,19 @@ describe('CertificationsPage', () => {
     creer();
     await stabiliser();
     expect(api.mesCertifications).not.toHaveBeenCalled();
-    bouton('Vérifier un titulaire')!.click();
+    bouton('Vérifier un certificat')!.click();
     await stabiliser();
-    saisir(titulaire);
+    saisir('CERT-2026-00001');
     bouton('Vérifier')!.click();
     await stabiliser();
     bouton('Mes certifications')!.click();
     await stabiliser();
     expect(api.mesCertifications).toHaveBeenCalledTimes(1);
     expect(el.textContent).not.toContain(titulaire);
-    bouton('Vérifier un titulaire')!.click();
+    bouton('Vérifier un certificat')!.click();
     await stabiliser();
     expect(el.querySelector<HTMLInputElement>('#certification-titulaire')!.value).toBe('');
-    expect(api.certificationsValides).toHaveBeenCalledTimes(1);
+    expect(api.verifierNumero).toHaveBeenCalledTimes(1);
     expect(el.querySelector('.certificat')).toBeNull();
   });
 

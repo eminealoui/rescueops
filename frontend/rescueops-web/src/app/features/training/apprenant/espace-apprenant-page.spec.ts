@@ -4,6 +4,7 @@ import { Overlay } from '@angular/cdk/overlay';
 import { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
+import { Confirm } from '../../../core/ui/confirm';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ERREUR_GEREE } from '../../../core/http/error.interceptor';
 import { CertificationApi } from '../api/certification.api';
@@ -20,7 +21,7 @@ function page<T>(content: T[] = [], current = 0, total = content.length, size = 
 
 describe('EspaceApprenantPage', () => {
   let auth: { hasRole: ReturnType<typeof vi.fn> };
-  let training: { mesInscriptions: ReturnType<typeof vi.fn>; session: ReturnType<typeof vi.fn> };
+  let training: { desinscrire: ReturnType<typeof vi.fn>; mesInscriptions: ReturnType<typeof vi.fn>; session: ReturnType<typeof vi.fn> };
   let evaluation: { mesTentatives: ReturnType<typeof vi.fn> };
   let certification: { mesCertifications: ReturnType<typeof vi.fn>; telechargerPdf: ReturnType<typeof vi.fn> };
   let simulation: { monHistorique: ReturnType<typeof vi.fn>; execution: ReturnType<typeof vi.fn> };
@@ -30,6 +31,7 @@ describe('EspaceApprenantPage', () => {
   beforeEach(async () => {
     auth = { hasRole: vi.fn((role: string) => role === 'APPRENANT' || role === 'FORMATEUR') };
     training = {
+      desinscrire: vi.fn(() => of(undefined)),
       mesInscriptions: vi.fn(() => of(page())),
       session: vi.fn(() => of(null)),
     };
@@ -50,6 +52,7 @@ describe('EspaceApprenantPage', () => {
         { provide: CertificationApi, useValue: certification },
         { provide: SimulationApi, useValue: simulation },
         { provide: Dialog, useValue: dialog },
+        { provide: Confirm, useValue: { demander: vi.fn(() => of('')) } },
         { provide: Overlay, useValue: { position: () => ({ global: () => ({ right: () => ({ top: () => ({}) }) }) }) } },
       ],
     }).compileComponents();
@@ -147,7 +150,7 @@ describe('EspaceApprenantPage', () => {
     }])));
     certification.mesCertifications.mockReturnValue(of(page([{
       id: 'certification-1', evaluationId: 'evaluation-1', formationId: 'formation-1', titulaireUserId: 'learner-1',
-      dateDelivrance: '2026-12-04T10:00:00Z', valideJusquAu: '2027-12-04', valide: false,
+      dateDelivrance: '2026-12-04T10:00:00Z', valideJusquAu: '2027-12-04', valide: false, formationTitre: 'BF-17',
     }, {
       id: 'certification-2', evaluationId: 'evaluation-2', formationId: 'formation-unknown', titulaireUserId: 'learner-1',
       dateDelivrance: '2026-12-05T10:00:00Z', valideJusquAu: '2027-12-05', valide: true,
@@ -167,23 +170,17 @@ describe('EspaceApprenantPage', () => {
     expect(fixture.nativeElement.querySelectorAll('.indicator .num')[0]?.textContent?.trim()).toBe('1');
     const inscriptionPanel = fixture.nativeElement.querySelector('#panneau-espace-inscriptions') as HTMLElement;
     expect(inscriptionPanel.querySelector('.record-head')?.textContent ?? '').not.toContain('inscription-1');
-    expect(inscriptionPanel.querySelector('.technical-reference')?.hasAttribute('open')).toBe(false);
-    expect(Array.from(inscriptionPanel.querySelectorAll('.uuid-value')).map((node) => node.textContent?.trim())).toContain('inscription-1');
 
     onglet('evaluations').click(); fixture.detectChanges();
     const evaluationPanel = fixture.nativeElement.querySelector('#panneau-espace-evaluations') as HTMLElement;
     expect(evaluationPanel.textContent).toContain('85.50');
-    expect(evaluationPanel.textContent).toContain('RÉUSSIE');
-    expect(evaluationPanel.querySelector('.technical-reference')?.hasAttribute('open')).toBe(false);
-    expect(Array.from(evaluationPanel.querySelectorAll('.uuid-value')).map((node) => node.textContent?.trim())).toContain('evaluation-1');
+    expect(evaluationPanel.textContent).toContain('Réussie');
 
     onglet('certifications').click(); fixture.detectChanges();
     const certificationPanel = fixture.nativeElement.querySelector('#panneau-espace-certifications') as HTMLElement;
-    expect(certificationPanel.textContent).toContain('EXPIRÉE');
+    expect(certificationPanel.textContent).toContain('Expirée');
     expect(certificationPanel.querySelector('.record-card h4')?.textContent).toContain('BF-17');
-    expect(Array.from(certificationPanel.querySelectorAll('.record-card h4')).map((node) => node.textContent?.trim())).toContain('Titre de formation indisponible');
-    expect(certificationPanel.querySelector('.technical-reference')?.hasAttribute('open')).toBe(false);
-    expect(Array.from(certificationPanel.querySelectorAll('.uuid-value')).map((node) => node.textContent?.trim())).toContain('formation-1');
+    expect(Array.from(certificationPanel.querySelectorAll('.record-card h4')).map((node) => node.textContent?.trim())).toContain('Titre non renseigné');
 
     onglet('simulations').click(); fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#panneau-espace-simulations').textContent).toContain('82.35');
@@ -266,7 +263,7 @@ describe('EspaceApprenantPage', () => {
     expect(dialog.open.mock.calls[0]?.[1]?.data).toEqual(expect.objectContaining({ type: 'inscription', inscription: expect.objectContaining({ sessionId: 'session-a' }) }));
   });
 
-  it('retrouve le titre certifié dans les inscriptions déjà chargées si l’historique QCM ne le fournit pas', () => {
+  it('affiche le titre et le numéro fournis avec la certification', () => {
     training.mesInscriptions.mockReturnValue(of(page([{
       inscriptionId: 'inscription-a', sessionId: 'session-a', formationId: 'formation-a', formationTitre: 'Formation réelle depuis inscription',
       prerequis: '', dateDebut: '2026-12-10T09:00:00Z', capacite: 18, inscritLe: '2026-12-01T08:00:00Z',
@@ -277,12 +274,33 @@ describe('EspaceApprenantPage', () => {
     }])));
     certification.mesCertifications.mockReturnValue(of(page([{
       id: 'certificate-a', evaluationId: 'evaluation-a', formationId: 'formation-a', titulaireUserId: 'learner-a',
-      dateDelivrance: '2026-12-04T10:00:00Z', valideJusquAu: '2027-12-04', valide: true,
+      dateDelivrance: '2026-12-04T10:00:00Z', valideJusquAu: '2027-12-04', valide: true, formationTitre: 'Formation réelle', numero: 'CERT-2026-00007',
     }])));
     creer();
     onglet('certifications').click(); fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('#panneau-espace-certifications .record-card h4').textContent).toContain('Formation réelle depuis inscription');
+    expect(fixture.nativeElement.querySelector('#panneau-espace-certifications .record-card h4').textContent).toContain('Formation réelle');
+    expect(fixture.nativeElement.querySelector('#panneau-espace-certifications').textContent).toContain('CERT-2026-00007');
     expect(training.mesInscriptions).toHaveBeenCalledTimes(1);
     expect(evaluation.mesTentatives).toHaveBeenCalledTimes(1);
+  });
+
+  it('permet de quitter une session à venir, mais ni une session annulée ni une session passée', () => {
+    const base = {
+      inscriptionId: 'a', sessionId: 'session-a', formationId: 'formation-a', formationTitre: 'Secourisme',
+      prerequis: '', dateDebut: '2099-12-10T09:00:00Z', capacite: 18, inscritLe: '2026-12-01T08:00:00Z', lieu: 'Salle B',
+    };
+    training.mesInscriptions.mockReturnValue(of(page([
+      base, { ...base, inscriptionId: 'b', sessionAnnuleeLe: '2026-12-02T08:00:00Z' },
+      { ...base, inscriptionId: 'c', dateDebut: '2020-01-01T09:00:00Z' },
+    ])));
+    creer();
+    const panneau = fixture.nativeElement.querySelector('#panneau-espace-inscriptions') as HTMLElement;
+    expect(panneau.textContent).toContain('Session annulée');
+    expect(panneau.textContent).toContain('Salle B');
+    const boutons = Array.from(panneau.querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'Se désinscrire');
+    expect(boutons).toHaveLength(1);
+    boutons[0].click();
+    expect(training.desinscrire).toHaveBeenCalledWith('session-a');
+    expect(training.mesInscriptions).toHaveBeenCalledTimes(2);
   });
 });

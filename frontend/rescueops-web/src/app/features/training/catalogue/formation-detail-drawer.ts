@@ -4,7 +4,9 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/ui/toast.service';
+import { Confirm } from '../../../core/ui/confirm';
 import { TrainingApi } from '../api/training.api';
+import { sessionCommencee } from '../shared/libelles';
 import { FormationResponse, InscriptionHistoriqueResponse, SessionFormationResponse } from '../data/training.models';
 
 export interface FormationDetailData {
@@ -28,6 +30,9 @@ export interface FormationDetailData {
       <section class="description" aria-label="Présentation">
         <h3>Prérequis</h3>
           <p>{{ formation().prerequis }}</p>
+        @if (formation().prerequisFormationTitre) {
+          <p><strong>Certification exigée :</strong> {{ formation().prerequisFormationTitre }}</p>
+        }
         @if (formation().niveauSimulation !== null) {
           <span class="chip-static">Niveau de simulation {{ formation().niveauSimulation }}</span>
         }
@@ -61,12 +66,18 @@ export interface FormationDetailData {
                     <div class="eyebrow">Début</div>
                     <time class="date mono" [attr.datetime]="session.dateDebut">{{ session.dateDebut | date: 'EEE d MMM y · HH:mm' }}</time>
                   </div>
-                  @if (session.placesRestantes === 0) {
-                    <span class="tag tag-danger">COMPLÈTE</span>
+                  @if (session.annuleeLe) {
+                    <span class="tag tag-danger">Annulée</span>
+                  } @else if (commencee(session)) {
+                    <span class="tag">Commencée</span>
+                  } @else if (session.placesRestantes === 0) {
+                    <span class="tag tag-danger">Complète</span>
                   } @else {
                     <span class="tag tag-ok">{{ session.placesRestantes }} place{{ session.placesRestantes === 1 ? '' : 's' }}</span>
                   }
                 </div>
+                @if (session.dateFin) { <p class="hint">Fin : {{ session.dateFin | date: 'EEE d MMM y · HH:mm' }}</p> }
+                @if (session.lieu) { <p class="hint">Lieu : {{ session.lieu }}</p> }
                 <div class="capacity">
                   <span>{{ session.inscrits }} inscrit{{ session.inscrits === 1 ? '' : 's' }}</span>
                   <span>Capacité {{ session.capacite }}</span>
@@ -75,21 +86,24 @@ export interface FormationDetailData {
                 @if (isApprenant()) {
                   @if (estInscrit(session.id)) {
                     <span class="tag tag-ok status">Vous êtes inscrit</span>
-                  } @else {
+                    @if (ouverte(session)) {
+                      <button type="button" class="btn btn-outline unenroll" [disabled]="inscriptionEnCours(session.id)" (click)="desinscrire(session)">Se désinscrire</button>
+                    }
+                  } @else if (ouverte(session)) {
                     <button type="button" class="btn btn-primary enroll" [disabled]="session.placesRestantes === 0 || inscriptionEnCours(session.id)"
                             [attr.aria-busy]="inscriptionEnCours(session.id)" (click)="inscrire(session)">
                       @if (inscriptionEnCours(session.id)) { Inscription en cours… } @else { S’inscrire }
                     </button>
                   }
                 } @else {
-                  <p class="hint">L’inscription à une session est réservée au rôle APPRENANT.</p>
+                  <p class="hint">L’inscription est réservée aux apprenants.</p>
                 }
               </article>
             }
           </div>
         }
         @if (inscriptionsPartielles()) {
-          <p class="hint">La liste personnelle affiche les 100 inscriptions les plus récentes. Le serveur vérifie aussi les doublons lors de l’inscription.</p>
+          <p class="hint">Seules vos 100 inscriptions les plus récentes sont prises en compte ici.</p>
         }
       </section>
     </aside>
@@ -123,7 +137,7 @@ export interface FormationDetailData {
     .session:hover { transform: none; box-shadow: none; }
     .date { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; }
     .capacity { display: flex; justify-content: space-between; gap: 10px; color: var(--text-2); font-size: 12px; }
-    .enroll { justify-content: center; width: 100%; }
+    .enroll, .unenroll { justify-content: center; width: 100%; }
     .status { justify-self: start; }
     .hint { color: var(--text-2); font-size: 12px; }
     .state { padding: 18px; color: var(--text-2); text-align: center; }
@@ -141,6 +155,8 @@ export class FormationDetailDrawer {
   private readonly api = inject(TrainingApi);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(Confirm);
+  protected readonly commencee = sessionCommencee;
 
   protected readonly sessions = signal<SessionFormationResponse[]>([]);
   protected readonly formation = signal(this.data.formation);
@@ -177,8 +193,33 @@ export class FormationDetailDrawer {
     return this.enCours().has(sessionId);
   }
 
+  protected ouverte(session: SessionFormationResponse): boolean {
+    return !session.annuleeLe && !sessionCommencee(session);
+  }
+
+  protected desinscrire(session: SessionFormationResponse): void {
+    if (!this.estInscrit(session.id) || this.inscriptionEnCours(session.id)) return;
+    this.confirm.demander({
+      titre: 'Se désinscrire de cette session ?',
+      texte: 'Votre place sera libérée pour un autre apprenant.',
+      action: 'Se désinscrire',
+    }).subscribe((reponse) => {
+      if (reponse === null) return;
+      this.enCours.update((current) => new Set(current).add(session.id));
+      this.actualisation.set(true);
+      this.api.desinscrire(session.id).subscribe({
+        next: () => {
+          this.sessionIdsInscrits.update((current) => new Set([...current].filter((id) => id !== session.id)));
+          this.toast.ok('Désinscription enregistrée.');
+          this.rafraichirApresInscription(session.id);
+        },
+        error: () => { this.retirerEnCours(session.id); this.rafraichirApresConflit(); },
+      });
+    });
+  }
+
   protected inscrire(session: SessionFormationResponse): void {
-    if (!this.isApprenant() || session.placesRestantes <= 0 || this.estInscrit(session.id) || this.inscriptionEnCours(session.id)) return;
+    if (!this.isApprenant() || !this.ouverte(session) || session.placesRestantes <= 0 || this.estInscrit(session.id) || this.inscriptionEnCours(session.id)) return;
     this.enCours.update((current) => new Set(current).add(session.id));
     this.actualisation.set(true);
     this.api.inscrire(session.id).subscribe({

@@ -7,6 +7,7 @@ import { map, Observable, of, switchMap, take } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SimulationApi } from '../api/simulation.api';
 import { TrainingApi } from '../api/training.api';
+import { formationParDefaut } from '../shared/libelles';
 import { ActivatedRoute } from '@angular/router';
 import {
   SimulationExecutionHistoriqueResponse as Execution, SimulationScenarioResumeResponse as Resume,
@@ -106,7 +107,8 @@ export class SimulationsPage {
           return { ...p, content: [...choix.values()] };
         }));
     this.formations.charger(source, liste => {
-      if (liste.content.length) this.choisir(liste.content[0].id);
+      const formation = formationParDefaut(liste.content);
+      if (formation) this.choisir(formation.id);
       if (focus) this.ciblerFormation();
     });
   }

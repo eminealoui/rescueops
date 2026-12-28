@@ -5,7 +5,7 @@
     @if (mode() === 'apprenant') {
       <p>Vos étapes, vos résultats et les conditions de certification de chaque formation inscrite.</p>
     } @else {
-      <p>Suivi des apprenants inscrits à vos formations et des étapes pédagogiques applicables.</p>
+      <p>Suivi des apprenants inscrits à vos formations et des étapes de leur parcours.</p>
     }
   </div>
 </section>
@@ -21,19 +21,19 @@
   <section class="card filters" aria-label="Filtres du suivi formateur" [attr.aria-busy]="chargementFormations() || chargement()">
     <div class="field">
       <label for="progression-formation">Formation</label>
-      <select id="progression-formation" class="input" [value]="formationId()" [disabled]="chargementFormations() || !formations().length" (change)="choisirFormation($event)">
+      <select id="progression-formation" class="input" [disabled]="chargementFormations() || !formations().length" (change)="choisirFormation($event)">
         @for (formation of formations(); track formation.id) {
-          <option [value]="formation.id">{{ formation.titre?.trim() || 'Formation sans titre' }}</option>
+          <option [value]="formation.id" [selected]="formation.id === formationId()">{{ formation.titre?.trim() || 'Formation sans titre' }}</option>
         }
       </select>
     </div>
     <div class="field">
       <label for="progression-etat">État d’avancement · page courante</label>
-      <select id="progression-etat" class="input" [value]="filtre()" (change)="choisirFiltreEvenement($event)">
-        @for (item of filtres; track item.value) { <option [value]="item.value">{{ item.label }}</option> }
+      <select id="progression-etat" class="input" (change)="choisirFiltreEvenement($event)">
+        @for (item of filtres; track item.value) { <option [value]="item.value" [selected]="item.value === filtre()">{{ item.label }}</option> }
       </select>
     </div>
-    <p class="filter-note">Le filtre d’état s’applique aux apprenants de la page reçue par l’API. La pagination et le nombre total restent ceux du serveur.</p>
+    <p class="filter-note">Le filtre porte sur les apprenants de la page affichée.</p>
   </section>
 
   @if (chargementFormations()) {
@@ -41,7 +41,7 @@
   } @else if (erreurFormations()) {
     <div class="card state" role="alert"><p>La liste des formations n’a pas pu être chargée.</p><button type="button" class="btn btn-outline" (click)="reessayer()">Réessayer</button></div>
   } @else if (!formations().length) {
-    <div class="card state">Aucune formation n’est disponible dans votre périmètre.</div>
+    <div class="card state">Vous n’avez pas encore de formation.</div>
   } @else if (chargement()) {
     <div class="card state" role="status" aria-live="polite">Chargement du suivi…</div>
   } @else if (erreur()) {
@@ -95,7 +95,7 @@
             <div class="registrations" aria-label="État des inscriptions">
               <span class="registration-status"><strong>Inscrit</strong></span>
               @for (registration of progress.inscriptions; track registration.sessionId) {
-                <span class="registration-date">Session · {{ registration.dateDebut | date:'d MMM y · HH:mm' }}</span>
+                <span class="registration-date">Session · {{ registration.dateDebut | date:'d MMM y · HH:mm' }}{{ registration.sessionAnnuleeLe ? ' · annulée' : '' }}</span>
               }
             </div>
             <ng-container [ngTemplateOutlet]="detailsProgression" [ngTemplateOutletContext]="{ $implicit: progress }" />
@@ -164,7 +164,7 @@
       <ul>
         @for (condition of progress.certifications; track condition.evaluationId) {
           <li><span>{{ libelleCertification(condition.statut) }}</span>
-            @if (condition.valideJusquAu) { <time [attr.datetime]="condition.valideJusquAu">Valide jusqu’au {{ condition.valideJusquAu | date:'d MMM y' : 'UTC' }}</time> }
+            @if (condition.valideJusquAu) { <time [attr.datetime]="condition.valideJusquAu">Valide jusqu’au {{ condition.valideJusquAu | date:'d MMM y' }}</time> }
           </li>
         }
       </ul>

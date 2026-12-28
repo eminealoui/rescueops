@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
+import { Confirm } from '../../../core/ui/confirm';
 import { AuthService } from '../../../core/auth/auth.service';
 import { EvaluationApi } from '../api/evaluation.api';
 import { TrainingApi } from '../api/training.api';
@@ -36,7 +37,7 @@ const page = <T>(content: T[], current = 0, total = content.length, size = 12): 
 describe('QuizPage', () => {
   let roles: string[];
   let training: { formationsGestion: ReturnType<typeof vi.fn>; mesInscriptions: ReturnType<typeof vi.fn> };
-  let evaluationApi: { pourFormation: ReturnType<typeof vi.fn>; resultats: ReturnType<typeof vi.fn> };
+  let evaluationApi: { pourFormation: ReturnType<typeof vi.fn>; resultats: ReturnType<typeof vi.fn>; gestion: ReturnType<typeof vi.fn>; changerActivation: ReturnType<typeof vi.fn> };
   let dialog: { open: ReturnType<typeof vi.fn> };
   let fixture: ComponentFixture<QuizPage>;
   let requestedFormationId: string | null;
@@ -51,6 +52,8 @@ describe('QuizPage', () => {
     evaluationApi = {
       pourFormation: vi.fn(() => of([evaluation])),
       resultats: vi.fn(() => of(page<EvaluationResultatResponse>([]))),
+      gestion: vi.fn(() => of({ id: evaluation.id, formationId: formation.id, scoreMinimal: 70, tentativesMax: null, active: true, nombreTentatives: 1, questions: [] })),
+      changerActivation: vi.fn(() => of({})),
     };
     dialog = { open: vi.fn(() => ({ closed: of(undefined) })) };
     await TestBed.configureTestingModule({
@@ -62,6 +65,7 @@ describe('QuizPage', () => {
         { provide: TrainingApi, useValue: training },
         { provide: EvaluationApi, useValue: evaluationApi },
         { provide: Dialog, useValue: dialog },
+        { provide: Confirm, useValue: { demander: vi.fn(() => of('')) } },
         { provide: Overlay, useValue: { position: () => ({ global: () => ({ right: () => ({ top: () => ({}) }) }) }) } },
       ],
     }).compileComponents();
@@ -126,7 +130,7 @@ describe('QuizPage', () => {
     evaluationApi.pourFormation.mockReturnValue(of([{ ...evaluation, scoreMinimal: 100 }, quatreQuestions]));
     const f = creer();
     const root: HTMLElement = f.nativeElement;
-    const buttons = root.querySelectorAll<HTMLButtonElement>('.evaluation-card .card-actions button:last-child');
+    const buttons = root.querySelectorAll<HTMLButtonElement>('.evaluation-card .card-actions [data-action="resultats"]');
     buttons[1].click();
     f.detectChanges();
     await f.whenStable();
@@ -162,7 +166,7 @@ describe('QuizPage', () => {
     evaluationApi.resultats.mockReturnValueOnce(lente).mockReturnValueOnce(of(page([tentative])));
     const f = creer();
     const root: HTMLElement = f.nativeElement;
-    const buttons = root.querySelectorAll<HTMLButtonElement>('.evaluation-card .card-actions button:last-child');
+    const buttons = root.querySelectorAll<HTMLButtonElement>('.evaluation-card .card-actions [data-action="resultats"]');
     buttons[0].click();
     f.detectChanges();
     expect(root.querySelector('.results-section')?.getAttribute('aria-busy')).toBe('true');
@@ -184,7 +188,7 @@ describe('QuizPage', () => {
     evaluationApi.resultats.mockReturnValue(attente);
     const f = creer();
     const root: HTMLElement = f.nativeElement;
-    root.querySelector<HTMLButtonElement>('.evaluation-card:last-child .card-actions button:last-child')!.click();
+    root.querySelector<HTMLButtonElement>('.evaluation-card:last-child .card-actions [data-action="resultats"]')!.click();
     f.detectChanges();
     expect(attente.observed).toBe(true);
 
@@ -245,5 +249,32 @@ describe('QuizPage', () => {
     instance.chargerInscriptions(0); f.detectChanges();
     expect(f.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
     expect(f.nativeElement.textContent).toContain('Réessayer');
+  });
+
+  it('ne modifie pas un QCM déjà passé et permet de le désactiver', () => {
+    const f = creer();
+    const bouton = (texte: string) => Array.from<HTMLButtonElement>(f.nativeElement.querySelectorAll('.evaluation-card button')).find((b) => b.textContent?.trim() === texte)!;
+    bouton('Modifier').click(); f.detectChanges();
+    expect(f.nativeElement.querySelector('app-training-evaluation-create-form')).toBeNull();
+    bouton('Désactiver').click();
+    expect(evaluationApi.changerActivation).toHaveBeenCalledWith(evaluation.id, false);
+  });
+
+  it('bloque le QCM quand l’apprenant n’a plus de tentative', () => {
+    roles = ['APPRENANT'];
+    requestedFormationId = formation.id;
+    evaluationApi.pourFormation.mockReturnValue(of([{ ...evaluation, tentativesMax: 2, tentativesRestantes: 0 }]));
+    const f = creer();
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('0 tentative(s) restante(s) sur 2');
+    expect((f.nativeElement.querySelector('.evaluation-card .btn-primary') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('ouvre la première formation publiée et l’affiche réellement dans la liste', () => {
+    const archivee: FormationResponse = { ...formation, id: 'formation-z', titre: 'Ancienne', statut: 'ARCHIVEE' };
+    training.formationsGestion.mockReturnValue(of(page([archivee, formation])));
+    const f = creer();
+    expect(evaluationApi.pourFormation).toHaveBeenCalledWith(formation.id);
+    expect((f.nativeElement.querySelector('#quiz-management-formation') as HTMLSelectElement).value).toBe(formation.id);
   });
 });

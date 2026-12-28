@@ -6,24 +6,28 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, linke
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Observable, defer, map, shareReplay } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ERREUR_GEREE } from '../../../core/http/error.interceptor';
+import { formationParDefaut } from '../shared/libelles';
+import { Confirm } from '../../../core/ui/confirm';
+import { ToastService } from '../../../core/ui/toast.service';
 import { CertificationApi } from '../api/certification.api';
 import { TrainingApi } from '../api/training.api';
-import { CertificationResponse, FormationResponse, TrainingPageResponse } from '../data/training.models';
+import { CertificationResponse, CertificationVerificationResponse, FormationResponse, TrainingPageResponse } from '../data/training.models';
 import { TrainingPagination } from '../shared/training-pagination';
-import { UUID, erreurCertification, formaterDateCivile } from './certification-validation';
+import { NUMERO_CERTIFICAT, erreurCertification, formaterDateCivile } from './certification-validation';
 import { DelivranceDrawer } from './delivrance-drawer';
 
 const TAILLE = 12;
 type Consultation =
   | { mode: 'gestion'; formationId: string; page: number }
   | { mode: 'personnel'; titulaire: string; page: number }
-  | { mode: 'verification'; titulaire: string };
+  | { mode: 'verification'; numero: string };
 
 interface Liste {
   certificats: CertificationResponse[];
+  verification?: CertificationVerificationResponse;
   page?: TrainingPageResponse<CertificationResponse>;
 }
 
@@ -42,21 +46,26 @@ export class CertificationsPage {
   private readonly router = inject(Router);
   private readonly dialog = inject(Dialog);
   private readonly overlay = inject(Overlay);
+  private readonly confirm = inject(Confirm);
+  private readonly toast = inject(ToastService);
   private readonly destruction = inject(DestroyRef);
 
-  protected readonly erreur = erreurCertification;
+  protected readonly erreur = (erreur: unknown): string =>
+    this.mode() === 'verification' && erreur instanceof HttpErrorResponse && erreur.status === 404
+      ? 'Aucun certificat ne porte ce numéro.' : erreurCertification(erreur);
   protected readonly dateCivile = formaterDateCivile;
   protected readonly espaces = computed(() => ([
     { id: 'gestion', libelle: 'Par formation', autorise: this.auth.hasRole('FORMATEUR') || this.auth.hasRole('ADMIN') },
     { id: 'personnel', libelle: 'Mes certifications', autorise: this.auth.hasRole('APPRENANT') },
-    { id: 'verification', libelle: 'Vérifier un titulaire', autorise: this.auth.hasRole('GESTIONNAIRE_RESSOURCES') || this.auth.hasRole('ADMIN') },
+    { id: 'verification', libelle: 'Vérifier un certificat', autorise: this.auth.hasAnyRole(['GESTIONNAIRE_RESSOURCES', 'FORMATEUR', 'ADMIN']) },
   ] as const).filter(m => m.autorise));
   protected readonly mode = linkedSignal<Consultation['mode'] | undefined>(() => this.espaces()[0]?.id);
 
-  protected readonly identifiant = new FormControl('', {
-    nonNullable: true, validators: [Validators.required, Validators.pattern(UUID)],
+  protected readonly saisieNumero = new FormControl('', {
+    nonNullable: true, validators: [Validators.required, Validators.pattern(NUMERO_CERTIFICAT)],
   });
-  protected readonly titulaire = signal<string | undefined>(undefined);
+  protected readonly numeroCherche = signal<string | undefined>(undefined);
+  protected readonly revocationEnCours = signal<string | null>(null);
   protected readonly pageFormations = signal(0);
   protected readonly telechargementPdf = signal<string | null>(null);
   protected readonly erreurPdf = signal<{ id: string; message: string } | null>(null);
@@ -66,7 +75,7 @@ export class CertificationsPage {
     stream: ({ params }) => this.training.formationsGestion(params, TAILLE, this.contexteErreurLocale()),
   });
   protected readonly formation = linkedSignal<FormationResponse | undefined>(() =>
-    this.formations.hasValue() ? this.formations.value().content[0] : undefined);
+    this.formations.hasValue() ? formationParDefaut(this.formations.value().content) : undefined);
   protected readonly pageCertificats = signal(0);
   protected readonly consultation = computed<Consultation | undefined>(() => {
     const page = this.pageCertificats();
@@ -80,8 +89,8 @@ export class CertificationsPage {
         return titulaire ? { mode: 'personnel', titulaire, page } : undefined;
       }
       case 'verification': {
-        const titulaire = this.titulaire();
-        return titulaire ? { mode: 'verification', titulaire } : undefined;
+        const numero = this.numeroCherche();
+        return numero ? { mode: 'verification', numero } : undefined;
       }
       default: return undefined;
     }
@@ -94,16 +103,6 @@ export class CertificationsPage {
   protected readonly liste = computed(() => this.certifications.hasValue() ? this.certifications.value() : undefined);
   protected readonly valides = computed(() => this.liste()?.certificats.filter(c => c.valide).length ?? 0);
 
-  // Les certificats portent un identifiant de formation. Une lecture du catalogue suffit pour tous les titres publiés.
-  private readonly catalogue = defer(() => this.training.formationsPubliees()).pipe(
-    map(formations => new Map(formations.map(f => [f.id, f.titre?.trim()]))),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-  private readonly titres = rxResource({
-    params: () => this.mode() !== 'gestion' && this.liste()?.certificats.length ? true : undefined,
-    stream: () => this.catalogue,
-  });
-
   constructor() {
     this.destruction.onDestroy(() => {
       for (const [url, timer] of this.urlsPdfEnAttente) {
@@ -112,12 +111,12 @@ export class CertificationsPage {
       }
       this.urlsPdfEnAttente.clear();
     });
-    this.identifiant.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.titulaire.set(undefined));
+    this.saisieNumero.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.numeroCherche.set(undefined));
   }
 
   protected changerMode(mode: Consultation['mode']): void {
     if (this.mode() === mode || !this.espaces().some(m => m.id === mode)) return;
-    this.identifiant.reset();
+    this.saisieNumero.reset();
     this.pageFormations.set(0);
     this.pageCertificats.set(0);
     this.mode.set(mode);
@@ -133,18 +132,44 @@ export class CertificationsPage {
 
   protected rechercher(): void {
     if (this.mode() !== 'verification') return;
-    const id = this.identifiant.value.trim().toLowerCase();
-    if (id !== this.identifiant.value) this.identifiant.setValue(id);
-    this.identifiant.markAsTouched();
-    if (this.identifiant.invalid) return;
-    if (this.titulaire() === id) this.certifications.reload();
-    else this.titulaire.set(id);
+    const id = this.saisieNumero.value.trim().toUpperCase();
+    if (id !== this.saisieNumero.value) this.saisieNumero.setValue(id);
+    this.saisieNumero.markAsTouched();
+    if (this.saisieNumero.invalid) return;
+    if (this.numeroCherche() === id) this.certifications.reload();
+    else this.numeroCherche.set(id);
   }
 
-  protected titre(id: string): string {
-    const formation = this.formation();
-    const titre = formation?.id === id ? formation.titre : this.titres.hasValue() ? this.titres.value().get(id) : null;
-    return titre?.trim() || 'Formation · ' + id;
+  protected titre(certification: CertificationResponse): string {
+    return certification.formationTitre?.trim() || 'Formation sans titre';
+  }
+
+  protected etat(certification: CertificationResponse): string {
+    return certification.revoqueeLe ? 'Révoquée' : certification.valide ? 'Valide' : 'Expirée';
+  }
+
+  protected revoquer(certification: CertificationResponse): void {
+    if (this.mode() !== 'gestion' || certification.revoqueeLe || this.revocationEnCours()) return;
+    this.confirm.demander({
+      titre: 'Révoquer cette certification ?',
+      texte: `${certification.titulaireDisplayName?.trim() || 'Le titulaire'} ne pourra plus s’en prévaloir. Cette action est définitive.`,
+      action: 'Révoquer', danger: true, champ: 'Motif (obligatoire)',
+    }).subscribe((motif) => {
+      if (motif === null) return;
+      if (!motif) {
+        this.toast.danger('Indiquez le motif de la révocation.');
+        return;
+      }
+      this.revocationEnCours.set(certification.id);
+      this.api.revoquer(certification.id, motif).subscribe({
+        next: () => {
+          this.revocationEnCours.set(null);
+          this.toast.ok('Certification révoquée.');
+          this.certifications.reload();
+        },
+        error: () => this.revocationEnCours.set(null),
+      });
+    });
   }
 
   protected ouvrirDelivrance(): void {
@@ -174,7 +199,7 @@ export class CertificationsPage {
           this.erreurPdf.set({ id: certification.id, message: 'Le document reçu ne peut pas être téléchargé.' });
           return;
         }
-        this.declencherTelechargement(pdf, certification.id);
+        this.declencherTelechargement(pdf, certification.numero ?? certification.id);
       },
       error: (erreur: unknown) => {
         const status = erreur instanceof HttpErrorResponse ? erreur.status : -1;
@@ -193,11 +218,11 @@ export class CertificationsPage {
     });
   }
 
-  private declencherTelechargement(pdf: Blob, certificationId: string): void {
+  private declencherTelechargement(pdf: Blob, reference: string): void {
     const url = URL.createObjectURL(pdf);
     const lien = this.document.createElement('a');
     lien.href = url;
-    lien.download = `certificat-rescueops-${certificationId}.pdf`;
+    lien.download = `certificat-rescueops-${reference}.pdf`;
     lien.hidden = true;
     this.document.body.appendChild(lien);
     lien.click();
@@ -211,12 +236,8 @@ export class CertificationsPage {
 
   private consulter(choix: Consultation): Observable<Liste> {
     if (choix.mode === 'verification') {
-      return this.api.certificationsValides(choix.titulaire, this.contexteErreurLocale()).pipe(map(certificats => {
-        if (certificats.some(c => c.titulaireUserId !== choix.titulaire || !c.valide)) {
-          throw new Error('Résultats de vérification inattendus');
-        }
-        return { certificats };
-      }));
+      return this.api.verifierNumero(choix.numero, this.contexteErreurLocale())
+        .pipe(map(verification => ({ certificats: [], verification })));
     }
     const source = choix.mode === 'gestion'
       ? this.api.pourFormation(choix.formationId, choix.page, TAILLE, this.contexteErreurLocale())

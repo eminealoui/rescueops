@@ -236,7 +236,7 @@ describe('DelivranceDrawer', () => {
   it('ne propose pas de titulaire dont l’identifiant est incompatible avec le DTO de création', async () => {
     evaluations.resultats.mockReturnValueOnce(of(page([{ ...reussite, apprenantUserId: 'invalide' }])));
     await creer();
-    expect(el.textContent).toContain('incompatible avec la délivrance');
+    expect(el.textContent).toContain('ne peut pas recevoir de certification');
     expect(el.querySelector<HTMLInputElement>('input[type="radio"]')?.disabled).toBe(true);
     expect(envoyer().disabled).toBe(true);
   });

@@ -65,13 +65,7 @@
         } @empty { <p class="muted">Aucune action pour le moment.</p> }
       </section>
     } @empty { <p class="muted">Aucune situation dans ce brouillon.</p> }
-    <details>
-      <summary>Références techniques</summary>
-      <p class="mono">Formation · {{ detail.formationId }}</p>
-      <p class="mono">Scénario · {{ detail.scenarioKey }}</p>
-      <p class="mono">Révision · {{ detail.id }}</p>
-      <p>Créateur · {{ detail.creeParDisplayName?.trim() || 'Identité indisponible' }}</p>
-    </details>
+      <p>Créé par · {{ detail.creeParDisplayName?.trim() || 'Identité indisponible' }}</p>
   }
 </div>
 

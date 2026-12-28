@@ -461,7 +461,7 @@ export class StatistiquesPage implements OnInit {
       ).pipe(map((bytes) => ({ bytes, response, nombreFormations: formations.length })))),
       tap(({ bytes, response, nombreFormations }) => {
         this.telechargerExcel(bytes, `rescueops-statistiques_${response.periode.du}_${response.periode.au}.xlsx`);
-        this.confirmationExport.set(`${this.nombre(nombreFormations)} formation(s) exportée(s) dans le classeur Excel. Les pages API ne constituent pas un instantané transactionnel.`);
+        this.confirmationExport.set(`${this.nombre(nombreFormations)} formation(s) exportée(s) dans le classeur Excel.`);
       }),
       catchError(() => {
         this.erreurExport.set('La création du classeur Excel a échoué ou une page a changé pendant le chargement. Aucun fichier incomplet n’a été téléchargé; réessayez avec les mêmes filtres.');
@@ -498,7 +498,7 @@ export class StatistiquesPage implements OnInit {
       tap(({ response, formations }) => {
         const fichier = construireExportCsv(response, formations).details;
         this.telechargerCsv(fichier);
-        this.confirmationExport.set(`${formations.length} formation(s) exportée(s) dans un seul fichier. Les pages API ne forment pas un instantané transactionnel.`);
+        this.confirmationExport.set(`${formations.length} formation(s) exportée(s) dans un seul fichier.`);
       }),
       catchError(() => {
         this.erreurExport.set('L’export du détail a échoué ou les pages ont changé pendant le chargement. Aucun fichier incomplet n’a été téléchargé; réessayez avec les mêmes filtres.');

@@ -23,7 +23,7 @@ export type HistoriqueDetailData =
       @if (chargement()) {
         <div class="card state" role="status" aria-live="polite">Chargement du détail…</div>
       } @else if (erreur()) {
-        <div class="card state" role="alert"><p>Le détail n’a pas pu être chargé. Le message de l’API est présenté par la notification commune.</p><button type="button" class="btn btn-outline" (click)="charger()">Réessayer</button></div>
+        <div class="card state" role="alert"><p>Le détail n’a pas pu être chargé.</p><button type="button" class="btn btn-outline" (click)="charger()">Réessayer</button></div>
       } @else if (data.type === 'inscription') {
         @if (session(); as detail) {
         <section class="detail-body" aria-label="Détail de l’inscription">
@@ -31,19 +31,14 @@ export type HistoriqueDetailData =
           @if (data.inscription.prerequis.trim()) { <p class="secondary"><span class="label">Prérequis</span>{{ data.inscription.prerequis }}</p> }
           <dl class="facts">
             <div><dt>Début de session</dt><dd><time class="mono" [attr.datetime]="detail.dateDebut">{{ detail.dateDebut | date: 'EEE d MMM y · HH:mm' }}</time></dd></div>
+            @if (detail.dateFin) { <div><dt>Fin</dt><dd><time class="mono" [attr.datetime]="detail.dateFin">{{ detail.dateFin | date: 'EEE d MMM y · HH:mm' }}</time></dd></div> }
+            @if (detail.lieu) { <div><dt>Lieu</dt><dd>{{ detail.lieu }}</dd></div> }
+            @if (detail.annuleeLe) { <div><dt>État</dt><dd>Session annulée</dd></div> }
             <div><dt>Inscrit le</dt><dd><time class="mono" [attr.datetime]="data.inscription.inscritLe">{{ data.inscription.inscritLe | date: 'EEE d MMM y · HH:mm' }}</time></dd></div>
             <div><dt>Capacité</dt><dd>{{ detail.capacite }}</dd></div>
             <div><dt>Inscrits</dt><dd>{{ detail.inscrits }}</dd></div>
             <div><dt>Places restantes</dt><dd>{{ detail.placesRestantes }}</dd></div>
           </dl>
-          <details class="technical-reference">
-            <summary>Références techniques</summary>
-            <dl class="technical-identifiers">
-              <div><dt>Inscription</dt><dd><code class="mono uuid-value">{{ data.inscription.inscriptionId }}</code></dd></div>
-              <div><dt>Session</dt><dd><code class="mono uuid-value">{{ detail.id }}</code></dd></div>
-              <div><dt>Formation</dt><dd><code class="mono uuid-value">{{ data.inscription.formationId }}</code></dd></div>
-            </dl>
-          </details>
         </section>
         }
       } @else {
@@ -55,16 +50,7 @@ export type HistoriqueDetailData =
             <div><dt>Commencée le</dt><dd><time class="mono" [attr.datetime]="detail.commenceeLe">{{ detail.commenceeLe | date: 'EEE d MMM y · HH:mm' }}</time></dd></div>
             @if (detail.termineeLe) { <div><dt>Terminée le</dt><dd><time class="mono" [attr.datetime]="detail.termineeLe">{{ detail.termineeLe | date: 'EEE d MMM y · HH:mm' }}</time></dd></div> }
           </dl>
-          <details class="technical-reference">
-            <summary>Références techniques</summary>
-            <dl class="technical-identifiers">
-              <div><dt>Exécution</dt><dd><code class="mono uuid-value">{{ detail.id }}</code></dd></div>
-              <div><dt>Scénario</dt><dd><code class="mono uuid-value">{{ detail.scenarioKey }}</code></dd></div>
-              <div><dt>Révision</dt><dd><code class="mono uuid-value">{{ detail.scenarioRevisionId }}</code></dd></div>
-              <div><dt>Formation</dt><dd><code class="mono uuid-value">{{ detail.formationId }}</code></dd></div>
-            </dl>
-          </details>
-          <div class="score-row"><span class="label">Score retourné</span>
+          <div class="score-row"><span class="label">Score</span>
             @if (detail.scoreSur100 !== null) { <span class="num score">{{ detail.scoreSur100 | number: '1.2-2' }}<small>/100</small></span> }
             @else { <span class="mono secondary">—</span> }
           </div>
@@ -101,14 +87,10 @@ export type HistoriqueDetailData =
     .facts { display: grid; gap: 10px; margin: 0; }
     .facts > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; min-width: 0; }
     .facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
-    .technical-reference { border-top: 1px solid var(--line); padding-top: 9px; color: var(--text-2); font-size: 12px; }
-    .technical-reference summary { width: fit-content; cursor: pointer; color: var(--text-2); }
-    .technical-reference summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: var(--radius-sm); }
     .technical-identifiers { display: grid; gap: 8px; margin: 10px 0 0; }
     .technical-identifiers > div { display: grid; grid-template-columns: minmax(72px, .6fr) minmax(0, 1.4fr); align-items: start; gap: 8px; min-width: 0; }
     .technical-identifiers dt { color: var(--text-3); font-size: 11px; }
     .technical-identifiers dd { margin: 0; min-width: 0; }
-    .uuid-value { display: block; color: var(--text-2); font-size: 11px; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
     .status-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .tag-ok { color: var(--text); }
     .tag-ok::before { background: var(--ok); }

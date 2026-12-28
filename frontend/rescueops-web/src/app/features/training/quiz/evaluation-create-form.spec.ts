@@ -11,12 +11,12 @@ const formation: FormationResponse = { id: 'formation-a', titre: 'Gestes de seco
 const response: EvaluationResponse = { id: 'evaluation-a', formationId: formation.id, scoreMinimal: 60, creeLe: '2026-12-02T10:00:00Z', questions: [] };
 
 describe('EvaluationCreateForm', () => {
-  let api: { creer: ReturnType<typeof vi.fn> };
+  let api: Record<'creer' | 'modifier', ReturnType<typeof vi.fn>>;
   let toast: { ok: ReturnType<typeof vi.fn> };
   let fixture: ComponentFixture<EvaluationCreateForm>;
 
   beforeEach(async () => {
-    api = { creer: vi.fn(() => of(response)) };
+    api = { creer: vi.fn(() => of(response)), modifier: vi.fn(() => of(response)) };
     toast = { ok: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [EvaluationCreateForm],
@@ -91,10 +91,10 @@ describe('EvaluationCreateForm', () => {
     component.soumettre();
     expect(api.creer).toHaveBeenCalledTimes(1);
     expect(api.creer).toHaveBeenCalledWith('formation-a', {
-      scoreMinimal: 70,
+      scoreMinimal: 70, tentativesMax: null,
       questions: [{ enonce: 'Quelle action ?', options: [{ texte: 'Option correcte', correcte: true }, { texte: 'Option incorrecte', correcte: false }] }],
     });
-    expect(toast.ok).toHaveBeenCalledWith('Évaluation créée.');
+    expect(toast.ok).toHaveBeenCalledWith('QCM créé.');
     expect(f.nativeElement.querySelector('#quiz-min-score')).not.toBeNull();
   });
 
@@ -114,5 +114,19 @@ describe('EvaluationCreateForm', () => {
     api.creer.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'Seuil invalide.' } })));
     component.soumettre(); f.detectChanges();
     expect(f.nativeElement.querySelector('[role="alert"]').textContent).toContain('Seuil invalide.');
+  });
+
+  it('recharge le corrigé à modifier et enregistre sans créer de second QCM', () => {
+    fixture = TestBed.createComponent(EvaluationCreateForm);
+    fixture.componentRef.setInput('formation', formation);
+    const questions = [{ enonce: 'Quel numéro ?', options: [{ texte: '198', correcte: true }, { texte: '000', correcte: false }] }];
+    fixture.componentRef.setInput('edition', { id: 'evaluation-a', formationId: formation.id, scoreMinimal: 60, tentativesMax: 2, active: true, nombreTentatives: 0, questions });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Modifier le QCM');
+    fixture.componentInstance['form'].controls.tentativesMax.setValue(3);
+    fixture.componentInstance['soumettre']();
+    expect(api.modifier).toHaveBeenCalledWith('evaluation-a', { scoreMinimal: 60, tentativesMax: 3, questions });
+    expect(api.creer).not.toHaveBeenCalled();
+    expect(toast.ok).toHaveBeenCalledWith('QCM modifié.');
   });
 });

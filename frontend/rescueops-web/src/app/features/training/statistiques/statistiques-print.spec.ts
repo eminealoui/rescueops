@@ -48,13 +48,13 @@ describe('document isolé du rapport statistique', () => {
     expect((html.match(/class="kpi"/g) ?? []).length).toBe(6);
     expect((html.match(/class="formation-name"/g) ?? []).length).toBe(14);
     expect((html.match(/class="analysis-page"/g) ?? []).length).toBe(2);
-    expect(html).toContain('Aucun intervalle temporel n’a été retourné par l’API');
+    expect(html).toContain('Aucune donnée pour cette période');
     expect(html).toContain('thead { display: table-header-group; }');
     expect(html).toContain('table-layout: fixed; border-collapse: collapse; font-size: 7pt;');
     expect(html.match(/break-before: page; page-break-before: always;/g)).toHaveLength(2);
     expect(html).toContain('Réussite QCM (%)');
     expect(html).toContain('Délivrées sur la période');
-    expect(html).toContain('Stock valide à la date du calcul');
+    expect(html).toContain('En cours de validité');
     expect(html).toContain('aria-label="Répartition du catalogue, 14 formations au total"');
     expect(html).not.toContain('<script');
     expect(html).not.toContain('echarts');
@@ -74,7 +74,7 @@ describe('document isolé du rapport statistique', () => {
     expect(evolutionIndex).toBeGreaterThan(-1);
     expect(evolutionIndex).toBeLessThan(analyseIndex);
     expect(analyseIndex).toBeLessThan(tableIndex);
-    expect(evolutionSvg).toContain('aria-label="Évolution des inscriptions sur 53 intervalles API"');
+    expect(evolutionSvg).toContain('aria-label="Évolution des inscriptions sur 53 intervalles"');
     expect((evolutionSvg.match(/class="time-value/g) ?? []).length).toBe(53);
     expect((evolutionSvg.match(/class="time-value time-zero"/g) ?? []).length).toBe(8);
     expect(evolutionSvg).toContain('<desc>1 mai : 0; 2 mai : 1; 3 mai : 2;');
@@ -90,7 +90,7 @@ describe('document isolé du rapport statistique', () => {
     expect(html).toContain('Réussis :</b> 0');
     expect(html).toContain('Taux :</b> 0 %');
     expect(html).toContain('Score :</b> —');
-    expect(html).toContain('Stock valide au calcul :</b> 3');
+    expect(html).toContain('En cours de validité :</b> 3');
   });
 
   it('n’invente pas de pourcentage quand le catalogue est vide', () => {

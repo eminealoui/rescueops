@@ -243,7 +243,7 @@ export function optionsCertifications(
   return {
     animation: false,
     color: [palette.cyan, palette.warning],
-    aria: { show: true, description: `Comparaison séparée des certifications délivrées sur la période et du stock valide à la date du calcul, pour ${names.length} formations de la page courante. Ces mesures n'ont pas le même périmètre temporel et ne forment pas un total commun.` },
+    aria: { show: true, description: `Comparaison séparée des certifications délivrées sur la période et des certifications en cours de validité, pour ${names.length} formations de la page courante. Ces mesures n'ont pas le même périmètre temporel et ne forment pas un total commun.` },
     tooltip: {
       trigger: 'axis', confine: true, axisPointer: { type: 'shadow' },
       formatter: (parameters: unknown) => tooltipComparaison(parameters, (_seriesName, value) => value === null ? 'Non calculable' : numberFr.format(value)),
@@ -262,7 +262,7 @@ export function optionsCertifications(
     },
     series: [
       { name: 'Délivrées sur la période', type: 'bar', barMaxWidth: 16, data: formations.map((item) => item.certifications.delivreesSurPeriode), label: { show: true, position: 'right', distance: 6, color: palette.text, fontSize: 11, fontWeight: 600, formatter: formatteurValeurBarre }, emphasis: { focus: 'series' } },
-      { name: 'Stock valide à la date du calcul', type: 'bar', barMaxWidth: 16, data: formations.map((item) => item.certifications.validesALaDateDuCalcul), label: { show: true, position: 'right', distance: 6, color: palette.text, fontSize: 11, fontWeight: 600, formatter: formatteurValeurBarre }, emphasis: { focus: 'series' } },
+      { name: 'En cours de validité', type: 'bar', barMaxWidth: 16, data: formations.map((item) => item.certifications.validesALaDateDuCalcul), label: { show: true, position: 'right', distance: 6, color: palette.text, fontSize: 11, fontWeight: 600, formatter: formatteurValeurBarre }, emphasis: { focus: 'series' } },
     ],
   };
 }
@@ -278,7 +278,7 @@ export function intervalLabel(point: StatistiquesPointSerie, long = false): stri
 function descriptionEvolution(points: readonly StatistiquesPointSerie[], measures: readonly MesureSerie[]): string {
   if (!points.length || !measures.length) return 'Aucune donnée temporelle disponible.';
   const values = measures.map((measure) => `${measure.label}, ${measure.values.filter((value) => value !== null).length} valeurs calculables sur ${points.length} intervalles`);
-  return `Série temporelle avec ${points.length} intervalles API conservés. ${values.join('; ')}. Zéro et valeur non calculable sont distincts.`;
+  return `Série temporelle avec ${points.length} intervalles. ${values.join('; ')}. Zéro et valeur non calculable sont distincts.`;
 }
 
 interface TooltipParameter {

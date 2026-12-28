@@ -46,14 +46,10 @@
 .score small { margin-left: 4px; font: 500 12px var(--font-ui); color: var(--text-2); }
 .score-unavailable { color: var(--text-2); }
 .record-date { color: var(--text-2); font-size: 11px; }
-.technical-reference { margin-top: auto; border-top: 1px solid var(--line); padding-top: 9px; color: var(--text-2); font-size: 12px; }
-.technical-reference summary { width: fit-content; cursor: pointer; color: var(--text-2); }
-.technical-reference summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: var(--radius-sm); }
 .technical-identifiers { display: grid; gap: 8px; margin: 10px 0 0; }
 .technical-identifiers > div { display: grid; grid-template-columns: minmax(72px, .6fr) minmax(0, 1.4fr); align-items: start; gap: 8px; min-width: 0; }
 .technical-identifiers dt { color: var(--text-3); font-size: 11px; }
 .technical-identifiers dd { margin: 0; min-width: 0; }
-.uuid-value { display: block; color: var(--text-2); font-size: 11px; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .tag-ok { color: var(--text); }
 .tag-ok::before { background: var(--ok); }
 .tag-danger { color: var(--text); }

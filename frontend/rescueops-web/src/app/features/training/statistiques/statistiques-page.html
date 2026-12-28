@@ -3,7 +3,7 @@
     <div>
       <div class="eyebrow">Module 06 · Formations</div>
       <h1>Statistiques des <em>formations</em></h1>
-      <p>Activité et résultats dans votre périmètre autorisé.</p>
+      <p>Activité et résultats des formations que vous suivez.</p>
     </div>
     <div class="actions-rapport" aria-label="Exports et rapport">
       <button type="button" class="btn btn-primary" [disabled]="!requeteActive() || operationExport() !== null" (click)="exporterExcel()">
@@ -28,7 +28,7 @@
 
   @if (donnees(); as applied) {
     <div class="periode-appliquee" aria-live="polite">
-      <strong>{{ portee() }}</strong><span>{{ date(applied.periode.du) }} – {{ date(applied.periode.au) }} · UTC incluses</span>
+      <strong>{{ portee() }}</strong><span>{{ date(applied.periode.du) }} – {{ date(applied.periode.au) }}</span>
       <span>Calculé le {{ date(applied.calculeLe.slice(0, 10)) }}</span>
     </div>
   }
@@ -81,7 +81,7 @@
       <button type="button" class="btn btn-outline" [disabled]="chargement() || operationExport() !== null" (click)="reinitialiserFiltres()">Réinitialiser</button>
     </div>
     <div class="raccourcis-periode">
-      <span class="label-raccourcis">Raccourcis UTC</span>
+      <span class="label-raccourcis">Raccourcis</span>
       <div class="liste-raccourcis" role="group" aria-label="Appliquer une période rapide">
         <button type="button" class="raccourci" [class.actif]="raccourciActif() === 7" [disabled]="chargement() || operationExport() !== null" (click)="appliquerRaccourci(7)">7 jours</button>
         <button type="button" class="raccourci" [class.actif]="raccourciActif() === 30" [disabled]="chargement() || operationExport() !== null" (click)="appliquerRaccourci(30)">30 jours</button>
@@ -89,7 +89,7 @@
         <button type="button" class="raccourci" [class.actif]="raccourciActif() === 365" [disabled]="chargement() || operationExport() !== null" (click)="appliquerRaccourci(365)">365 jours</button>
       </div>
     </div>
-    <p id="aide-periode" class="aide aide-periode">Dates UTC incluses. La période peut couvrir jusqu’à 366 jours.</p>
+    <p id="aide-periode" class="aide aide-periode">Les deux dates sont incluses (heure UTC). La période peut couvrir jusqu’à 366 jours.</p>
     @if (erreurFiltres(); as validation) {
       <p class="erreur-texte message-filtres" role="alert">{{ validation }}</p>
     }
@@ -108,7 +108,7 @@
   } @else if (donnees(); as response) {
     @let kpi = response.indicateurs;
     @if (response.formations.totalElements === 0) {
-      <p class="card aucun-perimetre" role="status">Aucune formation dans ce périmètre.</p>
+      <p class="card aucun-perimetre" role="status">Aucune formation à afficher.</p>
     }
 
     <section class="indicateurs" aria-label="Indicateurs de la période">
@@ -121,7 +121,7 @@
         </div>
         <strong class="num valeur">{{ nombre(kpi.formations.total) }}</strong>
         <span class="aide">{{ nombre(kpi.formations.creeesSurPeriode) }} créée{{ kpi.formations.creeesSurPeriode === 1 ? '' : 's' }} sur la période</span>
-        <span class="repartition">{{ nombre(kpi.formations.publiees) }} publiées · {{ nombre(kpi.formations.brouillons) }} brouillons · {{ nombre(kpi.formations.archivees) }} archivées</span>
+        <span class="repartition">Publiées : {{ nombre(kpi.formations.publiees) }} · Brouillons : {{ nombre(kpi.formations.brouillons) }} · Archivées : {{ nombre(kpi.formations.archivees) }}</span>
       </article>
 
       <article class="card indicateur">
@@ -176,7 +176,7 @@
         </div>
         <strong class="num valeur">{{ nombre(kpi.certifications.delivreesSurPeriode) }}</strong>
         <span class="aide">Délivrées sur la période</span>
-        <span class="repartition">Stock valide au {{ date(response.calculeLe.slice(0, 10)) }} : {{ nombre(kpi.certifications.validesALaDateDuCalcul) }}</span>
+        <span class="repartition">En cours de validité au {{ date(response.calculeLe.slice(0, 10)) }} : {{ nombre(kpi.certifications.validesALaDateDuCalcul) }}</span>
       </article>
 
       <article class="card indicateur">
@@ -194,7 +194,7 @@
               [attr.stroke-dashoffset]="progressionOffset(kpi.sessions.tauxRemplissage)" [class.jauge-inconnue]="kpi.sessions.tauxRemplissage === null" />
           </svg>
         </div>
-        <span class="aide">Taux de remplissage API sur {{ nombre(kpi.sessions.sessions) }} sessions de la période</span>
+        <span class="aide">Taux de remplissage sur {{ nombre(kpi.sessions.sessions) }} sessions de la période</span>
         <span class="repartition">{{ nombre(kpi.sessions.inscriptionsRetenues) }} inscriptions retenues · {{ nombre(kpi.sessions.placesOffertes) }} places offertes · {{ nombre(kpi.sessions.sessionsSansInscrit) }} sans inscrit</span>
       </article>
     </section>
@@ -205,7 +205,7 @@
           <div>
             <div class="eyebrow">Tendance temporelle</div>
             <h2 id="evolution-titre">Évolution de l’activité</h2>
-            <p class="aide">{{ response.periode.granularite === 'JOUR' ? 'Par jour' : 'Par semaine' }} · {{ response.periode.nombreJours }} jours · {{ response.series.length }} intervalles API</p>
+            <p class="aide">{{ response.periode.granularite === 'JOUR' ? 'Par jour' : 'Par semaine' }} · {{ response.periode.nombreJours }} jours · {{ response.series.length }} intervalles</p>
           </div>
           <div class="switch-graphique" role="group" aria-label="Type du graphique temporel">
             <button type="button" [class.actif]="typeGraphique() === 'bar'" [attr.aria-pressed]="typeGraphique() === 'bar'" (click)="choisirTypeGraphique('bar')">Histogramme</button>
@@ -228,12 +228,12 @@
           </select>
         </fieldset>
         @if (response.series.length === 0) {
-          <p class="etat-graphique" role="status">Aucun intervalle temporel n’a été retourné par l’API.</p>
+          <p class="etat-graphique" role="status">Aucune donnée pour cette période.</p>
         } @else if (!aDesValeursSelectionnees()) {
           <p class="etat-graphique" role="status">Aucune valeur calculable pour cette période. Les intervalles sont disponibles dans le tableau accessible.</p>
         } @else {
           @if (aucuneActiviteSelectionnee()) { <p class="etat-graphique etat-graphique-compact" role="status">Aucune activité enregistrée pour les séries sélectionnées pendant cette période.</p> }
-          <p class="aide graphique-aide">Chaque intervalle est conservé. Les infobulles donnent les valeurs exactes; zéro reste distinct d’une valeur non calculable.</p>
+          <p class="aide graphique-aide">Survolez le graphique pour lire les valeurs exactes.</p>
           <div class="chart chart-evolution" echarts [options]="optionsEvolution()" [autoResize]="true" role="img"
             [attr.aria-label]="'Graphique temporel : ' + seriesSelection().map(libelleSerie).join(', ')" aria-describedby="evolution-aide"></div>
           <p id="evolution-aide" class="sr-only">Histogramme ou courbe interactifs. Utilisez les légendes pour afficher ou masquer les séries et le zoom pour parcourir les longues périodes. Un zéro est une valeur mesurée; une case vide indique une valeur non calculable.</p>
@@ -242,7 +242,7 @@
           <details class="valeurs-accessibles">
             <summary>Lire les valeurs exactes des {{ response.series.length }} intervalles</summary>
             <div class="tableau-defilement tableau-valeurs">
-              <table><thead><tr><th scope="col">Intervalle UTC</th>
+              <table><thead><tr><th scope="col">Intervalle</th>
                 @for (id of seriesSelection(); track id) { <th scope="col">{{ libelleSerie(id) }}</th> }
               </tr></thead><tbody>
                 @for (point of response.series; track point.debut + point.fin) {
@@ -260,9 +260,9 @@
         <section class="bloc card panneau-secondaire" aria-labelledby="repartition-titre">
           <div class="eyebrow">État du catalogue</div>
           <h2 id="repartition-titre">Répartition des formations</h2>
-          <p class="aide">Stock courant · {{ nombre(kpi.formations.total) }} au total.</p>
+          <p class="aide">Situation actuelle · {{ nombre(kpi.formations.total) }} au total.</p>
           @if (repartitionFormations().length === 0) {
-            <p class="etat-graphique" role="status">Aucune formation dans ce périmètre.</p>
+            <p class="etat-graphique" role="status">Aucune formation à afficher.</p>
           } @else {
             <div class="donut-layout">
               <div class="chart chart-donut" echarts [options]="optionsRepartition()" [autoResize]="true" role="img"
@@ -285,7 +285,7 @@
             @if (!places.avecVolume) {
               <p class="etat-graphique" role="status">Remplissage non calculable · aucune place offerte ni inscription retenue.</p>
             } @else {
-              @if (places.taux === null) { <p class="aide note-capacite">Taux API non calculable; volumes conservés ci-dessous.</p> }
+              @if (places.taux === null) { <p class="aide note-capacite">Taux non calculable pour cette période.</p> }
               <div class="chart chart-capacite" echarts [options]="optionsCapacite()!" [autoResize]="true" role="img"
                 [attr.aria-label]="nombre(places.inscrites) + ' inscriptions retenues et ' + nombre(places.disponibles) + ' places restantes sur ' + nombre(places.places) + ' places offertes'"></div>
               <p class="resume-capacite">{{ nombre(places.inscrites) }} retenues · {{ nombre(places.disponibles) }} restantes sur {{ nombre(places.places) }}</p>
@@ -327,14 +327,14 @@
         </section>
         <section id="certifications-panel" class="bloc card panneau-secondaire" aria-labelledby="certifications-titre">
           <div class="eyebrow">Délivrances et validité</div><h2 id="certifications-titre">Certifications</h2>
-          <p class="aide">{{ certificationsGraphique().length }} affichée(s) sur {{ certificationsDisponibles().length }} · mesures indépendantes.</p>
+          <p class="aide">{{ certificationsGraphique().length }} affichée(s) sur {{ certificationsDisponibles().length }}.</p>
           @if (certificationsGraphique().length === 0) {
             <p class="etat-graphique" role="status">{{ masquerSansActivite() ? 'Aucune délivrance ni certification valide sur cette page.' : 'Aucune formation sur cette page.' }}</p>
           } @else {
-            <p class="aide">Délivrances sur la période ≠ stock valide au {{ date(response.calculeLe.slice(0, 10)) }}.</p>
-            <div class="chart chart-formation" echarts [options]="optionsCertifications()" [style.height]="hauteurGraphiquesFormation()" [autoResize]="true" role="img" aria-label="Délivrances sur la période et stock valide à la date du calcul, présentés en séries distinctes"></div>
+            <p class="aide">Une certification délivrée avant la période peut encore être valide.</p>
+            <div class="chart chart-formation" echarts [options]="optionsCertifications()" [style.height]="hauteurGraphiquesFormation()" [autoResize]="true" role="img" aria-label="Délivrances sur la période et certifications en cours de validité, présentées en séries distinctes"></div>
             <details class="valeurs-accessibles"><summary>Lire les valeurs exactes</summary>
-              <div class="tableau-defilement tableau-valeurs"><table><thead><tr><th scope="col">Formation</th><th scope="col">Délivrées sur période</th><th scope="col">Stock valide au calcul</th></tr></thead><tbody>
+              <div class="tableau-defilement tableau-valeurs"><table><thead><tr><th scope="col">Formation</th><th scope="col">Délivrées sur période</th><th scope="col">En cours de validité</th></tr></thead><tbody>
                 @for (formation of certificationsGraphique(); track formation.formationId) {
                   <tr><th scope="row">{{ titre(formation) }}</th><td>{{ nombre(formation.certifications.delivreesSurPeriode) }}</td><td>{{ nombre(formation.certifications.validesALaDateDuCalcul) }}</td></tr>
                 }
@@ -375,7 +375,7 @@
                 <th scope="col">Simulations terminées</th>
                 <th scope="col">Score simulations</th>
                 <th scope="col">Certifications délivrées sur la période</th>
-                <th scope="col">Stock valide à la date du calcul</th>
+                <th scope="col">En cours de validité</th>
               </tr>
             </thead>
             <tbody>

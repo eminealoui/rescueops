@@ -98,8 +98,16 @@ describe('CertificationVerificationPage', () => {
     expect(fixture.nativeElement.querySelector('button')?.textContent).toContain('Réessayer');
   });
 
-  it('limite la vérification aux rôles APPRENANT, ADMIN et GESTIONNAIRE_RESSOURCES', () => {
-    roles = ['FORMATEUR'];
+  it('distingue un certificat révoqué d’un certificat expiré', () => {
+    api.verifier.mockReturnValue(of({ ...réponse, valide: false, revoquee: true, numero: 'CERT-2026-00003' }));
+    ouvrir();
+    expect(fixture.nativeElement.textContent).toContain('Certificat révoqué');
+    expect(fixture.nativeElement.textContent).toContain('CERT-2026-00003');
+    expect(fixture.nativeElement.textContent).not.toContain('Certificat expiré');
+  });
+
+  it('refuse la vérification à un rôle sans rapport avec les formations', () => {
+    roles = ['CITOYEN'];
     ouvrir();
     expect(api.verifier).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Vérification inaccessible');
@@ -112,8 +120,8 @@ describe('CertificationVerificationPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Certificat authentique et valide');
   });
 
-  it('permet à ADMIN et à GESTIONNAIRE_RESSOURCES d’utiliser la vérification dédiée', () => {
-    for (const role of ['ADMIN', 'GESTIONNAIRE_RESSOURCES']) {
+  it('permet à FORMATEUR, ADMIN et GESTIONNAIRE_RESSOURCES d’utiliser la vérification dédiée', () => {
+    for (const role of ['FORMATEUR', 'ADMIN', 'GESTIONNAIRE_RESSOURCES']) {
       roles = [role];
       api.verifier.mockClear();
       const page = ouvrir();

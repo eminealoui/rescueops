@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { EvaluationApi } from '../api/evaluation.api';
-import { EvaluationCreateRequest, EvaluationOptionRequest, EvaluationResponse, FormationResponse } from '../data/training.models';
+import { EvaluationCreateRequest, EvaluationGestionResponse, EvaluationOptionRequest, EvaluationQuestionRequest, EvaluationResponse, FormationResponse } from '../data/training.models';
 import { ToastService } from '../../../core/ui/toast.service';
 import { quizErrorMessage } from './quiz-errors';
 
@@ -28,9 +29,11 @@ const uneBonneReponse: ValidatorFn = (control: AbstractControl): ValidationError
   templateUrl: './evaluation-create-form.html',
   styleUrl: './evaluation-create-form.scss',
 })
-export class EvaluationCreateForm {
+export class EvaluationCreateForm implements OnInit {
   readonly formation = input.required<FormationResponse>();
-  readonly created = output<EvaluationResponse>();
+  /** QCM à modifier; absent pour une création. */
+  readonly edition = input<EvaluationGestionResponse | null>(null);
+  readonly created = output<EvaluationResponse | EvaluationGestionResponse>();
   readonly annuler = output<void>();
 
   private readonly api = inject(EvaluationApi);
@@ -40,10 +43,20 @@ export class EvaluationCreateForm {
   protected readonly erreur = signal<string | null>(null);
   protected readonly form = new FormGroup({
     scoreMinimal: new FormControl<number | null>(null, {
-      validators: [Validators.required, Validators.min(0), Validators.max(100), entier],
+      validators: [Validators.required, Validators.min(1), Validators.max(100), entier],
     }),
+    tentativesMax: new FormControl<number | null>(null, { validators: [Validators.min(1), Validators.max(100), entier] }),
     questions: new FormArray<QuestionGroup>([this.nouvelleQuestion()], { validators: [Validators.minLength(1)] }),
   });
+
+  ngOnInit(): void {
+    const edition = this.edition();
+    if (!edition) return;
+    this.form.controls.scoreMinimal.setValue(edition.scoreMinimal);
+    this.form.controls.tentativesMax.setValue(edition.tentativesMax);
+    this.questions.clear();
+    for (const question of edition.questions) this.questions.push(this.nouvelleQuestion(question));
+  }
 
   protected get questions(): FormArray<QuestionGroup> { return this.form.controls.questions; }
 
@@ -86,6 +99,7 @@ export class EvaluationCreateForm {
     const raw = this.form.getRawValue();
     const request: EvaluationCreateRequest = {
       scoreMinimal: Number(raw.scoreMinimal),
+      tentativesMax: raw.tentativesMax ? Number(raw.tentativesMax) : null,
       questions: raw.questions.map((question) => ({
         enonce: question.enonce.trim(),
         options: question.options.map((option): EvaluationOptionRequest => ({ texte: option.texte.trim(), correcte: option.correcte })),
@@ -94,36 +108,41 @@ export class EvaluationCreateForm {
 
     this.enCours.set(true);
     this.erreur.set(null);
-    this.api.creer(this.formation().id, request).subscribe({
+    const edition = this.edition();
+    const requete: Observable<EvaluationResponse | EvaluationGestionResponse> = edition
+      ? this.api.modifier(edition.id, request) : this.api.creer(this.formation().id, request);
+    requete.subscribe({
       next: (evaluation) => {
         this.enCours.set(false);
-        this.toast.ok('Évaluation créée.');
+        this.toast.ok(edition ? 'QCM modifié.' : 'QCM créé.');
         this.created.emit(evaluation);
-        this.reinitialiser();
+        if (!edition) this.reinitialiser();
       },
       error: (error: unknown) => {
         this.enCours.set(false);
-        this.erreur.set(quizErrorMessage(error, 'La création de l’évaluation a échoué.'));
+        this.erreur.set(quizErrorMessage(error, 'L’enregistrement du QCM a échoué.'));
       },
     });
   }
 
-  private nouvelleQuestion(): QuestionGroup {
+  private nouvelleQuestion(source?: EvaluationQuestionRequest): QuestionGroup {
     return new FormGroup({
-      enonce: new FormControl('', { nonNullable: true, validators: [Validators.required, nonBlanc, Validators.maxLength(1000)] }),
-      options: new FormArray<OptionGroup>([this.nouvelleOption(), this.nouvelleOption()], { validators: [Validators.minLength(2)] }),
+      enonce: new FormControl(source?.enonce ?? '', { nonNullable: true, validators: [Validators.required, nonBlanc, Validators.maxLength(1000)] }),
+      options: new FormArray<OptionGroup>(
+        source ? source.options.map((option) => this.nouvelleOption(option)) : [this.nouvelleOption(), this.nouvelleOption()], { validators: [Validators.minLength(2)] }),
     }, { validators: [uneBonneReponse] });
   }
 
-  private nouvelleOption(): OptionGroup {
+  private nouvelleOption(source?: EvaluationOptionRequest): OptionGroup {
     return new FormGroup({
-      texte: new FormControl('', { nonNullable: true, validators: [Validators.required, nonBlanc, Validators.maxLength(500)] }),
-      correcte: new FormControl(false, { nonNullable: true }),
+      texte: new FormControl(source?.texte ?? '', { nonNullable: true, validators: [Validators.required, nonBlanc, Validators.maxLength(500)] }),
+      correcte: new FormControl(source?.correcte ?? false, { nonNullable: true }),
     });
   }
 
   private reinitialiser(): void {
     this.form.controls.scoreMinimal.reset(null);
+    this.form.controls.tentativesMax.reset(null);
     this.questions.clear();
     this.questions.push(this.nouvelleQuestion());
     this.form.markAsPristine();

@@ -179,7 +179,7 @@ function construireSynthese(
   setCell(sheet, 6, 1, 'Date du calcul', styles.etiquette);
   setCell(sheet, 6, 2, dateHeureExcel(response.calculeLe), styles.lignes.dateHeure[0]);
   mergeCells(sheet, 'B6:C6');
-  setCell(sheet, 7, 1, 'Cellule vide = valeur non calculable par l’API; 0 = valeur mesurée égale à zéro.', styles.note);
+  setCell(sheet, 7, 1, 'Cellule vide = valeur non calculable; 0 = valeur mesurée égale à zéro.', styles.note);
   mergeCells(sheet, 'A7:C7');
 
   const header = 9;
@@ -220,7 +220,7 @@ function construireEvolution(
   setRowHeight(sheet, 1, 34);
   setCell(sheet, 2, 1, `Période UTC inclusive : ${response.periode.du} – ${response.periode.au} · ${portee}`, styles.metaTexte);
   mergeCells(sheet, `A2:${lastColumn}2`);
-  setCell(sheet, 3, 1, 'Cellule vide = valeur non calculable par l’API; 0 = valeur mesurée égale à zéro. Chaque ligne correspond à un intervalle API.', styles.note);
+  setCell(sheet, 3, 1, 'Cellule vide = valeur non calculable; 0 = valeur mesurée égale à zéro. Chaque ligne correspond à un intervalle.', styles.note);
   mergeCells(sheet, `A3:${lastColumn}3`);
   const header = 4;
   columns.forEach((column, index) => setCell(sheet, header, index + 1, column.libelle, styles.enTete));
@@ -260,7 +260,7 @@ function construireFormations(
   setCell(sheet, 3, 1, 'Périmètre autorisé', styles.etiquette);
   setCell(sheet, 3, 2, portee, styles.metaTexte);
   mergeCells(sheet, `B3:${lastColumn}3`);
-  setCell(sheet, 4, 1, 'Cellule vide = valeur non calculable par l’API; 0 = valeur mesurée égale à zéro. Les pages API ne constituent pas un instantané transactionnel.', styles.note);
+  setCell(sheet, 4, 1, 'Cellule vide = valeur non calculable; 0 = valeur mesurée égale à zéro.', styles.note);
   mergeCells(sheet, `A4:${lastColumn}4`);
   const header = 5;
   ENTETES_FORMATIONS.forEach((label, index) => setCell(sheet, header, index + 1, label, styles.enTete));

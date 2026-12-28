@@ -45,4 +45,19 @@ describe('EvaluationApi', () => {
     expect([results.request.params.get('page'), results.request.params.get('size')]).toEqual(['0', '20']);
     results.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, first: true, last: true });
   });
+
+  it('couvre la gestion, la modification et l’activation d’un QCM', () => {
+    const base = '/api/trainings/evaluations/evaluation-id';
+    api.gestion('evaluation-id').subscribe();
+    http.expectOne(`${base}/gestion`).flush({});
+    const corps = { scoreMinimal: 60, tentativesMax: 2, questions: [] };
+    api.modifier('evaluation-id', corps).subscribe();
+    const modification = http.expectOne(base);
+    expect([modification.request.method, modification.request.body]).toEqual(['PUT', corps]);
+    modification.flush({});
+    api.changerActivation('evaluation-id', false).subscribe();
+    http.expectOne({ method: 'POST', url: `${base}/desactiver` }).flush({});
+    api.changerActivation('evaluation-id', true).subscribe();
+    http.expectOne({ method: 'POST', url: `${base}/activer` }).flush({});
+  });
 });

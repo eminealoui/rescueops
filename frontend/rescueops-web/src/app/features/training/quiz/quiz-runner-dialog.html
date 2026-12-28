@@ -11,7 +11,7 @@
   } @else if (evaluation(); as qcm) {
     @if (resultat(); as reponse) {
       <section class="result card" aria-live="polite" aria-labelledby="result-title">
-        <div class="eyebrow">Résultat retourné par le serveur</div>
+        <div class="eyebrow">Votre résultat</div>
         <h3 id="result-title">{{ reponse.reussie ? 'Évaluation réussie' : 'Évaluation non réussie' }}</h3>
         <span class="tag" [class.tag-ok]="reponse.reussie" [class.tag-danger]="!reponse.reussie">{{ reponse.reussie ? 'RÉUSSIE' : 'ÉCHEC' }}</span>
         <dl class="result-facts">
@@ -19,8 +19,7 @@
           <div><dt>Seuil minimal</dt><dd>{{ qcm.scoreMinimal === null ? 'Non renseigné' : qcm.scoreMinimal + ' / 100' }}</dd></div>
           <div><dt>Soumise le</dt><dd><time class="mono" [attr.datetime]="reponse.soumiseLe">{{ reponse.soumiseLe | date: 'd MMM y · HH:mm' }}</time></dd></div>
         </dl>
-        <p>Le score et le résultat ont été calculés par le backend. Les bonnes réponses ne sont pas renvoyées par ce contrat.</p>
-        <details class="technical-reference"><summary>Références techniques</summary><code class="mono uuid-value">{{ reponse.id }}</code></details>
+        <p>Ce résultat est enregistré dans votre historique.</p>
         <div class="result-actions">
           <a class="btn btn-outline" routerLink="/formations/mon-espace" (click)="fermer()">Voir mon historique</a>
           <button type="button" class="btn btn-primary" (click)="fermer()">Retour aux évaluations</button>
@@ -37,10 +36,9 @@
       <div class="quiz-meta">
         <span>{{ questions().length }} question{{ questions().length === 1 ? '' : 's' }}</span>
         <span>Seuil : {{ qcm.scoreMinimal === null ? 'non renseigné' : qcm.scoreMinimal + ' / 100' }}</span>
-        <details class="technical-reference"><summary>Références techniques</summary><code class="mono uuid-value">{{ qcm.id }}</code></details>
       </div>
       <div class="progress-block">
-        <label for="quiz-progress">Progression locale : {{ nombreRepondues() }} sur {{ questions().length }} répondues</label>
+        <label for="quiz-progress">Progression : {{ nombreRepondues() }} sur {{ questions().length }} répondues</label>
         <progress id="quiz-progress" [value]="nombreRepondues()" [max]="questions().length"></progress>
       </div>
 

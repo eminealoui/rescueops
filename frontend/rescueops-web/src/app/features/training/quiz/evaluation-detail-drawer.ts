@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
-import { EvaluationResponse } from '../data/training.models';
+import { EvaluationQuestionRequest, EvaluationResponse } from '../data/training.models';
+
+/** Le corrigé n'est transmis que depuis l'espace de gestion. */
+export type EvaluationDetailData = EvaluationResponse & { corrige?: EvaluationQuestionRequest[] };
 
 @Component({
   selector: 'app-training-evaluation-detail-drawer',
@@ -26,19 +29,14 @@ import { EvaluationResponse } from '../data/training.models';
             <div class="eyebrow">Question {{ index + 1 }}</div>
             <h3>{{ question.enonce }}</h3>
             <ol>
-              @for (option of question.options; track option.id) { <li>{{ option.texte }}</li> }
+              @for (option of question.options; track option.id; let rang = $index) {
+                <li>{{ option.texte }}@if (evaluation.corrige?.[index]?.options?.[rang]?.correcte) { <strong> · Bonne réponse</strong> }</li>
+              }
             </ol>
           </article>
         }
       </section>
 
-      <details class="technical-reference">
-        <summary>Références techniques</summary>
-        <dl class="technical-identifiers">
-          <div><dt>Évaluation</dt><dd><code class="mono">{{ evaluation.id }}</code></dd></div>
-          <div><dt>Formation</dt><dd><code class="mono">{{ evaluation.formationId }}</code></dd></div>
-        </dl>
-      </details>
     </aside>
   `,
   styles: `
@@ -59,7 +57,6 @@ import { EvaluationResponse } from '../data/training.models';
     h3 { font-size: 15px; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
     ol { display: grid; gap: 6px; padding-left: 22px; color: var(--text-2); }
     li { overflow-wrap: anywhere; }
-    .technical-reference { padding-top: 12px; border-top: 1px solid var(--line); }
     summary { width: fit-content; color: var(--brand); cursor: pointer; }
     .technical-identifiers { display: grid; gap: 8px; margin-top: 12px; }
     .technical-identifiers dd { overflow-wrap: anywhere; word-break: break-word; }
@@ -70,7 +67,7 @@ import { EvaluationResponse } from '../data/training.models';
   `,
 })
 export class EvaluationDetailDrawer {
-  protected readonly evaluation = inject<EvaluationResponse>(DIALOG_DATA);
+  protected readonly evaluation = inject<EvaluationDetailData>(DIALOG_DATA);
   private readonly dialogRef = inject<DialogRef<void>>(DialogRef);
   protected readonly questions = computed(() => [...this.evaluation.questions].sort((a, b) => a.ordre - b.ordre));
 

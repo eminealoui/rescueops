@@ -5,6 +5,7 @@ import { EMPTY, expand, reduce } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ProgressionApi } from '../api/progression.api';
 import { TrainingApi } from '../api/training.api';
+import { formationParDefaut } from '../shared/libelles';
 import {
   FormationResponse, ProgressionFormationResponse, StatutEtapeProgression, SuiviApprenantResponse,
   TrainingPageResponse,
@@ -158,7 +159,7 @@ export class ProgressionPage {
       next: (formations) => {
         this.formations.set(formations);
         this.chargementFormations.set(false);
-        const first = formations[0];
+        const first = formationParDefaut(formations);
         if (first) {
           this.formationId.set(first.id);
           this.chargerApprenants(0);

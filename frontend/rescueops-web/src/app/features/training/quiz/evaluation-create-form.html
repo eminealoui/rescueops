@@ -1,15 +1,22 @@
 <form class="card create-form" [formGroup]="form" (ngSubmit)="soumettre()" novalidate aria-labelledby="create-evaluation-title">
   <header class="form-head">
-    <div><div class="eyebrow">Nouvelle évaluation</div><h3 id="create-evaluation-title">Créer un QCM</h3></div>
+    <div><div class="eyebrow">{{ edition() ? 'Modification' : 'Nouvelle évaluation' }}</div><h3 id="create-evaluation-title">{{ edition() ? 'Modifier le QCM' : 'Créer un QCM' }}</h3></div>
     <button type="button" class="btn btn-outline" (click)="annuler.emit()" [disabled]="enCours()">Fermer</button>
   </header>
-  <p class="help">Le backend attend un seuil entre 0 et 100, au moins une question et exactement une bonne proposition par question. Une tentative doit répondre à chaque question.</p>
+  <p class="help">Chaque question a une seule bonne réponse. Le contenu reste modifiable tant qu’aucun apprenant n’a passé le QCM.</p>
 
   <div class="field threshold-field">
     <label for="quiz-min-score">Seuil de réussite <span class="help-inline">score entier sur 100</span></label>
-    <input id="quiz-min-score" class="input" type="number" min="0" max="100" step="1" formControlName="scoreMinimal" required />
+    <input id="quiz-min-score" class="input" type="number" min="1" max="100" step="1" formControlName="scoreMinimal" required />
     @if (form.controls.scoreMinimal.touched && form.controls.scoreMinimal.invalid) {
-      <small class="field-error">Saisissez un entier obligatoire compris entre 0 et 100.</small>
+      <small class="field-error">Saisissez un entier compris entre 1 et 100.</small>
+    }
+  </div>
+  <div class="field threshold-field">
+    <label for="quiz-max-attempts">Tentatives autorisées <span class="help-inline">vide = illimité</span></label>
+    <input id="quiz-max-attempts" class="input" type="number" min="1" max="100" step="1" formControlName="tentativesMax" />
+    @if (form.controls.tentativesMax.touched && form.controls.tentativesMax.invalid) {
+      <small class="field-error">Saisissez un entier compris entre 1 et 100, ou laissez vide.</small>
     }
   </div>
 
@@ -56,6 +63,6 @@
   @if (questions.invalid && questions.touched) { <p class="field-error" role="alert">Ajoutez au moins une question valide.</p> }
   @if (erreur()) { <p class="error-message" role="alert">{{ erreur() }}</p> }
   <div class="submit-row">
-    <button class="btn btn-primary" type="submit" [disabled]="enCours()" [attr.aria-busy]="enCours()">{{ enCours() ? 'Création…' : 'Créer le QCM' }}</button>
+    <button class="btn btn-primary" type="submit" [disabled]="enCours()" [attr.aria-busy]="enCours()">{{ enCours() ? 'Enregistrement…' : edition() ? 'Enregistrer' : 'Créer le QCM' }}</button>
   </div>
 </form>

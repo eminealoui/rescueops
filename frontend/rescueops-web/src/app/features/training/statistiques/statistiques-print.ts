@@ -151,7 +151,7 @@ export function construireDocumentRapport(
         ${svgCatalogue(catalogue, kpi.formations.total)}
         <ul class="donut-legend">${catalogue.map((item) => `<li><span class="swatch" style="background:${item.couleur}" aria-hidden="true"></span><span>${echapperHtml(item.label)}</span><strong>${nombre(item.valeur)}</strong><em>${pourcentage(item.valeur, kpi.formations.total)}</em></li>`).join('')}</ul>
       </div>
-      <p class="note">Stock courant · ${nombre(kpi.formations.total)} formation(s).</p>
+      <p class="note">Situation actuelle · ${nombre(kpi.formations.total)} formation(s).</p>
     </article>
     <article class="panel">
       <h2>Places et inscriptions retenues</h2>
@@ -159,13 +159,13 @@ export function construireDocumentRapport(
       <div class="legend"><span><i style="background:${couleur.petrol}"></i>Inscriptions retenues : ${nombre(kpi.sessions.inscriptionsRetenues)}</span><span><i style="background:${couleur.emeraude}"></i>Places restantes : ${nombre(Math.max(0, kpi.sessions.placesOffertes - kpi.sessions.inscriptionsRetenues))}</span></div>
       <p class="note">${nombre(kpi.sessions.sessionsSansInscrit)} session(s) sans inscrit sur ${nombre(kpi.sessions.sessions)}.</p>
       ${kpi.sessions.inscriptionsRetenues > kpi.sessions.placesOffertes ? `<p class="note">${nombre(kpi.sessions.inscriptionsRetenues - kpi.sessions.placesOffertes)} inscription(s) dépassent les places offertes.</p>` : ''}
-      ${kpi.sessions.tauxRemplissage === null ? '<p class="note">Taux non calculable selon le contrat API.</p>' : ''}
+      ${kpi.sessions.tauxRemplissage === null ? '<p class="note">Taux non calculable pour cette période.</p>' : ''}
     </article>
   </section>
 
   <section class="temporal-panel" aria-labelledby="evolution-titre">
-    <div class="temporal-heading"><h2 id="evolution-titre">Évolution des inscriptions</h2><p>${nombre(response.series.length)} intervalles API · chaque barre représente un intervalle</p></div>
-    ${response.series.length ? svgEvolution(response.series) : '<p class="empty-chart">Aucun intervalle temporel n’a été retourné par l’API pour cette période.</p>'}
+    <div class="temporal-heading"><h2 id="evolution-titre">Évolution des inscriptions</h2><p>${nombre(response.series.length)} intervalles · chaque barre représente un intervalle</p></div>
+    ${response.series.length ? svgEvolution(response.series) : '<p class="empty-chart">Aucune donnée pour cette période.</p>'}
     ${response.series.length ? `<div class="legend temporal-legend"><span><i style="background:${couleur.petrol}"></i>Inscriptions par intervalle</span><span>Les zéros sont marqués à la base; toutes les valeurs restent dans la description accessible.</span></div>` : ''}
   </section>
 
@@ -178,21 +178,21 @@ export function construireDocumentRapport(
       </article>
       <article class="chart-panel"><h3>Certifications <small>${groupe.length ? `Formations ${index * TAILLE_GROUPE_GRAPHIQUE + 1}–${index * TAILLE_GROUPE_GRAPHIQUE + groupe.length} sur ${formations.length}` : ''}</small></h3>
         ${groupe.length ? svgCertifications(groupe) : '<p class="empty-chart">Aucune certification à comparer sur ce périmètre.</p>'}
-        <div class="legend"><span><i style="background:${couleur.cyan}"></i>Délivrées sur la période</span><span><i style="background:${couleur.ambre}"></i>Stock valide à la date du calcul</span></div>
+        <div class="legend"><span><i style="background:${couleur.cyan}"></i>Délivrées sur la période</span><span><i style="background:${couleur.ambre}"></i>En cours de validité</span></div>
       </article>
     </div>`).join('')}
   </section>
 
   <section class="table-section" aria-labelledby="table-title">
     <h2 id="table-title" class="table-heading">Détail complet par formation · ${nombre(formations.length)} ligne(s)</h2>
-    <p class="table-note">Une valeur « — » est non calculable. Les certifications délivrées sur la période et le stock valide à la date du calcul sont des mesures distinctes.</p>
+    <p class="table-note">Une valeur « — » est non calculable. Les certifications délivrées sur la période et les certifications en cours de validité sont des mesures distinctes.</p>
     <table aria-label="Tableau complet des statistiques par formation">
       <colgroup><col class="name"><col class="status"><col class="metric"><col class="metric"><col class="metric"><col class="metric"><col class="metric"><col class="metric"></colgroup>
       <thead><tr><th>Formation</th><th>Statut</th><th>Sessions</th><th>Places et inscrits</th><th>Inscriptions</th><th>QCM</th><th>Simulations</th><th>Certifications</th></tr></thead>
       <tbody>${formations.map((formation) => ligneFormation(formation)).join('')}</tbody>
     </table>
     ${formations.length === 0 ? '<p class="empty-chart">Aucune formation ne correspond aux filtres appliqués.</p>' : ''}
-    <p class="footer-note">Les données respectent le périmètre autorisé du service. L’API ne garantit pas un instantané transactionnel commun à toutes les pages; les pages ont été assemblées séquentiellement et le calcul indiqué est celui de la première réponse.</p>
+    <p class="footer-note">Rapport limité aux formations que vous êtes autorisé à consulter. Les chiffres sont ceux du moment de l’édition.</p>
   </section>
 </main>
 </body>
@@ -254,7 +254,7 @@ function indicateursImprimables(response: StatistiquesResponse): IndicateurImpri
     { label: 'Inscriptions', valeur: nombre(kpi.inscriptions.inscriptions), detail: `${nombre(kpi.inscriptions.apprenantsDistincts)} apprenant(s) distinct(s)` },
     { label: 'Réussite QCM', valeur: pourcentage(kpi.qcm.tauxReussite), detail: `${nombre(kpi.qcm.reussies)} réussite(s) sur ${nombre(kpi.qcm.tentatives)} tentative(s)` },
     { label: 'Simulations', valeur: nombre(kpi.simulations.demarrees), detail: `${nombre(kpi.simulations.terminees)} terminée(s) · score moyen ${score(kpi.simulations.scoreMoyenTerminees)}` },
-    { label: 'Certifications', valeur: nombre(kpi.certifications.delivreesSurPeriode), detail: `Délivrées sur la période · stock valide ${nombre(kpi.certifications.validesALaDateDuCalcul)}` },
+    { label: 'Certifications', valeur: nombre(kpi.certifications.delivreesSurPeriode), detail: `Délivrées sur la période · en cours de validité ${nombre(kpi.certifications.validesALaDateDuCalcul)}` },
     { label: 'Remplissage des sessions', valeur: pourcentage(kpi.sessions.tauxRemplissage), detail: `${nombre(kpi.sessions.inscriptionsRetenues)} retenue(s) / ${nombre(kpi.sessions.placesOffertes)} place(s)` },
   ];
 }
@@ -336,7 +336,7 @@ function svgEvolution(series: readonly StatistiquesPointSerie[]): string {
     return `<text x="${x.toFixed(2)}" y="${height - 5}" text-anchor="${anchor}" font-family="Arial, sans-serif" font-size="10" fill="${couleur.secondaire}">${echapperHtml(formaterIntervalleCourt(point))}</text>`;
   }).join('');
   const accessibleValues = series.map((point) => `${formaterIntervalleCourt(point)} : ${nombre(point.inscriptions)}`).join('; ');
-  return `<svg class="temporal-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Évolution des inscriptions sur ${series.length} intervalles API"><title>Évolution des inscriptions par intervalle</title><desc>${echapperHtml(accessibleValues)}</desc><line x1="${plotX}" y1="${plotY}" x2="${plotX}" y2="${baseline}" stroke="${couleur.grille}"></line><line x1="${plotX}" y1="${baseline}" x2="${plotX + plotWidth}" y2="${baseline}" stroke="${couleur.grille}"></line>${axes}${bars}${dates}</svg>`;
+  return `<svg class="temporal-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Évolution des inscriptions sur ${series.length} intervalles"><title>Évolution des inscriptions par intervalle</title><desc>${echapperHtml(accessibleValues)}</desc><line x1="${plotX}" y1="${plotY}" x2="${plotX}" y2="${baseline}" stroke="${couleur.grille}"></line><line x1="${plotX}" y1="${baseline}" x2="${plotX + plotWidth}" y2="${baseline}" stroke="${couleur.grille}"></line>${axes}${bars}${dates}</svg>`;
 }
 
 function svgPerformances(formations: readonly StatistiquesFormation[]): string {
@@ -399,7 +399,7 @@ function svgCertifications(formations: readonly StatistiquesFormation[]): string
     }).join('');
     return `<text x="4" y="${(y + 10).toFixed(1)}" font-family="Arial, sans-serif" font-size="9" fill="${couleur.texte}">${echapperHtml(raccourcir(name, 31))}</text>${bars}`;
   }).join('');
-  return `<svg class="bars-svg" viewBox="0 0 720 ${height}" role="img" aria-label="Certifications délivrées et stock valide pour ${formations.length} formations. Les séries ont des périmètres temporels distincts."><title>Certifications par formation</title>${axes}${rows}</svg>`;
+  return `<svg class="bars-svg" viewBox="0 0 720 ${height}" role="img" aria-label="Certifications délivrées et en cours de validité pour ${formations.length} formations. Les séries ont des périmètres temporels distincts."><title>Certifications par formation</title>${axes}${rows}</svg>`;
 }
 
 function ligneFormation(formation: StatistiquesFormation): string {
@@ -411,7 +411,7 @@ function ligneFormation(formation: StatistiquesFormation): string {
     <td><span class="metric-line"><b>Inscriptions :</b> ${nombre(formation.inscriptions.inscriptions)}</span><span class="metric-line"><b>Apprenants :</b> ${nombre(formation.inscriptions.apprenantsDistincts)}</span></td>
     <td><span class="metric-line"><b>Tentatives :</b> ${nombre(formation.qcm.tentatives)}</span><span class="metric-line"><b>Réussis :</b> ${nombre(formation.qcm.reussies)}</span><span class="metric-line"><b>Taux :</b> ${pourcentage(formation.qcm.tauxReussite)}</span><span class="metric-line"><b>Score :</b> ${score(formation.qcm.scoreMoyen)}</span></td>
     <td><span class="metric-line"><b>Démarrées :</b> ${nombre(formation.simulations.demarrees)}</span><span class="metric-line"><b>Terminées :</b> ${nombre(formation.simulations.terminees)}</span><span class="metric-line"><b>Score :</b> ${score(formation.simulations.scoreMoyenTerminees)}</span></td>
-    <td><span class="metric-line"><b>Délivrées sur période :</b> ${nombre(formation.certifications.delivreesSurPeriode)}</span><span class="metric-line"><b>Stock valide au calcul :</b> ${nombre(formation.certifications.validesALaDateDuCalcul)}</span></td>
+    <td><span class="metric-line"><b>Délivrées sur période :</b> ${nombre(formation.certifications.delivreesSurPeriode)}</span><span class="metric-line"><b>En cours de validité :</b> ${nombre(formation.certifications.validesALaDateDuCalcul)}</span></td>
   </tr>`;
 }
 

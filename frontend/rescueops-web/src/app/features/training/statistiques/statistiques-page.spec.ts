@@ -135,7 +135,7 @@ describe('StatistiquesPage', () => {
     expect(text).toContain('Répartition des formations');
     expect(text).toContain('Places et inscriptions');
     expect(text).toContain('Délivrées sur la période');
-    expect(text).toContain('Stock valide au 01 juil.');
+    expect(text).toContain('En cours de validité au 01 juil.');
     expect(f.nativeElement.querySelector('.chart-evolution')?.getAttribute('role')).toBe('img');
     expect(f.nativeElement.querySelector('.chart-donut')).not.toBeNull();
     expect(f.nativeElement.querySelector('.donut-layout')).not.toBeNull();
@@ -150,7 +150,7 @@ describe('StatistiquesPage', () => {
     expect(f.nativeElement.querySelector('.panneaux-synthetiques')?.querySelectorAll('h2').item(1).textContent).toContain('Places et inscriptions');
     expect(f.nativeElement.querySelector('#performances-panel')?.textContent).toContain('Score QCM');
     expect(f.nativeElement.querySelector('.detail table thead th:nth-last-child(2)')?.textContent).toContain('sur la période');
-    expect(f.nativeElement.querySelector('.detail table thead th:last-child')?.textContent).toContain('date du calcul');
+    expect(f.nativeElement.querySelector('.detail table thead th:last-child')?.textContent).toContain('En cours de validité');
     expect(f.nativeElement.querySelector('.detail table tbody tr')?.textContent).toContain('Premiers secours');
   });
 
@@ -185,7 +185,7 @@ describe('StatistiquesPage', () => {
     expect(options.xAxis.data[0]).toContain('01 janv.');
     expect(options.xAxis.data[52]).toContain('31 déc.');
     expect(options.dataZoom).toHaveLength(2);
-    expect(f.nativeElement.textContent).toContain('53 intervalles API');
+    expect(f.nativeElement.textContent).toContain('53 intervalles');
     expect(f.nativeElement.querySelectorAll('.evolution-panel .tableau-valeurs tbody tr')).toHaveLength(53);
     expect(f.nativeElement.querySelector('.evolution-panel .tableau-valeurs tbody tr:last-child')?.textContent).toContain('53');
   });
@@ -402,7 +402,7 @@ describe('StatistiquesPage', () => {
       expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
       expect(new TextDecoder('utf-8').decode(bytes)).toContain('Incendie');
       expect(page.confirmationExport()).toContain('2 formation(s) exportée(s)');
-      expect(page.confirmationExport()).toContain('pas un instantané transactionnel');
+      expect(page.confirmationExport()).toContain('formation(s) exportée(s)');
     } finally {
       if (originalCreate) Object.defineProperty(URL, 'createObjectURL', originalCreate);
       else Reflect.deleteProperty(URL, 'createObjectURL');
@@ -455,7 +455,7 @@ describe('StatistiquesPage', () => {
       expect(filenames).toEqual(['rescueops-statistiques_2026-06-01_2026-06-30.xlsx']);
       expect([...new Uint8Array(await blobs[0].arrayBuffer()).slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
       expect(page.confirmationExport()).toContain('2 formation(s) exportée(s)');
-      expect(page.confirmationExport()).toContain('pas un instantané transactionnel');
+      expect(page.confirmationExport()).toContain('formation(s) exportée(s)');
     } finally {
       if (originalCreate) Object.defineProperty(URL, 'createObjectURL', originalCreate);
       else Reflect.deleteProperty(URL, 'createObjectURL');
@@ -557,7 +557,7 @@ describe('StatistiquesPage', () => {
     page.seriesSelection.set(['tauxReussiteQcm']);
     f.detectChanges();
     const text = f.nativeElement.textContent as string;
-    expect(text).toContain('Aucune formation dans ce périmètre.');
+    expect(text).toContain('Aucune formation à afficher.');
     expect(text).toContain('Aucune valeur calculable pour cette période.');
     expect(text).toContain('Aucune formation sur cette page.');
     expect(text).toContain('—');

@@ -55,8 +55,6 @@ describe('LearnerHistoryDetailDrawer', () => {
     trigger.focus(); trigger.click(); fixture.detectChanges(); await fixture.whenStable();
     expect(overlay.querySelector('[role="dialog"]')?.textContent).toContain('12');
     expect(overlay.querySelector('[role="dialog"]')?.textContent).toContain('Détail de la session');
-    expect(overlay.querySelector('.technical-reference')?.hasAttribute('open')).toBe(false);
-    expect(Array.from(overlay.querySelectorAll('.uuid-value')).map((node) => node.textContent?.trim())).toEqual(['inscription-a', 'session-a', 'formation-a']);
     expect(overlay.contains(document.activeElement)).toBe(true);
     const drawer = overlay.querySelector('[role="dialog"]') as HTMLElement;
     drawer.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, which: 27, bubbles: true }));
@@ -85,7 +83,5 @@ describe('LearnerHistoryDetailDrawer', () => {
     expect(text).toContain('Alerter le responsable');
     expect(text).toContain('Le responsable est informé.');
     expect(text).not.toContain('learner-a');
-    expect(overlay.querySelector('.technical-reference')?.hasAttribute('open')).toBe(false);
-    expect(Array.from(overlay.querySelectorAll('.uuid-value')).map((node) => node.textContent?.trim())).toContain('execution-a');
   });
 });

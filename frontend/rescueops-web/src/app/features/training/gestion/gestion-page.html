@@ -1,8 +1,8 @@
 <section class="hero rise" aria-labelledby="gestion-title">
   <div class="eyebrow">MODULE 06 · FORMATIONS</div>
   <h1 id="gestion-title">Préparer, <em>organiser</em>, former.</h1>
-  <p>Gérez vos formations et leurs sessions. Les brouillons restent réservés à leur propriétaire et aux ADMIN.</p>
-  <div class="indicators" aria-label="Pagination des formations">
+  <p>Gérez vos formations et leurs sessions. Un brouillon reste visible de vous seul jusqu’à sa publication.</p>
+  <div class="indicators" aria-label="Résumé des formations">
     @for (item of indicateurs(); track item.titre) {
       <div class="indicator"><div class="indicator-title">{{ item.titre }}</div><div class="num value">{{ item.valeur }}</div><div class="indicator-detail">{{ item.detail }}</div></div>
     }
@@ -22,6 +22,14 @@
   </div>
 }
 
+@if (formationEditee(); as editee) {
+  <div class="create-region rise">
+    @for (f of [editee]; track f.id) {
+      <app-training-formation-create-form [formation]="f" (created)="apresModification()" (annuler)="formationEditee.set(null)" />
+    }
+  </div>
+}
+
 <section class="filters-section" aria-label="Recherche et filtres des formations">
   <form class="filters" (submit)="$event.preventDefault()">
     <label class="sr-only" for="gestion-search">Rechercher sur la page chargée par titre ou prérequis</label>
@@ -32,15 +40,15 @@
       }
     </div>
   </form>
-  <p class="filter-note">Recherche et statuts filtrent uniquement la page chargée. La pagination et son total viennent du serveur.</p>
+  <p class="filter-note">La recherche et les filtres portent sur la page affichée.</p>
 </section>
 
 @if (chargement()) {
   <div class="card state" role="status" aria-live="polite">Chargement des formations…</div>
 } @else if (erreurChargement()) {
-  <div class="card state" role="alert"><p>La liste n’a pas pu être chargée. Le détail de l’erreur API est affiché par les notifications communes.</p><button type="button" class="btn btn-outline" (click)="charger(pageData()?.page ?? 0)">Réessayer</button></div>
+  <div class="card state" role="alert"><p>La liste n’a pas pu être chargée.</p><button type="button" class="btn btn-outline" (click)="charger(pageData()?.page ?? 0)">Réessayer</button></div>
 } @else if (formations().length === 0) {
-  <div class="card state">Aucune formation dans votre périmètre.</div>
+  <div class="card state">Vous n’avez pas encore de formation. Créez la première.</div>
 } @else if (resultats().length === 0) {
   <div class="card state">Aucune formation ne correspond aux filtres de cette page.</div>
 } @else {
@@ -48,11 +56,12 @@
     @for (formation of resultats(); track formation.id; let index = $index) {
       <article class="card formation-card rise" [style.animation-delay.s]="0.03 * index">
         <div class="card-head"><span class="eyebrow">Formation</span>
-          <span class="tag" [class.tag-ok]="formation.statut === 'PUBLIEE'" [class.tag-warn]="formation.statut === 'BROUILLON'" [class.tag-danger]="formation.statut === 'ARCHIVEE'">{{ formation.statut }}</span>
+          <span class="tag" [class.tag-ok]="formation.statut === 'PUBLIEE'" [class.tag-warn]="formation.statut === 'BROUILLON'" [class.tag-danger]="formation.statut === 'ARCHIVEE'">{{ libelleStatut(formation.statut) }}</span>
         </div>
         <h3>{{ titre(formation) }}</h3>
         @if (formation.formateurDisplayName?.trim()) { <p class="trainer-name">Formateur · {{ formation.formateurDisplayName }}</p> }
         <p class="prerequisites"><span class="label">Prérequis</span>{{ formation.prerequis }}</p>
+        @if (formation.prerequisFormationTitre) { <p class="prerequisites"><span class="label">Certification exigée</span>{{ formation.prerequisFormationTitre }}</p> }
         <div class="meta">
           @if (formation.niveauSimulation !== null) { <span class="chip-static">Niveau de simulation {{ formation.niveauSimulation }}</span> }
           @else { <span class="meta-muted">Niveau de simulation non renseigné</span> }
@@ -61,9 +70,14 @@
         <div class="card-foot"><span class="mono created">Créée le {{ formation.creeLe | date: 'dd/MM/yyyy HH:mm' }}</span>
           <div class="actions">
             <button type="button" class="btn btn-outline" (click)="ouvrirGestion(formation)" [attr.aria-label]="'Gérer les sessions de ' + titre(formation)">Sessions</button>
-            @if (formation.statut === 'BROUILLON') {
+            @if (formation.statut !== 'ARCHIVEE') {
+              <button type="button" class="btn btn-outline" (click)="modifier(formation)" [attr.aria-label]="'Modifier ' + titre(formation)">Modifier</button>
+            }
+            @if (formation.statut === 'PUBLIEE') {
+              <button type="button" class="btn btn-outline" (click)="archiver(formation)" [disabled]="enPublication(formation.id)" [attr.aria-label]="'Archiver ' + titre(formation)">Archiver</button>
+            } @else {
               <button type="button" class="btn btn-outline" (click)="publier(formation)" [disabled]="enPublication(formation.id)" [attr.aria-busy]="enPublication(formation.id)">
-                {{ enPublication(formation.id) ? 'Publication…' : 'Publier' }}
+                {{ enPublication(formation.id) ? 'Publication…' : formation.statut === 'ARCHIVEE' ? 'Réactiver' : 'Publier' }}
               </button>
             }
           </div>
@@ -73,7 +87,7 @@
   </section>
 }
 
-@if (erreurPublication()) { <p class="action-error" role="alert">La publication a échoué. Le détail est présenté par les notifications communes.</p> }
+@if (erreurPublication()) { <p class="action-error" role="alert">Le changement de statut a échoué.</p> }
 
 @if (!chargement() && !erreurChargement() && aDesPages()) {
   @if (pageData(); as page) {

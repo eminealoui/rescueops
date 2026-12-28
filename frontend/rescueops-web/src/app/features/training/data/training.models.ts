@@ -22,6 +22,7 @@ export interface InscriptionProgressionResponse {
   sessionId: string;
   dateDebut: string;
   inscritLe: string;
+  sessionAnnuleeLe?: string | null;
 }
 
 export interface EtapeProgressionResponse {
@@ -163,6 +164,8 @@ export interface FormationRequest {
   prerequis: string;
   scenarioSimulation?: string | null;
   niveauSimulation?: number | null;
+  /** Formation dont une certification valide est exigée à l'inscription. */
+  prerequisFormationId?: string | null;
 }
 
 export interface FormationResponse {
@@ -174,11 +177,15 @@ export interface FormationResponse {
   statut: StatutFormation;
   creeLe: string;
   formateurDisplayName?: string | null;
+  prerequisFormationId?: string | null;
+  prerequisFormationTitre?: string | null;
 }
 
 export interface SessionFormationRequest {
   dateDebut: string;
   capacite: number;
+  dateFin?: string | null;
+  lieu?: string | null;
 }
 
 export interface SessionFormationResponse {
@@ -188,6 +195,9 @@ export interface SessionFormationResponse {
   capacite: number;
   inscrits: number;
   placesRestantes: number;
+  dateFin?: string | null;
+  lieu?: string | null;
+  annuleeLe?: string | null;
 }
 
 export interface InscriptionSessionResponse {
@@ -207,11 +217,27 @@ export interface InscriptionHistoriqueResponse {
   dateDebut: string;
   capacite: number;
   inscritLe: string;
+  dateFin?: string | null;
+  lieu?: string | null;
+  sessionAnnuleeLe?: string | null;
 }
 
 /** Corps de création/gestion. Le booléen correcte n'existe jamais dans les DTO de lecture apprenant. */
 export interface EvaluationCreateRequest {
   scoreMinimal: number;
+  questions: EvaluationQuestionRequest[];
+  /** Absent ou null : tentatives illimitées. */
+  tentativesMax?: number | null;
+}
+
+/** Corrigé réservé au propriétaire et à l'administrateur. */
+export interface EvaluationGestionResponse {
+  id: string;
+  formationId: string;
+  scoreMinimal: number;
+  tentativesMax: number | null;
+  active: boolean;
+  nombreTentatives: number;
   questions: EvaluationQuestionRequest[];
 }
 
@@ -232,6 +258,9 @@ export interface EvaluationResponse {
   scoreMinimal: number | null;
   creeLe: string;
   questions: EvaluationQuestionResponse[];
+  tentativesMax?: number | null;
+  tentativesRestantes?: number | null;
+  active?: boolean;
 }
 
 export interface EvaluationQuestionResponse {
@@ -300,6 +329,10 @@ export interface CertificationResponse {
   valideJusquAu: string;
   valide: boolean;
   titulaireDisplayName?: string | null;
+  revoqueeLe?: string | null;
+  motifRevocation?: string | null;
+  numero?: string | null;
+  formationTitre?: string | null;
 }
 
 /** Contrat minimal retourné par GET /api/trainings/certifications/{id}/verification. */
@@ -310,6 +343,8 @@ export interface CertificationVerificationResponse {
   dateDelivrance: string;
   valideJusquAu: string;
   valide: boolean;
+  revoquee?: boolean;
+  numero?: string | null;
 }
 
 export interface SimulationScenarioRequest {

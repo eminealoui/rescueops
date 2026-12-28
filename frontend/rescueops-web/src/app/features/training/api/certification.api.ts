@@ -45,6 +45,19 @@ export class CertificationApi {
     });
   }
 
+  revoquer(id: string, motif: string, context?: HttpContext) {
+    return this.http.post<CertificationResponse>(`${this.base}/certifications/${encodeURIComponent(id)}/revoquer`, { motif }, {
+      ...(context ? { context } : {}),
+    });
+  }
+
+  verifierNumero(numero: string, context?: HttpContext) {
+    return this.http.get<CertificationVerificationResponse>(`${this.base}/certifications/verification`, {
+      params: new HttpParams().set('numero', numero),
+      ...(context ? { context } : {}),
+    });
+  }
+
   verifier(id: string, context?: HttpContext) {
     return this.http.get<CertificationVerificationResponse>(
       `${this.base}/certifications/${encodeURIComponent(id)}/verification`,

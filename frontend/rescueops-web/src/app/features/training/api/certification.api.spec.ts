@@ -67,4 +67,15 @@ describe('CertificationApi', () => {
     request.flush(dto);
     expect(reçu).toEqual(dto);
   });
+
+  it('révoque avec un motif et vérifie par numéro', () => {
+    api.revoquer('cert-id', 'Erreur').subscribe();
+    const revocation = http.expectOne({ method: 'POST', url: '/api/trainings/certifications/cert-id/revoquer' });
+    expect(revocation.request.body).toEqual({ motif: 'Erreur' });
+    revocation.flush({});
+    api.verifierNumero('CERT-2026-00001').subscribe();
+    const verification = http.expectOne((req) => req.url === '/api/trainings/certifications/verification');
+    expect(verification.request.params.get('numero')).toBe('CERT-2026-00001');
+    verification.flush({});
+  });
 });

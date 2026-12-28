@@ -26,12 +26,6 @@
       <p>Le parcours s’adapte à vos décisions. À chaque étape, choisissez une action, validez-la puis consultez le retour pédagogique.</p>
       <p>Aucune étape ni aucun score ne sont annoncés à l’avance. Une réponse validée est définitive.</p>
     </section>
-    <details>
-      <summary>Références techniques</summary>
-      <p class="mono">Formation · {{ data.scenario.formationId }}</p>
-      <p class="mono">Scénario · {{ data.scenario.scenarioKey }}</p>
-      <p class="mono">Révision · {{ revisionId }}</p>
-    </details>
   } @else if (vue() === 'parcours') {
     @if (retour && retour.pointsObtenusPourEtapePrecedente !== null) {
       <section class="notice feedback" role="status" data-etape tabindex="-1">
@@ -65,7 +59,7 @@
     }
   } @else if (vue() === 'historique') {
     @if (retour?.statut === 'TERMINEE' && !tentative) {
-      <section class="step result" aria-label="Score final renvoyé par le serveur">
+      <section class="step result" aria-label="Score final">
         <span class="tag tag-ok">Terminée</span>
         <h3>Simulation terminée</h3>
         <p>Score final</p>
@@ -99,7 +93,7 @@
           <h3 id="debrief-title">{{ tentative.statut === 'TERMINEE' ? 'Parcours réellement effectué' : 'Décisions déjà enregistrées' }}</h3>
           <span class="tag">{{ tentative.reponses.length }} décision{{ tentative.reponses.length > 1 ? 's' : '' }}</span>
         </div>
-        <p class="muted">Chronologie des situations et choix transmis au serveur. Le maximum de points par situation n’est pas fourni par l’historique.</p>
+        <p class="muted">Vos situations et vos choix, dans l’ordre.</p>
         <ol class="decision-list">
           @for (item of tentative.reponses; track item.situationId) {
             <li class="decision">
@@ -117,14 +111,7 @@
           } @empty { <li class="muted">Aucune décision enregistrée pour cette tentative.</li> }
         </ol>
       </section>
-      <details>
-        <summary>Références techniques</summary>
-        <p class="mono">Formation · {{ tentative.formationId }}</p>
-        <p class="mono">Scénario · {{ tentative.scenarioKey }}</p>
-        <p class="mono">Révision · {{ tentative.scenarioRevisionId }}</p>
-        <p class="mono">Exécution · {{ tentative.id }}</p>
         <p>Apprenant · {{ tentative.apprenantDisplayName?.trim() || 'Identité indisponible' }}</p>
-      </details>
     }
   }
 </div>

@@ -10,14 +10,14 @@ import { CertificationApi } from '../api/certification.api';
 import { CertificationVerificationResponse } from '../data/training.models';
 import { formaterDateCivile, UUID } from './certification-validation';
 
-type EtatVerification = 'chargement' | 'valide' | 'expire' | 'inconnu' | 'inaccessible' | 'indisponible';
+type EtatVerification = 'chargement' | 'valide' | 'expire' | 'revoque' | 'inconnu' | 'inaccessible' | 'indisponible';
 type ResultatChargement =
   | { type: 'reponse'; id: string; valeur: CertificationVerificationResponse }
   | { type: 'erreur'; id: string; erreur: unknown }
   | { type: 'inconnu'; id: string }
   | { type: 'inaccessible'; id: string };
 
-const ROLES_VERIFICATION = ['APPRENANT', 'ADMIN', 'GESTIONNAIRE_RESSOURCES'] as const;
+const ROLES_VERIFICATION = ['APPRENANT', 'FORMATEUR', 'ADMIN', 'GESTIONNAIRE_RESSOURCES'] as const;
 
 @Component({
   selector: 'app-certification-verification-page',
@@ -110,7 +110,7 @@ export class CertificationVerificationPage {
     }
     this.certification.set(resultat.valeur);
     // Le backend calcule le booléen par date civile UTC; le navigateur ne le recalcule pas dans son fuseau local.
-    this.etat.set(resultat.valeur.valide ? 'valide' : 'expire');
+    this.etat.set(resultat.valeur.revoquee ? 'revoque' : resultat.valeur.valide ? 'valide' : 'expire');
   }
 
   private contratValide(valeur: CertificationVerificationResponse): boolean {

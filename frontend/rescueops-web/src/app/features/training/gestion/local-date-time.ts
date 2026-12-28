@@ -15,3 +15,12 @@ export function dateLocaleVersInstant(value: string): string | null {
       || date.getHours() !== h || date.getMinutes() !== min || date.getSeconds() !== sec) return null;
   return date.toISOString();
 }
+
+/** Valeur d'un input datetime-local pour un Instant UTC, dans le fuseau du navigateur. */
+export function instantVersDateLocale(instant: string | null | undefined): string {
+  if (!instant) return '';
+  const date = new Date(instant);
+  if (!Number.isFinite(date.getTime())) return '';
+  const deux = (n: number) => String(n).padStart(2, '0');
+  return `${String(date.getFullYear()).padStart(4, '0')}-${deux(date.getMonth() + 1)}-${deux(date.getDate())}T${deux(date.getHours())}:${deux(date.getMinutes())}`;
+}

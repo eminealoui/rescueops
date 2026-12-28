@@ -29,7 +29,7 @@ describe('Accessibilité du tiroir Certifications', () => {
     await TestBed.configureTestingModule({
       imports: [CertificationsTestHost],
       providers: [
-        { provide: AuthService, useValue: { hasRole: (role: string) => role === 'FORMATEUR', utilisateur: () => ({ sub: 'user-1' }) } },
+        { provide: AuthService, useValue: { hasRole: (role: string) => role === 'FORMATEUR', hasAnyRole: (roles: string[]) => roles.includes('FORMATEUR'), utilisateur: () => ({ sub: 'user-1' }) } },
         { provide: TrainingApi, useValue: { formationsGestion: () => of(page([formation])), formationsPubliees: () => of([formation]) } },
         { provide: CertificationApi, useValue: {
           pourFormation: () => of(page<CertificationResponse>([])), mesCertifications: () => of(page<CertificationResponse>([])),

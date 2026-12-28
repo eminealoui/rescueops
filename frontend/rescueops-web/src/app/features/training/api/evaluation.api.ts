@@ -2,11 +2,11 @@ import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import {
-  EvaluationAnswerRequest, EvaluationAttemptResponse, EvaluationCreateRequest, EvaluationResponse,
+  EvaluationAnswerRequest, EvaluationAttemptResponse, EvaluationCreateRequest, EvaluationGestionResponse, EvaluationResponse,
   EvaluationResultatResponse, TentativeEvaluationHistoriqueResponse, TrainingPageResponse,
 } from '../data/training.models';
 
-/** Client QCM et historiques: 6 opérations ms-training vérifiées dans les contrôleurs Java. */
+/** Client QCM et historiques. */
 @Injectable({ providedIn: 'root' })
 export class EvaluationApi {
   private readonly http = inject(HttpClient);
@@ -24,6 +24,19 @@ export class EvaluationApi {
 
   detail(evaluationId: string) {
     return this.http.get<EvaluationResponse>(`${this.base}/evaluations/${evaluationId}`);
+  }
+
+  gestion(evaluationId: string) {
+    return this.http.get<EvaluationGestionResponse>(`${this.base}/evaluations/${evaluationId}/gestion`);
+  }
+
+  modifier(evaluationId: string, request: EvaluationCreateRequest) {
+    return this.http.put<EvaluationGestionResponse>(`${this.base}/evaluations/${evaluationId}`, request);
+  }
+
+  changerActivation(evaluationId: string, active: boolean) {
+    return this.http.post<EvaluationGestionResponse>(
+      `${this.base}/evaluations/${evaluationId}/${active ? 'activer' : 'desactiver'}`, null);
   }
 
   passer(evaluationId: string, request: EvaluationAnswerRequest) {

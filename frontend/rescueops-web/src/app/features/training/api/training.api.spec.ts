@@ -84,4 +84,20 @@ describe('TrainingApi', () => {
     expect(all.request.params.has('formationId')).toBe(false);
     all.flush({} as never);
   });
+
+  it('couvre la modification, l’archivage, l’annulation et la désinscription', () => {
+    const formation = { titre: 'T', prerequis: 'P', prerequisFormationId: null };
+    api.modifierFormation('f', formation).subscribe();
+    const modification = http.expectOne({ method: 'PUT', url: '/api/trainings/formations/f' });
+    expect(modification.request.body).toEqual(formation);
+    modification.flush({});
+    api.archiverFormation('f').subscribe();
+    http.expectOne({ method: 'POST', url: '/api/trainings/formations/f/archiver' }).flush({});
+    api.modifierSession('s', { dateDebut: '2099-01-01T09:00:00Z', capacite: 3 }).subscribe();
+    http.expectOne({ method: 'PUT', url: '/api/trainings/sessions/s' }).flush({});
+    api.annulerSession('s').subscribe();
+    http.expectOne({ method: 'POST', url: '/api/trainings/sessions/s/annuler' }).flush({});
+    api.desinscrire('s').subscribe();
+    http.expectOne({ method: 'DELETE', url: '/api/trainings/sessions/s/inscriptions/me' }).flush(null);
+  });
 });

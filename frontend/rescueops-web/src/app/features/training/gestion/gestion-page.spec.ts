@@ -14,14 +14,14 @@ const published: FormationResponse = { ...draft, id: 'published-b', titre: 'Form
 const page = (content: FormationResponse[], number = 0, totalElements = content.length, totalPages = 1): TrainingPageResponse<FormationResponse> => ({ content, page: number, size: 12, totalElements, totalPages, first: number === 0, last: number >= totalPages - 1 });
 
 describe('GestionPage', () => {
-  let api: { formationsGestion: ReturnType<typeof vi.fn>; publierFormation: ReturnType<typeof vi.fn> };
+  let api: { archiverFormation: ReturnType<typeof vi.fn>; formationsGestion: ReturnType<typeof vi.fn>; publierFormation: ReturnType<typeof vi.fn> };
   let confirm: { demander: ReturnType<typeof vi.fn> };
   let toast: { ok: ReturnType<typeof vi.fn> };
   let dialog: { open: ReturnType<typeof vi.fn> };
   let fixture: ComponentFixture<GestionPage>;
 
   async function creer(reponse: TrainingPageResponse<FormationResponse> = page([draft, published])) {
-    api = { formationsGestion: vi.fn(() => of(reponse)), publierFormation: vi.fn(() => of({ ...draft, statut: 'PUBLIEE' as const })) };
+    api = { archiverFormation: vi.fn(() => of({ ...published, statut: 'ARCHIVEE' as const })), formationsGestion: vi.fn(() => of(reponse)), publierFormation: vi.fn(() => of({ ...draft, statut: 'PUBLIEE' as const })) };
     confirm = { demander: vi.fn(() => of('Publier')) };
     toast = { ok: vi.fn() };
     dialog = { open: vi.fn(() => ({ closed: of(undefined) })) };
@@ -45,7 +45,7 @@ describe('GestionPage', () => {
     expect((f.nativeElement.textContent as string)).toContain('37');
     expect((f.nativeElement.textContent as string)).toContain('4');
     expect(f.nativeElement.querySelectorAll('.formation-card').length).toBe(2);
-    expect((f.nativeElement.textContent as string)).toContain('Recherche et statuts filtrent uniquement la page chargée');
+    expect((f.nativeElement.textContent as string)).toContain('La recherche et les filtres portent sur la page affichée');
   });
 
   it('présente un intitulé sûr quand le titre historique est nul', async () => {
@@ -113,7 +113,10 @@ describe('GestionPage', () => {
 
   it('ne publie pas une formation publiée et respecte l’annulation de confirmation', async () => {
     const f = await creer(page([published]));
-    expect(f.nativeElement.querySelectorAll('.formation-card button').length).toBe(1);
+    expect(f.nativeElement.querySelector('.formation-card').textContent).not.toContain('Publier');
+    const instance = f.componentInstance as unknown as { publier(formation: FormationResponse): void };
+    instance.publier(published);
+    expect(confirm.demander).not.toHaveBeenCalled();
     confirm.demander.mockReturnValueOnce(of(null));
     const component = f.componentInstance as unknown as { publier(formation: FormationResponse): void };
     component.publier(draft);
@@ -140,5 +143,17 @@ describe('GestionPage', () => {
     button.click();
     expect(dialog.open).toHaveBeenCalled();
     expect(dialog.open.mock.calls[0]![1]).toMatchObject({ panelClass: 'training-drawer-panel', restoreFocus: true });
+  });
+
+  it('archive une formation publiée et réactive une formation archivée', async () => {
+    const archivee: FormationResponse = { ...published, id: 'archivee-c', statut: 'ARCHIVEE' };
+    const f = await creer(page([published, archivee]));
+    const bouton = (texte: string) => Array.from<HTMLButtonElement>(f.nativeElement.querySelectorAll('.formation-card button')).find((b) => b.textContent?.trim() === texte)!;
+    bouton('Archiver').click(); f.detectChanges();
+    expect(api.archiverFormation).toHaveBeenCalledWith(published.id);
+    expect(toast.ok).toHaveBeenCalledWith('Formation archivée.');
+    bouton('Réactiver').click();
+    expect(api.publierFormation).toHaveBeenCalledWith(archivee.id);
+    expect(toast.ok).toHaveBeenCalledWith('Formation réactivée.');
   });
 });

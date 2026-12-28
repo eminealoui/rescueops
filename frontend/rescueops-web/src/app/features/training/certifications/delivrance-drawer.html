@@ -4,7 +4,7 @@
   <div>
     <div class="eyebrow">Certifications</div>
     <h2 id="delivrance-titre">Délivrer une <em>certification</em></h2>
-    <p>{{ formation.titre?.trim() || 'Formation · ' + formation.id }}</p>
+    <p>{{ formation.titre?.trim() || 'Formation sans titre' }}</p>
   </div>
   <button type="button" class="fermer" aria-label="Fermer le formulaire" [disabled]="attente()" (click)="ref.close()">×</button>
 </header>
@@ -33,15 +33,12 @@
               </option>
             }
           </select>
-          @if (evaluation(); as e) {
-            <span class="aide mono">{{ e.id }}</span>
-          }
         </div>
       </fieldset>
 
       <fieldset [disabled]="verrou" aria-describedby="aide-tentative">
         <legend #titreTentatives tabindex="-1">2. Titulaire</legend>
-        <p class="aide" id="aide-tentative">Choisissez une tentative réussie. L’identifiant du titulaire provient du résultat du QCM.</p>
+        <p class="aide" id="aide-tentative">Choisissez une tentative réussie.</p>
         @if (resultats.isLoading()) {
           <p role="status">Chargement des tentatives…</p>
         } @else if (resultats.error(); as e) {
@@ -62,7 +59,7 @@
                   <strong>{{ t.scoreSur100 | number:'1.0-2' }} / 100</strong>
                   <time class="aide" [attr.datetime]="t.soumiseLe">{{ t.soumiseLe | date:'dd/MM/yyyy HH:mm' }}</time>
                 </span>
-                @if (t.reussie && !eligible(t)) { <span class="aide">Identifiant du titulaire incompatible avec la délivrance.</span> }
+                @if (t.reussie && !eligible(t)) { <span class="aide">Ce compte ne peut pas recevoir de certification.</span> }
               </span>
             </label>
           } @empty { <p role="status">Aucune tentative pour cette évaluation.</p> }
@@ -90,7 +87,7 @@
           @if (expiration.touched && expiration.invalid) {
             <p role="alert">Choisissez une date valide à partir du {{ dateCivile(aujourdHui()) }} inclus.</p>
           } @else {
-            <p class="aide">Le dernier jour est inclus. Les dates sont vérifiées en UTC.</p>
+            <p class="aide">Le dernier jour est inclus.</p>
           }
         </div>
       </div>

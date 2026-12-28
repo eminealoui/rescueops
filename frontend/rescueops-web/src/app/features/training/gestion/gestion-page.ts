@@ -4,11 +4,12 @@ import { Overlay } from '@angular/cdk/overlay';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { EMPTY, finalize, startWith, switchMap, take } from 'rxjs';
-import { Confirm } from '../../../core/ui/confirm';
+import { EMPTY, Observable, finalize, startWith, switchMap, take } from 'rxjs';
+import { Confirm, ConfirmData } from '../../../core/ui/confirm';
 import { ToastService } from '../../../core/ui/toast.service';
 import { TrainingApi } from '../api/training.api';
 import { FormationResponse, StatutFormation, TrainingPageResponse } from '../data/training.models';
+import { libelleStatut } from '../shared/libelles';
 import { FormationCreateForm } from './formation-create-form';
 import { FormationGestionDrawer } from './formation-gestion-drawer';
 
@@ -35,7 +36,9 @@ export class GestionPage {
   protected readonly pageData = signal<TrainingPageResponse<FormationResponse> | null>(null);
   protected readonly chargement = signal(true);
   protected readonly erreurChargement = signal(false);
+  protected readonly libelleStatut = libelleStatut;
   protected readonly formulaireOuvert = signal(false);
+  protected readonly formationEditee = signal<FormationResponse | null>(null);
   protected readonly publicationEnCours = signal<ReadonlySet<string>>(new Set());
   protected readonly erreurPublication = signal(false);
   protected readonly recherche = new FormControl('', { nonNullable: true });
@@ -56,10 +59,10 @@ export class GestionPage {
   protected readonly indicateurs = computed(() => {
     const page = this.pageData();
     return [
-      { titre: 'Périmètre', valeur: page?.totalElements ?? '—', detail: 'formations au total' },
-      { titre: 'Résultats', valeur: page?.content.length ?? '—', detail: 'éléments chargés' },
-      { titre: 'Page', valeur: page?.totalPages ? page.page + 1 : '—', detail: 'page chargée' },
-      { titre: 'Pagination', valeur: page?.totalPages ?? '—', detail: 'pages disponibles' },
+      { titre: 'Formations', valeur: page?.totalElements ?? '—', detail: 'au total' },
+      { titre: 'Publiées', valeur: this.compter('PUBLIEE'), detail: 'sur cette page' },
+      { titre: 'Brouillons', valeur: this.compter('BROUILLON'), detail: 'sur cette page' },
+      { titre: 'Archivées', valeur: this.compter('ARCHIVEE'), detail: 'sur cette page' },
     ];
   });
 
@@ -85,7 +88,21 @@ export class GestionPage {
   }
 
   protected changerFiltre(statut: FiltreStatut): void { this.statutChoisi.setValue(statut); }
-  protected basculerFormulaire(): void { this.formulaireOuvert.update((value) => !value); }
+  protected basculerFormulaire(): void { this.formationEditee.set(null); this.formulaireOuvert.update((value) => !value); }
+
+  protected modifier(formation: FormationResponse): void {
+    this.formulaireOuvert.set(false);
+    this.formationEditee.set(formation);
+  }
+
+  protected apresModification(): void {
+    this.formationEditee.set(null);
+    this.charger(this.pageData()?.page ?? 0);
+  }
+
+  private compter(statut: StatutFormation): number | string {
+    return this.pageData() ? this.formations().filter((formation) => formation.statut === statut).length : '—';
+  }
 
   protected ouvrirGestion(formation: FormationResponse): void {
     this.dialog.open<void, { formation: FormationResponse }, FormationGestionDrawer>(FormationGestionDrawer, {
@@ -99,21 +116,37 @@ export class GestionPage {
   }
 
   protected publier(formation: FormationResponse): void {
-    if (formation.statut !== 'BROUILLON' || this.publicationEnCours().has(formation.id)) return;
+    if (formation.statut === 'PUBLIEE') return;
+    const reactivation = formation.statut === 'ARCHIVEE';
+    this.changerStatut(formation, {
+      titre: reactivation ? 'Réactiver cette formation ?' : 'Publier cette formation ?',
+      texte: 'Elle sera visible dans le catalogue et les apprenants pourront s’y inscrire.',
+      action: reactivation ? 'Réactiver' : 'Publier',
+    }, () => this.api.publierFormation(formation.id), reactivation ? 'Formation réactivée.' : 'Formation publiée.');
+  }
+
+  protected archiver(formation: FormationResponse): void {
+    if (formation.statut !== 'PUBLIEE') return;
+    this.changerStatut(formation, {
+      titre: 'Archiver cette formation ?',
+      texte: 'Elle quittera le catalogue et ses inscrits ne pourront plus passer les évaluations. L’historique est conservé et vous pourrez la réactiver.',
+      action: 'Archiver',
+    }, () => this.api.archiverFormation(formation.id), 'Formation archivée.');
+  }
+
+  private changerStatut(formation: FormationResponse, question: ConfirmData,
+                        requete: () => Observable<FormationResponse>, succes: string): void {
+    if (this.publicationEnCours().has(formation.id)) return;
     this.publicationEnCours.update((current) => new Set(current).add(formation.id));
     this.erreurPublication.set(false);
-    this.confirm.demander({
-      titre: 'Publier cette formation ?',
-      texte: 'Elle deviendra visible dans le catalogue. Aucune évaluation QCM obligatoire n’est imposée ici.',
-      action: 'Publier',
-    }).pipe(
+    this.confirm.demander(question).pipe(
       take(1),
-      switchMap((confirmation) => confirmation === null ? EMPTY : this.api.publierFormation(formation.id)),
+      switchMap((confirmation) => confirmation === null ? EMPTY : requete()),
       finalize(() => this.publicationEnCours.update((current) => {
         const copy = new Set(current); copy.delete(formation.id); return copy;
       })),
     ).subscribe({
-      next: () => { this.toast.ok('Formation publiée.'); this.charger(this.pageData()?.page ?? 0); },
+      next: () => { this.toast.ok(succes); this.charger(this.pageData()?.page ?? 0); },
       error: () => this.erreurPublication.set(true),
     });
   }

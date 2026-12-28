@@ -28,8 +28,8 @@
 
   <div class="section-head">
     <div>
-      <div class="eyebrow">{{ manager ? 'Formateur · Admin' : 'Apprenant' }}</div>
-      <h2>Simulateur <em>BF-18</em></h2>
+      <div class="eyebrow">{{ manager ? 'Espace formateur' : 'Espace apprenant' }}</div>
+      <h2>Mises en <em>situation</em></h2>
     </div>
     <div class="switch" role="group" aria-label="Afficher les simulations ou les exécutions">
       <button class="chip" type="button" [class.on]="!resultats()" [attr.aria-pressed]="!resultats()" (click)="resultats.set(false)">
@@ -162,12 +162,7 @@
                 @if (e.statut === 'TERMINEE' && e.scoreSur100 !== null) {
                   <p class="score">Score final <strong class="num">{{ e.scoreSur100 | number:'1.2-2' }}</strong> / 100</p>
                 } @else { <p>{{ e.reponses.length }} réponse{{ e.reponses.length > 1 ? 's' : '' }} enregistrée{{ e.reponses.length > 1 ? 's' : '' }}</p> }
-                <details>
-                  <summary>Références techniques</summary>
-                  <p class="mono">Exécution · {{ e.id }}</p>
-                  <p class="mono">Formation · {{ e.formationId }}</p>
                   @if (manager) { <p class="learner-name">Apprenant · {{ e.apprenantDisplayName?.trim() || 'Identité indisponible' }}</p> }
-                </details>
                 <button type="button" class="btn btn-outline" aria-haspopup="dialog" (click)="ouvrirResultat(e)">
                   {{ !manager && e.statut === 'EN_COURS' ? 'Voir et reprendre' : 'Voir le détail' }}
                   <span class="sr-only"> {{ e.scenarioTitre }}, tentative du {{ e.commenceeLe | date:'d MMM y · HH:mm' }}</span>
