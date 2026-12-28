@@ -22,6 +22,8 @@ export interface StatistiquesPalette {
   text: string;
   textMuted: string;
   line: string;
+  /** Sans police explicite, ECharts prend « Microsoft YaHei » sous Windows, où l'apostrophe typographique est trop large. */
+  police: string;
 }
 
 export interface MesureSerie {
@@ -53,6 +55,7 @@ export function optionsEvolution(
   const colors = [palette.brand, palette.cyan, palette.violet, palette.ok, palette.warning];
   return {
     animation: false,
+    textStyle: { fontFamily: palette.police },
     color: colors,
     aria: { show: true, description: descriptionEvolution(points, measures) },
     legend: { type: 'scroll', top: 0, textStyle: { color: palette.textMuted, fontSize: 13 } },
@@ -109,6 +112,7 @@ export function optionsRepartition(
 
   return {
     animation: false,
+    textStyle: { fontFamily: palette.police },
     aria: {
       show: true,
       description: `Répartition du catalogue : ${data.map((item) => `${item.label}, ${item.value}, ${numberFr.format(item.percent)} pour cent`).join('; ')}. Total ${total}.`,
@@ -140,13 +144,13 @@ export function optionsRepartition(
             type: 'text',
             x: 0,
             y: totalY,
-            style: { text: numberFr.format(total), fill: palette.text, fontSize: 21, fontWeight: 700, lineHeight: totalLineHeight, align: 'center', verticalAlign: 'middle' },
+            style: { text: numberFr.format(total), fill: palette.text, fontFamily: palette.police, fontSize: 21, fontWeight: 700, lineHeight: totalLineHeight, align: 'center', verticalAlign: 'middle' },
           },
           {
             type: 'text',
             x: 0,
             y: labelY,
-            style: { text: 'formations', fill: palette.textMuted, fontSize: 11, lineHeight: labelLineHeight, align: 'center', verticalAlign: 'middle' },
+            style: { text: 'formations', fill: palette.textMuted, fontFamily: palette.police, fontSize: 11, lineHeight: labelLineHeight, align: 'center', verticalAlign: 'middle' },
           },
         ],
       }],
@@ -173,6 +177,7 @@ export function optionsCapacite(
 ): EChartsCoreOption {
   return {
     animation: false,
+    textStyle: { fontFamily: palette.police },
     aria: {
       show: true,
       description: `Inscriptions retenues : ${inscrites}. Places restantes calculées : ${restantes}.`,
@@ -184,14 +189,14 @@ export function optionsCapacite(
       axisPointer: { type: 'shadow' },
       valueFormatter: (value: unknown) => numberFr.format(Number(value)),
     },
-    legend: { top: 0, textStyle: { color: palette.textMuted, fontSize: 12 } },
+    legend: { top: 0, itemWidth: 14, itemGap: 12, textStyle: { color: palette.textMuted, fontSize: 12 } },
     grid: { left: 14, right: 52, top: 36, bottom: 30, containLabel: true },
     xAxis: {
       type: 'value', min: 0, minInterval: 1, splitNumber: 4,
-      axisLabel: { color: palette.textMuted, fontSize: 12, formatter: formatterEntier },
+      axisLabel: { color: palette.textMuted, fontSize: 12, hideOverlap: true, formatter: formatterEntier },
       splitLine: { lineStyle: { color: palette.line, type: 'dashed' } },
     },
-    yAxis: { type: 'category', data: ['Places offertes'], axisLabel: { color: palette.text }, axisLine: { show: false }, axisTick: { show: false } },
+    yAxis: { type: 'category', data: ['Places offertes'], axisLabel: { show: false }, axisLine: { show: false }, axisTick: { show: false } },
     series: [
       { name: 'Inscriptions retenues', type: 'bar', stack: 'places', barMaxWidth: 36, data: [inscrites], label: { show: true, position: 'inside', color: palette.brandText, fontSize: 12, fontWeight: 600, formatter: formatteurValeurBarre } },
       { name: 'Places restantes', type: 'bar', stack: 'places', barMaxWidth: 36, data: [restantes], label: { show: true, position: 'right', distance: 7, color: palette.text, fontSize: 12, fontWeight: 600, formatter: formatteurValeurBarre } },
@@ -206,6 +211,7 @@ export function optionsPerformances(
   const names = formations.map((formation) => formation.titre?.trim() || `Formation ${formation.formationId}`);
   return {
     animation: false,
+    textStyle: { fontFamily: palette.police },
     color: [palette.ok, palette.cyan, palette.violet],
     aria: { show: true, description: `Échelle de 0 à 100. Comparaison du taux de réussite QCM, du score moyen QCM et du score moyen des simulations terminées pour ${names.length} formations de la page courante.` },
     tooltip: {
@@ -242,6 +248,7 @@ export function optionsCertifications(
   const names = formations.map((formation) => formation.titre?.trim() || `Formation ${formation.formationId}`);
   return {
     animation: false,
+    textStyle: { fontFamily: palette.police },
     color: [palette.cyan, palette.warning],
     aria: { show: true, description: `Comparaison séparée des certifications délivrées sur la période et des certifications en cours de validité, pour ${names.length} formations de la page courante. Ces mesures n'ont pas le même périmètre temporel et ne forment pas un total commun.` },
     tooltip: {

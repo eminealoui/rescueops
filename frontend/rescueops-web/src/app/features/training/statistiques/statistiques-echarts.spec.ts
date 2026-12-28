@@ -3,7 +3,7 @@ import { echarts, optionsCapacite, optionsCertifications, optionsEvolution, opti
 
 const palette: StatistiquesPalette = {
   brand: '#17698a', brandText: '#ffffff', cyan: '#38a9c4', violet: '#7047b8', ok: '#1e7a52', warning: '#d99a00', muted: '#7a837f',
-  text: '#111418', textMuted: '#4a5250', line: '#e4e1d8',
+  text: '#111418', textMuted: '#4a5250', line: '#e4e1d8', police: '"IBM Plex Sans", sans-serif',
 };
 
 const point = (debut: string, inscriptions: number | null): StatistiquesPointSerie => ({
@@ -36,6 +36,24 @@ function centreAnneau(svg: string): { x: number; y: number } {
 }
 
 describe('options ECharts Statistiques', () => {
+  it('impose la police de l’application à tous les textes des graphiques', () => {
+    const chart = echarts.init(null, null, { renderer: 'svg', ssr: true, width: 640, height: 320 });
+    for (const options of [
+      optionsEvolution([point('2026-06-01', 3)], [{ id: 'inscriptions', label: 'Inscriptions', unite: 'nombre', values: [3] }], 'bar', palette),
+      optionsRepartition([{ label: 'Publiées', value: 9, percent: 100, color: palette.brand }], 9, palette),
+      optionsCapacite(5, 10, palette),
+      optionsPerformances([formation('a', 'Intervention lors d’une inondation')], palette),
+      optionsCertifications([formation('a', 'Intervention lors d’une inondation')], palette),
+    ]) {
+      chart.setOption(options, true);
+      const svg = chart.renderToSVGString();
+      expect(svg).toContain('IBM Plex Sans');
+      expect(svg).not.toContain('YaHei');
+      expect(svg).not.toMatch(/font-family:\s*sans-serif/);
+    }
+    chart.dispose();
+  });
+
   it('préserve les 53 intervalles, les valeurs nulles et les zéros puis active le zoom sur une longue période', () => {
     const points = Array.from({ length: 53 }, (_, index) => point(`2025-01-${String(index % 28 + 1).padStart(2, '0')}`, index === 0 ? 0 : index === 1 ? null : index));
     const options = optionsEvolution(points, [{ id: 'inscriptions', label: 'Inscriptions', unite: 'nombre', values: points.map((item, index) => index === 1 ? null : item.inscriptions) }], 'bar', palette) as {

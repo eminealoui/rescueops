@@ -87,6 +87,7 @@
         <button type="button" class="raccourci" [class.actif]="raccourciActif() === 30" [disabled]="chargement() || operationExport() !== null" (click)="appliquerRaccourci(30)">30 jours</button>
         <button type="button" class="raccourci" [class.actif]="raccourciActif() === 90" [disabled]="chargement() || operationExport() !== null" (click)="appliquerRaccourci(90)">90 jours</button>
         <button type="button" class="raccourci" [class.actif]="raccourciActif() === 365" [disabled]="chargement() || operationExport() !== null" (click)="appliquerRaccourci(365)">365 jours</button>
+        <button type="button" class="raccourci" [class.actif]="periodeAVenirActive()" [disabled]="chargement() || operationExport() !== null" (click)="appliquerPeriodeAVenir()">90 jours à venir</button>
       </div>
     </div>
     <p id="aide-periode" class="aide aide-periode">Les deux dates sont incluses (heure UTC). La période peut couvrir jusqu’à 366 jours.</p>
@@ -283,7 +284,12 @@
           <h2 id="capacite-titre">Places et inscriptions</h2>
           @if (placesSessions(); as places) {
             @if (!places.avecVolume) {
-              <p class="etat-graphique" role="status">Remplissage non calculable · aucune place offerte ni inscription retenue.</p>
+              <div class="etat-graphique" role="status">
+                <p>Aucune session ne commence sur cette période.</p>
+                @if (!periodeAVenirActive()) {
+                  <button type="button" class="lien" [disabled]="operationExport() !== null" (click)="appliquerPeriodeAVenir()">Voir les sessions des 90 prochains jours</button>
+                }
+              </div>
             } @else {
               @if (places.taux === null) { <p class="aide note-capacite">Taux non calculable pour cette période.</p> }
               <div class="chart chart-capacite" echarts [options]="optionsCapacite()!" [autoResize]="true" role="img"

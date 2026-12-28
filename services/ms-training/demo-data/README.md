@@ -33,6 +33,8 @@ Le formateur est Nadia Mansour. Les six apprenants ont le même mot de passe que
 
 Les scores, numéros de certificat et statistiques sont calculés par ms-training.
 
+Dans Statistiques, choisir « 90 jours à venir » pour voir le remplissage des sessions : elles sont toutes planifiées après le lancement du script, car l'API refuse une session passée. Les inscriptions et résultats portent la date du lancement et forment donc une seule barre.
+
 Les noms viennent de ms-user : sans ce service, les écrans du formateur affichent « Identité indisponible ». Quand l'adresse donnée au script est celle de la Gateway ou du load balancer, il ouvre le profil de chaque apprenant dans ms-user, ce qui le crée. Si ms-user était arrêté, le relancer puis relancer le script : il n'ajoute alors que les profils.
 
 ## Préparer un autre PC (tout dans Docker)

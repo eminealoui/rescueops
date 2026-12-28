@@ -61,6 +61,7 @@ const TAILLE_PAGE_CHOIX = 100;
 const TAILLE_PAGE_EXPORT = 100;
 const JOURS_MAX = 366;
 const MAX_FORMATIONS_GRAPHIQUE = 5;
+const JOURS_A_VENIR = 90;
 
 const INDICATEURS_SERIE: readonly OptionIndicateur[] = [
   { id: 'formationsCreees', libelle: 'Formations créées', unite: 'nombre' },
@@ -135,6 +136,7 @@ export class StatistiquesPage implements OnInit {
       text: token('--text', '#111418'),
       textMuted: token('--text-2', '#4a5250'),
       line: token('--line', '#e4e1d8'),
+      police: token('--font-ui', 'sans-serif'),
     };
   });
 
@@ -257,6 +259,11 @@ export class StatistiquesPage implements OnInit {
     return [7, 30, 90, 365].find((jours) => request.du === dateAvant(request.au, jours - 1)) ?? null;
   });
 
+  protected readonly periodeAVenirActive = computed(() => {
+    const request = this.requeteActive();
+    return request?.du === this.aujourdhuiUtc && request.au === dateAvant(this.aujourdhuiUtc, 1 - JOURS_A_VENIR);
+  });
+
   protected readonly portee = computed(() => {
     const value = this.donnees()?.perimetre.portee;
     if (value === 'TOUTES_FORMATIONS') return 'Toutes les formations';
@@ -331,6 +338,13 @@ export class StatistiquesPage implements OnInit {
   protected appliquerRaccourci(jours: number): void {
     this.au.setValue(this.aujourdhuiUtc);
     this.du.setValue(dateAvant(this.aujourdhuiUtc, jours - 1));
+    this.appliquerFiltres();
+  }
+
+  /** Les sessions sont comptées à leur date de début : celles qui sont planifiées demandent une période future. */
+  protected appliquerPeriodeAVenir(): void {
+    this.du.setValue(this.aujourdhuiUtc);
+    this.au.setValue(dateAvant(this.aujourdhuiUtc, 1 - JOURS_A_VENIR));
     this.appliquerFiltres();
   }
 

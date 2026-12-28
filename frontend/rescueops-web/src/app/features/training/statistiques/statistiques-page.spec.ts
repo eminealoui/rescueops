@@ -312,6 +312,25 @@ describe('StatistiquesPage', () => {
     }
   });
 
+  it('explique une période sans session et propose les 90 prochains jours', async () => {
+    const vide = reponse();
+    vide.indicateurs.sessions = { sessions: 0, sessionsSansInscrit: 0, placesOffertes: 0, inscriptionsRetenues: 0, tauxRemplissage: null };
+    const f = await creer(vide);
+    const lien = () => [...f.nativeElement.querySelectorAll('.etat-graphique .lien')]
+      .find((element) => element.textContent?.includes('90 prochains jours')) as HTMLButtonElement | undefined;
+    expect(f.nativeElement.textContent).toContain('Aucune session ne commence sur cette période.');
+
+    lien()!.click();
+    f.detectChanges();
+
+    const debut = new Date().toISOString().slice(0, 10);
+    const fin = new Date(`${debut}T00:00:00Z`);
+    fin.setUTCDate(fin.getUTCDate() + 89);
+    expect(api.statistiques.mock.calls.at(-1)?.[0]).toEqual({ du: debut, au: fin.toISOString().slice(0, 10), page: 0, size: 20 });
+    expect(f.nativeElement.querySelector('.raccourci.actif')?.textContent?.trim()).toBe('90 jours à venir');
+    expect(lien()).toBeUndefined();
+  });
+
   it('applique les dates et le filtre de formation sans perdre la pagination par défaut', async () => {
     const f = await creer();
     const page = f.componentInstance as unknown as {
