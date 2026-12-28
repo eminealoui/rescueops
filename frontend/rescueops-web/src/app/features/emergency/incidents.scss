@@ -1,0 +1,193 @@
+.statistiques {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.kpi {
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.kpi span {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.kpi strong {
+  font-size: 46px;
+  line-height: 1;
+  color: var(--brand);
+}
+
+.kpi small {
+  color: var(--text-3);
+}
+
+.attente strong {
+  color: var(--warn);
+}
+
+.termine strong {
+  color: var(--ok);
+}
+
+.panneau {
+  padding: 22px;
+}
+
+.panneau:hover {
+  transform: none;
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.aide {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.filtres {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 22px 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 140px;
+}
+
+label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.incidents-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th {
+  background: var(--surface-2);
+  color: var(--text-2);
+  text-align: left;
+  padding: 14px 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+td {
+  padding: 16px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+td small {
+  display: block;
+  color: var(--text-3);
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+tbody tr:hover {
+  background: var(--surface-2);
+}
+
+.statut,
+.priorite {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.statut[data-statut="SIGNALE"],
+.priorite[data-priorite="HAUTE"] {
+  background: var(--warn-soft);
+  color: var(--text);
+}
+
+.statut[data-statut="VALIDE"],
+.statut[data-statut="CLOTURE"],
+.priorite[data-priorite="FAIBLE"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.statut[data-statut="EN_COURS"],
+.priorite[data-priorite="MOYENNE"] {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.statut[data-statut="REJETE"],
+.priorite[data-priorite="CRITIQUE"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 22px;
+}
+
+.vide {
+  text-align: center;
+  padding: 30px;
+  color: var(--text-2);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 850px) {
+  .statistiques {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 450px) {
+  .statistiques {
+    grid-template-columns: 1fr;
+  }
+
+  .filtres {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

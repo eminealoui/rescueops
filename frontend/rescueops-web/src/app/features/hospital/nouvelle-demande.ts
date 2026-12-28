@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize, of, switchMap } from 'rxjs';
-import { Candidat, GRAVITES, Gravite, LIBELLES_GRAVITE, LIBELLES_SPECIALITE, SPECIALITES, Specialite, Transfert } from '../../core/api/models';
+import { Candidat, GRAVITES, Gravite, LIBELLES_GRAVITE, LIBELLES_SPECIALITE, SPECIALITES, Specialite, Transfert, codeCourt } from '../../core/api/models';
+import { InterventionApi } from '../../core/api/intervention.api';
+import { Mission, StatutMission } from '../../core/api/intervention.models';
 import { HospitalApi, TransferApi } from '../../core/api/hospital.api';
 import { ToastService } from '../../core/ui/toast.service';
 import { LiveFeed } from '../../layout/live-feed.service';
@@ -11,6 +13,29 @@ import { Carte, PointCarte } from './ui/carte';
 import { ScoreRing } from './ui/widgets';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const LIBELLES_STATUT_MISSION: Record<StatutMission, string> = {
+  ACCEPTEE: 'acceptée',
+  EN_ROUTE: 'en route',
+  SUR_PLACE: 'sur place',
+  TERMINEE: 'terminée',
+};
+
+/**
+ * Missions pour lesquelles on peut demander un transfert : celles du module Interventions (MS4)
+ * qui ne sont pas terminées, les plus récentes d'abord.
+ */
+export function missionsOuvertes(missions: readonly Mission[]): Mission[] {
+  return missions
+    .filter((m) => m.statut !== 'TERMINEE')
+    .sort((a, b) => (b.creeLe ?? '').localeCompare(a.creeLe ?? ''));
+}
+
+/** Libellé d'une mission dans la liste : code court, statut, puis commentaire ou origine. */
+export function libelleMission(m: Mission): string {
+  const origine = m.affectationId ? 'issue du Dispatch' : (m.commentaire || 'mission manuelle');
+  return `${codeCourt('MSN', m.id)} · ${LIBELLES_STATUT_MISSION[m.statut]} · ${origine}`;
+}
 
 /** Nouvelle demande de transfert : besoin du patient → établissements compatibles classés → réservation d'une place. */
 @Component({
@@ -26,10 +51,19 @@ export class NouvelleDemande {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly feed = inject(LiveFeed);
+  private readonly interventions = inject(InterventionApi);
   protected readonly ref = inject(ReferentielHopitaux);
 
   /** Pré-remplissage depuis l'écran Capacités (?specialite=...). */
   readonly specialite = input<string | undefined>();
+  /** Mission présélectionnée (?mission=<id>), par exemple depuis l'écran Interventions. */
+  readonly mission = input<string | undefined>();
+
+  /** Missions en cours lues dans ms-intervention ; null tant qu'elles ne sont pas chargées. */
+  protected readonly missions = signal<Mission[] | null>(null);
+  protected readonly chargementMissions = signal(false);
+  protected readonly erreurMissions = signal(false);
+  protected readonly libelleMission = libelleMission;
 
   protected readonly specialites = SPECIALITES;
   protected readonly gravites = GRAVITES;
@@ -64,7 +98,11 @@ export class NouvelleDemande {
 
   constructor() {
     this.ref.charger();
-    this.nouvelleMission();
+    this.chargerMissions();
+    effect(() => {
+      const id = this.mission();
+      if (id && UUID.test(id)) this.form.controls.missionId.setValue(id);
+    });
     effect(() => {
       const s = this.specialite();
       if (s && (SPECIALITES as readonly string[]).includes(s)) this.form.controls.specialiteRequise.setValue(s as Specialite);
@@ -76,10 +114,34 @@ export class NouvelleDemande {
     effect(() => (this.creee() ? this.form.disable({ emitEvent: false }) : this.form.enable({ emitEvent: false })));
   }
 
-  /** En attendant le module Interventions (MS4), une mission de démonstration est générée. */
-  protected nouvelleMission(): void {
-    this.form.controls.missionId.setValue(crypto.randomUUID());
+  /**
+   * Charge les missions en cours du module Interventions (MS4). Une demande de transfert est
+   * toujours rattachée à une vraie mission : ainsi sa confirmation remonte à ms-intervention.
+   */
+  protected chargerMissions(): void {
+    this.chargementMissions.set(true);
+    this.erreurMissions.set(false);
+    this.interventions
+      .lister(0, 50)
+      .pipe(finalize(() => this.chargementMissions.set(false)))
+      .subscribe({
+        next: (page) => {
+          const ouvertes = missionsOuvertes(page.content ?? []);
+          this.missions.set(ouvertes);
+          const actuelle = this.form.controls.missionId.value;
+          if (!ouvertes.some((m) => m.id === actuelle)) this.form.controls.missionId.setValue(ouvertes[0]?.id ?? '');
+        },
+        error: () => {
+          this.missions.set([]);
+          this.erreurMissions.set(true);
+        },
+      });
+  }
+
+  /** Repartir sur une autre mission après une demande déjà créée. */
+  protected autreMission(): void {
     this.creee.set(null);
+    this.chargerMissions();
   }
 
   protected placer(p: { lat: number; lon: number }): void {

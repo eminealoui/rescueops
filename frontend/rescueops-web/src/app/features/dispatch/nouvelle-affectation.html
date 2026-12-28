@@ -1,0 +1,53 @@
+<div class="eyebrow">Dispatching Intelligent · Module 3</div>
+<h1 class="page-title">Nouvelle <em>Affectation Manuelle (BF-08)</em></h1>
+<p class="page-sub">Créez une proposition d'affectation manuelle d'une ressource d'intervention à un incident avec un score initial.</p>
+
+<div class="conteneur-form">
+  <form class="card panneau" [formGroup]="form" (ngSubmit)="soumettre()" novalidate>
+    <app-choix-incident [controle]="form.controls.incidentId" [invalide]="form.controls.incidentId.touched && form.controls.incidentId.invalid" />
+
+    <div class="field">
+      <label for="ressource">Ambulance</label>
+      <select id="ressource" class="select" formControlName="ressourceId">
+        <option value="">Choisir une ambulance disponible</option>
+        @for (l of ambulances(); track l.ambulance.id) {
+          <option [value]="l.ambulance.id" [disabled]="!l.disponible">{{ libelle(l) }}</option>
+        }
+      </select>
+      @if (enErreur()) {
+        <span class="erreur-txt">La liste des ambulances n'a pas pu être chargée. Rechargez la page.</span>
+      } @else if (aucuneDisponible()) {
+        <span class="erreur-txt">Aucune ambulance disponible. <a class="lien" routerLink="/ressources/disponibilites">Ouvrir Disponibilités</a></span>
+      } @else if (form.controls.ressourceId.invalid && form.controls.ressourceId.touched) {
+        <span class="erreur-txt">Choisissez une ambulance.</span>
+      }
+    </div>
+
+    <div class="field">
+      <label for="score">Score d'adéquation ({{ form.controls.score.value }} / 100)</label>
+      <div class="range-row">
+        <input
+          id="score"
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          class="range-input"
+          formControlName="score" />
+        <input
+          type="number"
+          min="0"
+          max="100"
+          class="input input-score mono"
+          formControlName="score" />
+      </div>
+      <span class="aide">Indiquez la pertinence de l'affectation (0 = inadaptée, 100 = parfaite).</span>
+    </div>
+
+    <div class="pied-boutons">
+      <button type="submit" class="btn btn-primary" [disabled]="envoi()">
+        {{ envoi() ? 'Création en cours…' : 'Créer l’affectation proposée' }} <span class="arr">→</span>
+      </button>
+    </div>
+  </form>
+</div>

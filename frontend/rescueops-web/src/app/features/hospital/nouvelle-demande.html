@@ -7,10 +7,23 @@
     <div class="field">
       <label for="mission">Mission</label>
       <div class="ligne">
-        <input id="mission" class="input mono" formControlName="missionId" [class.invalid]="form.controls.missionId.invalid && form.controls.missionId.touched" />
-        <button type="button" class="btn btn-outline petit" (click)="nouvelleMission()" title="Générer une mission de démonstration">Nouvelle</button>
+        <select id="mission" class="select mono" formControlName="missionId" [class.invalid]="form.controls.missionId.invalid && form.controls.missionId.touched">
+          @if (chargementMissions() && missions() === null) {
+            <option value="" disabled>Chargement des missions…</option>
+          } @else {
+            <option value="" disabled>Choisir une mission en cours</option>
+            @for (m of missions() ?? []; track m.id) { <option [value]="m.id">{{ libelleMission(m) }}</option> }
+          }
+        </select>
+        <button type="button" class="btn btn-outline petit" (click)="chargerMissions()" [disabled]="chargementMissions()" title="Relire les missions du module Interventions">Actualiser</button>
       </div>
-      <span class="aide">Identifiant de la mission (module Interventions). Une seule demande ouverte par mission.</span>
+      @if (erreurMissions()) {
+        <span class="aide erreur">Missions indisponibles : le module Interventions ne répond pas. Réessayez avec « Actualiser ».</span>
+      } @else if (missions()?.length === 0) {
+        <span class="aide">Aucune mission en cours. Les missions sont créées quand le Dispatch confirme une affectation.</span>
+      } @else {
+        <span class="aide">Missions en cours du module Interventions. Une seule demande ouverte par mission.</span>
+      }
     </div>
     <div class="deux">
       <div class="field">
@@ -31,7 +44,7 @@
       <span class="mono pos">{{ position() ? position()!.lat + ', ' + position()!.lon : 'Non renseignée : la distance ne comptera pas dans le score.' }}</span>
     </div>
     @if (creee()) {
-      <p class="fige">Demande déjà créée pour cette mission : le besoin est figé. Choisissez un autre établissement ci-dessous, ou cliquez sur « Nouvelle » pour une autre mission.</p>
+      <p class="fige">Demande déjà créée pour cette mission : le besoin est figé. Choisissez un autre établissement ci-dessous, ou <button type="button" class="lien" (click)="autreMission()">passez à une autre mission</button>.</p>
     }
     <button type="submit" class="btn btn-primary" [disabled]="recherche()">
       {{ recherche() ? 'Recherche…' : 'Rechercher les établissements compatibles' }} <span class="arr">→</span>

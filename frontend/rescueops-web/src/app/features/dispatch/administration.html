@@ -1,0 +1,124 @@
+<div class="eyebrow">Dispatching Intelligent · Back-office</div>
+<h1 class="page-title">Administration du <em>dispatch</em></h1>
+<p class="page-sub">Suivi, correction et nettoyage des données du module. Réservé aux administrateurs.</p>
+
+@if (statistiques(); as s) {
+  <div class="tuiles">
+    <div class="card tuile"><span>Affectations</span><b>{{ s.affectations }}</b></div>
+    <div class="card tuile"><span>Proposées</span><b>{{ s.proposees }}</b></div>
+    <div class="card tuile"><span>Confirmées</span><b>{{ s.confirmees }}</b></div>
+    <div class="card tuile"><span>Annulées</span><b>{{ s.annulees }}</b></div>
+    <div class="card tuile"><span>Recommandations</span><b>{{ s.recommandations }}</b></div>
+    <div class="card tuile"><span>Score moyen</span><b>{{ s.scoreMoyen === null ? '—' : s.scoreMoyen + ' %' }}</b></div>
+  </div>
+}
+
+<h2 class="titre-section">Affectations</h2>
+
+@if (edition(); as a) {
+  <form class="card edition" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+    <b>Modifier {{ code(a.id) }}</b>
+    <div class="field">
+      <label for="ressource">Ambulance</label>
+      <select id="ressource" class="select" formControlName="ressourceId">
+        <option value="">Choisir une ambulance disponible</option>
+        @for (l of ambulances(); track l.ambulance.id) {
+          <option [value]="l.ambulance.id" [disabled]="!l.disponible && l.ambulance.id !== a.ressourceId">{{ libelle(l) }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="justification">Justification</label>
+      <textarea id="justification" class="textarea" rows="2" maxlength="1000" formControlName="justification"></textarea>
+    </div>
+    <div class="boutons">
+      <button type="button" class="btn btn-outline mini" (click)="fermer()">Fermer</button>
+      <button type="submit" class="btn btn-primary mini" [disabled]="envoi() || form.invalid">Enregistrer</button>
+    </div>
+  </form>
+}
+
+@if (selection().length) {
+  <div class="card barre-selection" aria-live="polite">
+    <b>{{ selection().length }} sélectionnée(s)</b>
+    <div>
+      <button type="button" class="btn btn-outline mini" (click)="toutDecocher()">Tout décocher</button>
+      <button type="button" class="btn btn-danger mini" (click)="supprimerSelection()" [disabled]="envoi()">Supprimer la sélection</button>
+    </div>
+  </div>
+}
+
+<div class="card tableau">
+  <div class="scroll">
+    <table class="table">
+      <thead>
+        <tr>
+          <th class="case">
+            <input
+              type="checkbox"
+              aria-label="Tout sélectionner"
+              [checked]="toutCoche()"
+              [indeterminate]="selection().length > 0 && !toutCoche()"
+              [disabled]="!selectionnables().length"
+              (change)="toutCocher()" />
+          </th>
+          <th>Code</th>
+          <th>Incident</th>
+          <th>Ressource</th>
+          <th>Statut</th>
+          <th>Modifiée le</th>
+          <th><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of affectations(); track a.id) {
+          <tr>
+            <td class="case">
+              <input
+                type="checkbox"
+                [attr.aria-label]="'Sélectionner ' + code(a.id)"
+                [checked]="estCochee(a)"
+                [disabled]="a.statut === 'CONFIRMEE'"
+                (change)="cocher(a)" />
+            </td>
+            <td class="mono">{{ code(a.id) }}</td>
+            <td class="mono petit coupe" [title]="a.incidentId">{{ a.incidentId }}</td>
+            <td class="mono petit coupe" [title]="a.ressourceId">{{ a.ressourceId }}</td>
+            <td><app-statut-affectation [statut]="a.statut" /></td>
+            <td class="petit">{{ a.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td class="droite">
+              @if (a.statut === 'PROPOSEE') {
+                <button type="button" class="btn btn-outline mini" (click)="modifier(a)">Modifier</button>
+              }
+              @if (a.statut !== 'CONFIRMEE') {
+                <button type="button" class="btn btn-outline mini danger" (click)="supprimer(a)">Supprimer</button>
+              } @else {
+                <span class="petit">Annuler d'abord</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="vide">Aucune affectation.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2 class="titre-section">Recommandations enregistrées</h2>
+
+@for (g of parIncident(); track g.incidentId) {
+  <div class="card groupe">
+    <div class="groupe-tete">
+      <span class="mono petit">{{ g.incidentId }}</span>
+      <button type="button" class="btn btn-outline mini danger" (click)="purger(g.incidentId)">Purger</button>
+    </div>
+    <ul>
+      @for (r of g.liste; track r.id) {
+        <li><span>{{ r.nomRessource ?? r.ressourceId }}</span><b>{{ r.score }} / 100</b></li>
+      }
+    </ul>
+  </div>
+} @empty {
+  <div class="card vide">Aucune recommandation enregistrée.</div>
+}

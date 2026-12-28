@@ -1,0 +1,117 @@
+.qualification {
+  display: grid;
+  gap: 18px;
+  margin-top: 24px;
+  padding: 24px;
+}
+
+.card:hover {
+  transform: none;
+}
+
+form {
+  display: grid;
+  gap: 16px;
+}
+
+h2,
+h3 {
+  margin: 0;
+}
+
+h2 {
+  font-size: 21px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.critere {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.critere input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--brand);
+}
+
+.resultat {
+  background: var(--brand-soft);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.resultat[data-priorite="CRITIQUE"] {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+.resultat[data-priorite="HAUTE"] {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+}
+
+.resultat[data-priorite="FAIBLE"] {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+}
+
+.resultat-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.score {
+  font-size: 46px;
+  line-height: 1.2;
+}
+
+small {
+  color: var(--text-2);
+}
+
+.progression {
+  height: 9px;
+  margin: 18px 0;
+  background: var(--line);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.progression-valeur {
+  height: 100%;
+  background: var(--brand);
+  transition: width var(--t);
+}
+
+[data-priorite="CRITIQUE"] .progression-valeur {
+  background: var(--danger);
+}
+
+[data-priorite="HAUTE"] .progression-valeur {
+  background: var(--warn);
+}
+
+[data-priorite="FAIBLE"] .progression-valeur {
+  background: var(--ok);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
