@@ -450,8 +450,8 @@ curl.exe -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application
 - Le catalogue renvoie les formations publiées. Un formateur peut publier une formation.
 - Les sessions sont planifiables et consultables. Un apprenant authentifié peut s'inscrire ; l'identité vient du jeton et la capacité est protégée contre les inscriptions concurrentes.
 - Routes ajoutées : `GET /api/trainings/formations`, `POST /api/trainings/formations/{id}/publier`, `POST /api/trainings/formations/{id}/sessions`, `GET /api/trainings/formations/{id}/sessions`, `GET /api/trainings/sessions/{id}` et `POST /api/trainings/sessions/{id}/inscriptions`.
-- `prerequis` reste un texte : aucun contrôle automatique n'est appliqué, car les documents ne définissent pas comment vérifier un prérequis.
-- BF-17 est implémenté selon les choix complémentaires approuvés ci-dessous. Le backend BF-18 est implémenté; Angular reste hors périmètre.
+- `prerequis` reste un texte descriptif. Une formation peut en plus exiger la certification valide d'une autre formation, contrôlée à l'inscription.
+- BF-16, BF-17 et BF-18 sont implémentés dans le backend et dans Angular. Voir « Cycle de vie » à la fin de ce document.
 
 ---
 
@@ -570,7 +570,7 @@ Bloqué ? Envoie à l'équipe la commande lancée, la **dernière ligne d'erreur
 
 ### BF-16 : prérequis descriptifs
 
-Le champ `Formation.prerequis` reste une description textuelle. Le dossier technique et les diagrammes ne définissent ni référentiel de qualifications, ni preuve qu'un apprenant possède une qualification, ni règle de refus d'inscription. Aucun contrôle automatique n'est ajouté et `ms-training` ne dépend pas d'un autre microservice pour interpréter ce texte.
+Le champ `Formation.prerequis` reste une description textuelle. Le dossier technique et les diagrammes ne définissent ni référentiel de qualifications, ni preuve qu'un apprenant possède une qualification, ni règle de refus d'inscription. Ce texte n'est donc pas contrôlé. Le contrôle automatique porte sur le champ facultatif `prerequisFormationId`, décrit dans « Cycle de vie ».
 
 ### BF-17 : contrats issus des documents
 
@@ -585,7 +585,7 @@ Les règles de cette section complètent le cahier des charges; elles ne sont pa
 - Une évaluation est un QCM à choix unique. La création est réservée à `FORMATEUR` et `ADMIN`; chaque question doit avoir au moins deux propositions et exactement une réponse correcte.
 - Le score est calculé côté serveur sur 100, avec pondération égale par question et arrondi à deux décimales (`HALF_UP`). Une réponse est exigée pour chaque question. Une tentative est réussie lorsque le score est supérieur ou égal au seuil.
 - Le corps de soumission n'accepte que des couples question/proposition; un score client est ignoré par le DTO et ne détermine jamais le résultat. Les DTO d'évaluation ne renvoient pas le corrigé.
-- Les tentatives, réponses, scores et réussites sont persistés. Aucune limite de tentatives n'est appliquée faute de règle documentée.
+- Les tentatives, réponses, scores et réussites sont persistés. Le formateur peut fixer une limite avec `tentativesMax`; sans valeur, les tentatives sont illimitées.
 - L'identité du participant provient du sujet du jeton Keycloak. Il doit être inscrit à une session de la formation pour passer le QCM.
 - Une certification est créée par un `FORMATEUR` ou un `ADMIN` uniquement après réussite. Sa date d'émission est produite par le serveur en UTC; son expiration est fournie à la création et ne peut pas précéder la date de délivrance.
 - La validité est calculée en date UTC et inclut `valideJusquAu`. Une certification valide existante bloque un doublon pour le même titulaire et la même évaluation; une nouvelle certification peut être créée après expiration si les autres conditions sont remplies.
@@ -906,3 +906,31 @@ Index potentiellement utiles, à valider par `EXPLAIN` sur un volume représenta
 `formation (cree_par, cree_le)`, `inscription_session (inscrit_le)`, `evaluation_attempt (evaluation_id, soumise_le)`,
 `certification (evaluation_id, date_delivrance)`, `certification (evaluation_id, valide_jusqu_au)`,
 `simulation_execution (scenario_revision_id, terminee_le)` et `session_formation (date_debut)` pour le périmètre ADMIN.
+
+## Cycle de vie des formations, sessions, QCM et certifications
+
+La migration `V7__cycle_de_vie_formations.sql` ajoute les colonnes nécessaires sans modifier les données existantes, hormis la numérotation des certifications déjà délivrées. Toutes les routes commencent par `/api/trainings`. Un formateur n'agit que sur ses formations; un ADMIN sur toutes.
+
+| Route | Rôles | Fonction |
+|---|---|---|
+| `PUT /formations/{id}` | FORMATEUR, ADMIN | Modifier une formation non archivée |
+| `POST /formations/{id}/archiver` | FORMATEUR, ADMIN | Retirer du catalogue; l'historique est conservé |
+| `POST /formations/{id}/publier` | FORMATEUR, ADMIN | Publier un brouillon ou réactiver une archive; un titre est obligatoire |
+| `PUT /sessions/{id}` | FORMATEUR, ADMIN | Modifier une session non commencée |
+| `POST /sessions/{id}/annuler` | FORMATEUR, ADMIN | Annuler une session; elle reste visible |
+| `DELETE /sessions/{id}/inscriptions/me` | APPRENANT | Se désinscrire avant le début |
+| `GET /evaluations/{id}/gestion` | FORMATEUR, ADMIN | QCM avec corrigé et nombre de tentatives |
+| `PUT /evaluations/{id}` | FORMATEUR, ADMIN | Modifier un QCM jamais passé |
+| `POST /evaluations/{id}/desactiver` et `/activer` | FORMATEUR, ADMIN | Retirer ou remettre un QCM |
+| `POST /certifications/{id}/revoquer` | FORMATEUR, ADMIN | Révoquer avec un motif obligatoire |
+| `GET /certifications/verification?numero=CERT-2026-00042` | FORMATEUR, GESTIONNAIRE_RESSOURCES, ADMIN; APPRENANT pour ses certificats | Vérifier un certificat par son numéro |
+
+Principales règles refusées avec un code métier : date de session passée, fin avant le début, capacité inférieure au nombre d'inscrits, inscription à une session commencée ou annulée, prérequis non certifié ou circulaire, tentatives épuisées, seconde révocation. Le PDF d'une certification révoquée n'est plus délivré.
+
+L'événement `certification.maj` existe aussi avec le statut `REVOQUEE`. Chaque événement est publié dans sa propre transaction. Un message que RabbitMQ ne peut router vers aucune file est journalisé puis marqué publié, afin de ne pas bloquer les suivants; une vraie panne du broker le laisse en attente.
+
+Configuration locale : les noms affichés viennent de ms-user à travers la Gateway. Si elle n'écoute pas sur 8080, renseigner `GATEWAY_HOST_PORT` ou `RESCUEOPS_TRAINING_MS_USER_BASE_URL` au lancement de ms-training.
+
+Choix conservés : un QCM échoué compte comme une étape réalisée dans la progression, et une formation peut être publiée sans QCM.
+
+Un jeu de démonstration est disponible dans [demo-data](demo-data/README.md).
