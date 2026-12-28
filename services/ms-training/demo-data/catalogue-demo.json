@@ -65,6 +65,52 @@
             }
           ]
         }
+      ],
+      "etapes": [
+        [
+          "Arrivée sur les lieux",
+          [
+            "Écarter les témoins et vérifier que la zone est sûre",
+            "La victime est accessible et personne d’autre n’est exposé."
+          ],
+          [
+            "Demander tout de suite une ambulance",
+            "L’alerte est partie, mais la zone de passage reste encombrée."
+          ]
+        ],
+        [
+          "Prise en charge de la victime",
+          [
+            "Vérifier la conscience et la respiration, puis confier une tâche à chaque témoin",
+            "L’état de la victime est connu et chacun sait quoi faire."
+          ],
+          [
+            "Installer la victime et attendre les secours",
+            "La victime est surveillée, mais aucun bilan n’est préparé."
+          ]
+        ],
+        [
+          "Évolution de l’état de la victime",
+          [
+            "Signaler l’aggravation et laisser le renfort prendre le relais",
+            "Le renfort est informé, sans le détail des gestes déjà faits."
+          ],
+          [
+            "Contrôler de nouveau la respiration et noter l’heure du changement",
+            "Les secours recevront une information précise et datée."
+          ]
+        ],
+        [
+          "Transmission aux secours",
+          [
+            "Indiquer l’heure du malaise, l’état observé et les gestes réalisés",
+            "L’équipe médicale peut poursuivre sans perdre de temps."
+          ],
+          [
+            "Indiquer seulement que la victime a fait un malaise",
+            "L’équipe médicale doit reposer toutes les questions."
+          ]
+        ]
       ]
     },
     {
@@ -133,6 +179,52 @@
             }
           ]
         }
+      ],
+      "etapes": [
+        [
+          "Premiers messages des équipages",
+          [
+            "Faire confirmer le lieu exact et l’accès praticable",
+            "Les équipages suivants arrivent par la bonne voie."
+          ],
+          [
+            "Envoyer deux ambulances supplémentaires",
+            "Les moyens arrivent, mais l’accès n’est pas encore confirmé."
+          ]
+        ],
+        [
+          "Répartition par secteur",
+          [
+            "Nommer un responsable par secteur et affecter les équipages",
+            "Chaque victime est suivie par une équipe identifiée."
+          ],
+          [
+            "Laisser les équipages en place jusqu’à la fin de l’évacuation",
+            "L’évacuation aboutit, mais sans point de situation commun."
+          ]
+        ],
+        [
+          "Coordination avec la police et les pompiers",
+          [
+            "Transmettre la liste des moyens engagés à chaque service",
+            "Les services connaissent les moyens, pas les priorités."
+          ],
+          [
+            "Réunir les responsables pour fixer un ordre d’évacuation",
+            "Les trois services travaillent sur les mêmes priorités."
+          ]
+        ],
+        [
+          "Point de situation",
+          [
+            "Confirmer les victimes évacuées, les moyens restants et l’heure du prochain point",
+            "Le dispositif est à jour et partagé."
+          ],
+          [
+            "Annoncer que la situation est sous contrôle",
+            "Le message rassure, mais ne permet pas de décider."
+          ]
+        ]
       ]
     },
     {
@@ -200,6 +292,52 @@
             }
           ]
         }
+      ],
+      "etapes": [
+        [
+          "Afflux de signalements",
+          [
+            "Trier les signalements et désigner un porte-parole unique",
+            "Les faits vérifiés sont séparés des rumeurs."
+          ],
+          [
+            "Demander l’avis technique de l’exploitant du réseau",
+            "L’avis est utile, mais le public attend encore un message."
+          ]
+        ],
+        [
+          "Première décision",
+          [
+            "Traiter d’abord l’hôpital et les personnes dépendantes",
+            "Les besoins vitaux passent avant les autres demandes."
+          ],
+          [
+            "Publier un message général et suivre les appels",
+            "Le public est informé, mais les priorités restent implicites."
+          ]
+        ],
+        [
+          "Vérification d’une information sensible",
+          [
+            "Publier l’information en précisant qu’elle reste à confirmer",
+            "La prudence est visible, mais le doute demeure."
+          ],
+          [
+            "Recouper l’information avec deux sources avant de publier",
+            "Le message publié est exact et cohérent."
+          ]
+        ],
+        [
+          "Clôture de la cellule de crise",
+          [
+            "Fixer les responsables et l’heure du prochain communiqué",
+            "Chacun connaît sa mission et son échéance."
+          ],
+          [
+            "Lever la cellule sans consigne de suivi",
+            "Des appels restent sans interlocuteur."
+          ]
+        ]
       ]
     },
     {
@@ -267,6 +405,52 @@
             }
           ]
         }
+      ],
+      "etapes": [
+        [
+          "Odeur près du local technique",
+          [
+            "Éloigner les occupants et interdire l’accès au local",
+            "Personne n’est exposé pendant la recherche de la cause."
+          ],
+          [
+            "Appeler l’équipe spécialisée",
+            "Les spécialistes sont prévenus, mais des occupants restent proches."
+          ]
+        ],
+        [
+          "Contrôle du périmètre",
+          [
+            "Baliser la zone et compter les occupants évacués",
+            "Le périmètre est respecté et personne ne manque."
+          ],
+          [
+            "Maintenir l’évacuation jusqu’à la disparition de l’odeur",
+            "Les occupants sont en sécurité, mais la cause n’est pas consignée."
+          ]
+        ],
+        [
+          "Risque électrique signalé",
+          [
+            "Couper l’alimentation et prévenir le responsable du site",
+            "Le danger immédiat est écarté, sans contrôle complémentaire."
+          ],
+          [
+            "Faire contrôler l’installation avant toute reprise",
+            "La reprise se fera sur un avis technique écrit."
+          ]
+        ],
+        [
+          "Compte rendu au responsable du site",
+          [
+            "Remettre un compte rendu avec les causes, les mesures et les contrôles à prévoir",
+            "Le responsable dispose d’un suivi complet."
+          ],
+          [
+            "Signaler oralement la fin de l’alerte",
+            "Aucune trace ne permet de prévenir un nouvel incident."
+          ]
+        ]
       ]
     },
     {
@@ -334,6 +518,52 @@
             }
           ]
         }
+      ],
+      "etapes": [
+        [
+          "Comptes rendus dispersés",
+          [
+            "Imposer un canal radio unique et un format de message commun",
+            "Les deux équipes parlent enfin de la même façon."
+          ],
+          [
+            "Demander un opérateur radio en renfort",
+            "La charge baisse, mais les formats restent différents."
+          ]
+        ],
+        [
+          "Confirmation des tâches",
+          [
+            "Faire répéter chaque consigne par l’équipe qui la reçoit",
+            "Les erreurs de compréhension sont corrigées aussitôt."
+          ],
+          [
+            "Afficher la liste des tâches et poursuivre l’intervention",
+            "Les tâches sont visibles, sans preuve qu’elles sont comprises."
+          ]
+        ],
+        [
+          "Contradiction pendant la relève",
+          [
+            "Signaler la contradiction à l’équipe montante",
+            "La relève est prévenue, mais doit vérifier elle-même."
+          ],
+          [
+            "Vérifier sur place avant de transmettre",
+            "L’équipe montante reçoit une information sûre."
+          ]
+        ],
+        [
+          "Passage de relève",
+          [
+            "Transmettre les tâches en attente, les risques et le canal de contact",
+            "L’équipe montante est opérationnelle immédiatement."
+          ],
+          [
+            "Transmettre seulement les tâches terminées",
+            "Les risques en cours ne sont pas connus de la relève."
+          ]
+        ]
       ]
     },
     {
@@ -397,6 +627,447 @@
             },
             {
               "text": "Les besoins annulés uniquement",
+              "correct": false
+            }
+          ]
+        }
+      ],
+      "etapes": [
+        [
+          "Demande de matériel",
+          [
+            "Comparer l’inventaire avec les demandes de chaque équipe",
+            "Les manques réels apparaissent clairement."
+          ],
+          [
+            "Demander un réapprovisionnement urgent",
+            "La commande part, mais les quantités sont approximatives."
+          ]
+        ],
+        [
+          "Attribution des ressources",
+          [
+            "Servir d’abord les équipes au contact des victimes",
+            "Les ressources rares vont aux besoins critiques."
+          ],
+          [
+            "Répartir le matériel à parts égales",
+            "La répartition est simple, mais ne suit pas les priorités."
+          ]
+        ],
+        [
+          "Approvisionnement urgent",
+          [
+            "Faire valider la commande et attendre la livraison",
+            "La procédure est suivie, sans solution pendant l’attente."
+          ],
+          [
+            "Emprunter le matériel d’un centre voisin en attendant la livraison",
+            "Les équipes restent équipées pendant le délai."
+          ]
+        ],
+        [
+          "Suivi du matériel",
+          [
+            "Noter qui a reçu quoi, à quelle heure et ce qui manque encore",
+            "Le retour du matériel et les besoins sont suivis."
+          ],
+          [
+            "Noter seulement le total distribué",
+            "Le matériel sera difficile à récupérer."
+          ]
+        ]
+      ]
+    },
+    {
+      "title": "Lutte contre les incendies en milieu urbain",
+      "level": 4,
+      "capacity": 15,
+      "places": [
+        "Caserne de Bab Saadoun, Tunis",
+        "Plateau technique, Ben Arous"
+      ],
+      "prerequisites": "Aptitude médicale à jour et port de l’appareil respiratoire déjà pratiqué.",
+      "scenarioDescription": "Un feu se déclare au troisième étage d’un immeuble habité, en fin de journée. La rue est étroite et des voitures gênent l’accès.",
+      "scenarioInitial": "De la fumée sort d’une fenêtre du troisième étage. Des habitants descendent, d’autres appellent depuis les balcons.",
+      "branchA": "La cage d’escalier est encore praticable et deux binômes sont prêts à entrer.",
+      "branchB": "L’échelle ne peut pas approcher tant que la rue n’est pas dégagée.",
+      "final": "Le feu est éteint. Des points chauds peuvent subsister et les habitants demandent à rentrer chez eux.",
+      "etapes": [
+        [
+          "Reconnaissance de l’immeuble",
+          [
+            "Repérer les personnes en danger et couper le gaz et l’électricité",
+            "Les sauvetages prioritaires sont identifiés et les énergies coupées."
+          ],
+          [
+            "Demander une échelle et un second engin",
+            "Le renfort arrive, mais il faut encore dégager la rue."
+          ]
+        ],
+        [
+          "Engagement des équipes",
+          [
+            "Envoyer un binôme aux sauvetages et un autre à l’attaque du feu",
+            "Les habitants sont évacués pendant que le feu est contenu."
+          ],
+          [
+            "Attaquer le feu depuis la rue",
+            "Le feu baisse, mais la visite des étages reste à faire."
+          ]
+        ],
+        [
+          "Accès bloqué",
+          [
+            "Évacuer les habitants par l’immeuble voisin",
+            "Les habitants sont à l’abri, sans vérification du dernier étage."
+          ],
+          [
+            "Faire déplacer les voitures et installer l’échelle",
+            "Les secours atteignent toutes les fenêtres occupées."
+          ]
+        ],
+        [
+          "Après l’extinction",
+          [
+            "Rechercher les points chauds et interdire l’accès jusqu’au contrôle",
+            "Le risque de reprise du feu est écarté."
+          ],
+          [
+            "Laisser les habitants rentrer rapidement",
+            "Un point chaud pourrait relancer le feu."
+          ]
+        ]
+      ],
+      "questions": [
+        {
+          "prompt": "Quel est le premier objectif à l’arrivée sur un feu d’immeuble ?",
+          "options": [
+            {
+              "text": "Mettre les personnes en sécurité",
+              "correct": true
+            },
+            {
+              "text": "Protéger le mobilier",
+              "correct": false
+            },
+            {
+              "text": "Trouver l’origine exacte du feu",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "Pourquoi s’engager en binôme ?",
+          "options": [
+            {
+              "text": "Pour se surveiller et se porter secours",
+              "correct": true
+            },
+            {
+              "text": "Pour porter moins de matériel",
+              "correct": false
+            },
+            {
+              "text": "Pour terminer plus tôt",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "Que faire avant d’ouvrir la porte d’une pièce enfumée ?",
+          "options": [
+            {
+              "text": "Vérifier si la porte est chaude et se tenir baissé",
+              "correct": true
+            },
+            {
+              "text": "Ouvrir en grand pour évacuer la fumée",
+              "correct": false
+            },
+            {
+              "text": "Casser toutes les vitres",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "À quoi sert la surveillance après l’extinction ?",
+          "options": [
+            {
+              "text": "À détecter une reprise du feu",
+              "correct": true
+            },
+            {
+              "text": "À ranger le matériel",
+              "correct": false
+            },
+            {
+              "text": "À compter les engins",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Intervention lors d’une inondation",
+      "level": 3,
+      "capacity": 20,
+      "places": [
+        "Centre de protection civile, Nabeul",
+        "Salle de formation 1, Tunis"
+      ],
+      "prerequisites": "Savoir nager et connaître les consignes d’alerte météo.",
+      "scenarioDescription": "De fortes pluies font déborder un oued près d’un quartier habité. Plusieurs rues sont coupées et l’eau continue de monter.",
+      "scenarioInitial": "L’eau atteint trente centimètres dans les rues basses. Des familles sont encore chez elles et une école sert d’abri.",
+      "branchA": "Les maisons les plus exposées sont repérées et une embarcation est disponible.",
+      "branchB": "La route vers l’école est coupée et la pluie doit durer encore plusieurs heures.",
+      "final": "Le niveau de l’eau baisse. Les familles sont à l’abri et demandent quand elles pourront rentrer.",
+      "etapes": [
+        [
+          "Montée des eaux",
+          [
+            "Repérer les maisons les plus basses et prévenir les habitants",
+            "Les familles les plus exposées sont averties à temps."
+          ],
+          [
+            "Demander des embarcations supplémentaires",
+            "Les moyens sont annoncés, mais les habitants attendent encore."
+          ]
+        ],
+        [
+          "Évacuation des familles",
+          [
+            "Évacuer d’abord les enfants, les personnes âgées et les malades",
+            "Les personnes fragiles sont à l’abri en premier."
+          ],
+          [
+            "Évacuer rue par rue dans l’ordre des maisons",
+            "Tout le monde est évacué, mais les plus fragiles ont attendu."
+          ]
+        ],
+        [
+          "Route coupée vers l’abri",
+          [
+            "Garder les familles aux étages et maintenir le contact",
+            "Les familles sont en sécurité, avec peu de réserves."
+          ],
+          [
+            "Ouvrir un second abri accessible et y conduire les familles",
+            "Les familles sont accueillies sans traverser l’eau."
+          ]
+        ],
+        [
+          "Retour des habitants",
+          [
+            "Contrôler les maisons et l’électricité avant d’autoriser le retour",
+            "Les habitants rentrent sans danger."
+          ],
+          [
+            "Autoriser le retour dès la baisse de l’eau",
+            "Des installations électriques humides restent dangereuses."
+          ]
+        ]
+      ],
+      "questions": [
+        {
+          "prompt": "Que faire face à une route inondée ?",
+          "options": [
+            {
+              "text": "Faire demi-tour et signaler la route coupée",
+              "correct": true
+            },
+            {
+              "text": "Traverser rapidement",
+              "correct": false
+            },
+            {
+              "text": "Suivre le véhicule de devant",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "Qui évacuer en priorité ?",
+          "options": [
+            {
+              "text": "Les personnes fragiles et les plus exposées",
+              "correct": true
+            },
+            {
+              "text": "Les propriétaires de véhicules",
+              "correct": false
+            },
+            {
+              "text": "Les personnes qui appellent le plus souvent",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "Pourquoi couper l’électricité d’une maison inondée ?",
+          "options": [
+            {
+              "text": "Pour éviter l’électrocution",
+              "correct": true
+            },
+            {
+              "text": "Pour réduire la facture",
+              "correct": false
+            },
+            {
+              "text": "Pour faire baisser l’eau",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "Que contrôler avant le retour des habitants ?",
+          "options": [
+            {
+              "text": "La solidité du bâtiment et les installations électriques",
+              "correct": true
+            },
+            {
+              "text": "La couleur de l’eau",
+              "correct": false
+            },
+            {
+              "text": "La présence de tous les voisins",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Triage des victimes lors d’un afflux massif",
+      "requires": 0,
+      "level": 5,
+      "capacity": 12,
+      "places": [
+        "Hôpital de simulation, Monastir",
+        "Salle de crise, Tunis"
+      ],
+      "annuler": true,
+      "prerequisites": "Être certifié en premiers secours et avoir déjà participé à une intervention réelle.",
+      "scenarioDescription": "Un autocar s’est renversé avec trente passagers à bord. Deux ambulances sont sur place et l’hôpital le plus proche est à vingt minutes.",
+      "scenarioInitial": "Des passagers marchent autour de l’autocar, d’autres sont allongés ou encore à l’intérieur. Les appels à l’aide viennent de partout.",
+      "branchA": "Les blessés qui marchent sont regroupés à l’écart et les autres sont repérés.",
+      "branchB": "Trois ambulances de plus arrivent, sans zone de stationnement prévue.",
+      "final": "Les blessés graves sont partis vers l’hôpital. Il reste à vérifier que personne n’a été oublié.",
+      "etapes": [
+        [
+          "Premier regard sur l’accident",
+          [
+            "Regrouper les blessés qui marchent et compter les autres",
+            "Le nombre de blessés graves est connu en quelques minutes."
+          ],
+          [
+            "Demander toutes les ambulances disponibles",
+            "Les renforts partent, mais leur accueil n’est pas organisé."
+          ]
+        ],
+        [
+          "Classement des blessés",
+          [
+            "Classer chaque blessé par urgence et poser une étiquette",
+            "L’ordre de départ vers l’hôpital est clair pour tous."
+          ],
+          [
+            "Soigner les blessés dans l’ordre où ils sont trouvés",
+            "Des soins sont donnés, mais une urgence grave a attendu."
+          ]
+        ],
+        [
+          "Arrivée des renforts",
+          [
+            "Faire partir chaque ambulance dès qu’elle est pleine",
+            "Les départs sont rapides, mais l’hôpital n’est pas prévenu."
+          ],
+          [
+            "Créer une zone de départ et prévenir l’hôpital",
+            "L’hôpital prépare l’accueil selon la gravité."
+          ]
+        ],
+        [
+          "Dernière vérification",
+          [
+            "Comparer la liste des passagers avec les blessés pris en charge",
+            "Aucun passager ne manque à l’appel."
+          ],
+          [
+            "Quitter les lieux après la dernière ambulance",
+            "Un passager éloigné de l’autocar pourrait être oublié."
+          ]
+        ]
+      ],
+      "questions": [
+        {
+          "prompt": "À quoi sert le triage ?",
+          "options": [
+            {
+              "text": "À soigner d’abord les blessés les plus urgents",
+              "correct": true
+            },
+            {
+              "text": "À soigner selon l’ordre d’arrivée",
+              "correct": false
+            },
+            {
+              "text": "À choisir l’hôpital le plus moderne",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "Que faire des blessés capables de marcher ?",
+          "options": [
+            {
+              "text": "Les regrouper et les faire surveiller",
+              "correct": true
+            },
+            {
+              "text": "Les renvoyer chez eux",
+              "correct": false
+            },
+            {
+              "text": "Leur confier les blessés graves",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "Quand réévaluer un blessé déjà classé ?",
+          "options": [
+            {
+              "text": "Régulièrement, car son état peut changer",
+              "correct": true
+            },
+            {
+              "text": "Jamais",
+              "correct": false
+            },
+            {
+              "text": "Seulement à l’hôpital",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "Quelle information transmettre à l’hôpital ?",
+          "options": [
+            {
+              "text": "Le nombre de blessés et leur degré d’urgence",
+              "correct": true
+            },
+            {
+              "text": "Le modèle de l’autocar",
+              "correct": false
+            },
+            {
+              "text": "Le nom des témoins",
               "correct": false
             }
           ]

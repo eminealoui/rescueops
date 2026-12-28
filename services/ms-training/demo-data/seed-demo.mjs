@@ -24,32 +24,41 @@ const formateur = await connecter('FORMATEUR');
 const apprenant = await connecter('APPRENANT');
 const admin = await connecter('ADMIN');
 
-// Aucun ajout si une formation du jeu existe déjà.
-const titres = new Set([...courses, ...extras].map((c) => c.title));
+// Une formation du jeu déjà présente est laissée telle quelle.
+const existantes = new Map();
 for (let page = 0, derniere = false; !derniere; page++) {
   const lot = await appeler('GET', `/formations/gestion?page=${page}&size=100`, admin);
-  const doublon = lot.content.find((f) => titres.has(f.titre));
-  if (doublon) arreter(`« ${doublon.titre} » existe déjà. Aucune donnée n'a été ajoutée.`);
+  for (const f of lot.content) existantes.set(f.titre, f);
   derniere = lot.last;
 }
 
-// Parcours de l'apprenant, formation par formation : résultats successifs du QCM, simulation, certification.
+// Parcours de l'apprenant, formation par formation : erreurs à chaque passage du QCM, simulation, certification.
 const parcours = [
-  { qcm: [true], simulation: 'complete', certifier: true },
-  { qcm: [false, true], simulation: 'complete', certifier: true },
-  { qcm: [true], simulation: 'complete', certifier: true, revoquer: 'Date de validité erronée sur le certificat remis' },
+  { qcm: [0], simulation: 'complete', certifier: true },
+  { qcm: [2, 0], simulation: 'complete', certifier: true },
+  { qcm: [0], simulation: 'complete', certifier: true, revoquer: 'Date de validité erronée sur le certificat remis' },
   { qcm: [] },
-  { qcm: [false], simulation: 'en cours' },
-  { qcm: [true], simulation: 'courte', certifier: true },
+  { qcm: [2], simulation: 'en cours' },
+  { qcm: [0], simulation: 'courte', certifier: true },
+  { qcm: [1], simulation: 'courte', certifier: true },
+  { qcm: [2], simulation: 'complete' },
+  { qcm: [] },
 ];
 const creees = [];
+let ajoutees = 0;
 
 for (const [i, cours] of courses.entries()) {
+  if (existantes.has(cours.title)) {
+    creees.push(existantes.get(cours.title));
+    continue;
+  }
   const formation = await creerFormation(cours, i, cours.requires === undefined ? null : creees[cours.requires].id);
   creees.push(formation);
+  ajoutees++;
   const session = await appeler('POST', `/formations/${formation.id}/sessions`, formateur, creneau(14 + 3 * i, 9, 7, cours.places[0], cours.capacity));
-  await appeler('POST', `/formations/${formation.id}/sessions`, formateur, creneau(45 + 3 * i, 13, 4, cours.places[1], cours.capacity));
+  const seconde = await appeler('POST', `/formations/${formation.id}/sessions`, formateur, creneau(45 + 3 * i, 13, 4, cours.places[1], cours.capacity));
   await appeler('POST', `/formations/${formation.id}/publier`, formateur);
+  if (cours.annuler) await appeler('POST', `/sessions/${seconde.id}/annuler`, formateur);
   const qcm = await appeler('POST', `/formations/${formation.id}/evaluations`, formateur, {
     scoreMinimal: 65, tentativesMax: 3,
     questions: cours.questions.map((q) => ({ enonce: q.prompt, options: q.options.map((o) => ({ texte: o.text, correcte: o.correct })) })),
@@ -60,7 +69,7 @@ for (const [i, cours] of courses.entries()) {
   await appeler('POST', `/sessions/${session.id}/inscriptions`, apprenant);
   const etape = parcours[i];
   let reussi = false;
-  for (const juste of etape.qcm) reussi = (await passerQcm(qcm.id, cours, juste)).reussie;
+  for (const erreurs of etape.qcm) reussi = (await passerQcm(qcm.id, cours, erreurs)).reussie;
   if (etape.simulation) await simuler(simulation.id, etape.simulation);
   if (etape.certifier && reussi) {
     const expiration = new Date();
@@ -73,13 +82,15 @@ for (const [i, cours] of courses.entries()) {
 }
 
 for (const extra of extras) {
+  if (existantes.has(extra.title)) continue;
+  ajoutees++;
   const formation = await creerFormation(extra, 0, null);
   if (extra.status === 'ARCHIVEE') {
     await appeler('POST', `/formations/${formation.id}/publier`, formateur);
     await appeler('POST', `/formations/${formation.id}/archiver`, formateur);
   }
 }
-console.log(`${creees.length + extras.length} formations ajoutées, avec sessions, QCM, simulations, résultats et certifications.`);
+console.log(`${ajoutees} formation(s) ajoutée(s), ${courses.length + extras.length - ajoutees} déjà présente(s) et laissée(s) telle(s) quelle(s).`);
 
 // ------------------------------------------------------------------
 
@@ -121,7 +132,7 @@ async function appeler(methode, chemin, compte, corps) {
 function creerFormation(cours, i, prerequisFormationId) {
   return appeler('POST', '/formations', formateur, {
     titre: cours.title, prerequis: cours.prerequisites, scenarioSimulation: cours.scenarioDescription ?? null,
-    niveauSimulation: cours.scenarioDescription ? Math.min(5, i + 1) : null, prerequisFormationId,
+    niveauSimulation: cours.scenarioDescription ? niveau(cours, i) : null, prerequisFormationId,
   });
 }
 
@@ -134,11 +145,12 @@ function creneau(jours, heure, duree, lieu, capacite) {
   return { dateDebut: debut.toISOString(), dateFin: fin.toISOString(), lieu, capacite };
 }
 
-async function passerQcm(id, cours, juste) {
+/** Répond au QCM avec le nombre d'erreurs voulu, placées sur les dernières questions. */
+async function passerQcm(id, cours, erreurs) {
   const qcm = await appeler('GET', `/evaluations/${id}`, apprenant);
   const reponses = qcm.questions.map((question, q) => ({
     questionId: question.id,
-    optionId: question.options[cours.questions[q].options.findIndex((o) => o.correct === (juste || q === 0))].id,
+    optionId: question.options[cours.questions[q].options.findIndex((o) => o.correct === (q < cours.questions.length - erreurs))].id,
   }));
   return appeler('POST', `/evaluations/${id}/passer`, apprenant, { reponses });
 }
@@ -154,28 +166,33 @@ async function simuler(revisionId, mode) {
   }
 }
 
+function niveau(cours, i) {
+  return cours.level ?? Math.min(5, i + 1);
+}
+
 /** Parcours à quatre situations : la première réponse oriente vers l'une des deux branches. */
 function scenario(cours, i) {
-  const vers = (libelle, feedback, points, ordre) => ({
-    libelle, feedback, points, transitionType: ordre ? 'SITUATION' : 'FIN', situationCibleOrdre: ordre ?? null,
-  });
+  const consignes = [cours.scenarioInitial, cours.branchA, cours.branchB, cours.final];
+  // Pour chaque situation : points maximum, puis points et situation suivante (null = fin) de chaque choix.
+  const bareme = [
+    [10, [10, 2], [8, 3]],
+    [20, [20, 4], [12, null]],
+    [15, [12, null], [15, 4]],
+    [20, [20, null], [5, null]],
+  ];
   return {
     titre: `Mise en situation : ${cours.title}`,
     description: cours.scenarioDescription,
-    niveau: Math.min(5, i + 1),
-    situations: [
-      { titre: 'Évaluation initiale', consigne: cours.scenarioInitial, pointsMax: 10, actions: [
-        vers('Sécuriser et organiser la réponse', 'Le premier périmètre et les responsabilités sont clairs.', 10, 2),
-        vers('Demander un renfort spécialisé', 'Le besoin d’appui est pris en compte, la coordination reste à préciser.', 8, 3)] },
-      { titre: 'Prioriser les moyens', consigne: cours.branchA, pointsMax: 20, actions: [
-        vers('Analyser les besoins et répartir les moyens', 'Les moyens sont affectés selon les priorités.', 20, 4),
-        vers('Clore après stabilisation', 'La stabilité est vérifiée, mais le bilan reste à préparer.', 12)] },
-      { titre: 'Coordination renforcée', consigne: cours.branchB, pointsMax: 15, actions: [
-        vers('Conclure avec un point de situation', 'Les faits disponibles sont transmis avec leurs limites.', 12),
-        vers('Consolider les informations avant le bilan', 'La vérification permet une transmission plus complète.', 15, 4)] },
-      { titre: 'Bilan opérationnel', consigne: cours.final, pointsMax: 20, actions: [
-        vers('Valider le bilan et les suites', 'Les rôles, les risques et les suites figurent dans le bilan.', 20),
-        vers('Transmettre un bilan partiel', 'Le bilan signale les éléments encore à confirmer.', 5)] },
-    ],
+    niveau: niveau(cours, i),
+    situations: cours.etapes.map(([titre, ...choix], n) => {
+      const [pointsMax, ...suites] = bareme[n];
+      return {
+        titre, consigne: consignes[n], pointsMax,
+        actions: choix.map(([libelle, feedback], k) => ({
+          libelle, feedback, points: suites[k][0],
+          transitionType: suites[k][1] ? 'SITUATION' : 'FIN', situationCibleOrdre: suites[k][1],
+        })),
+      };
+    }),
   };
 }
