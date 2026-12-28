@@ -193,7 +193,7 @@ describe('options ECharts Statistiques', () => {
   });
 
   it('garde une palette contrastée pour les cinq séries et des graduations entières pour les places', () => {
-    const mesures = [palette.brand, palette.cyan, palette.violet, palette.ok, palette.warning].map((_, index) => ({
+    const mesures = [palette.brand, palette.warning, palette.violet, palette.ok, palette.cyan].map((_, index) => ({
       id: `serie-${index}`, label: `Série ${index + 1}`, unite: 'nombre' as const, values: [index],
     }));
     const evolution = optionsEvolution([point('2026-01-01', 1)], mesures, 'bar', palette) as {
@@ -205,7 +205,7 @@ describe('options ECharts Statistiques', () => {
       series: { label: { color: string } }[];
     };
 
-    expect(evolution.color).toEqual([palette.brand, palette.cyan, palette.violet, palette.ok, palette.warning]);
+    expect(evolution.color).toEqual([palette.brand, palette.warning, palette.violet, palette.ok, palette.cyan]);
     expect(evolution.series.map((serie) => serie.itemStyle.color)).toEqual(evolution.color);
     expect(places.xAxis.minInterval).toBe(1);
     expect(places.xAxis.axisLabel.formatter(10)).toBe('10');

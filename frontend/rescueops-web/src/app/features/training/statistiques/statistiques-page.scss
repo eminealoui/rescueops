@@ -43,9 +43,9 @@
 .kpi-icone { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border-radius: 10px; background: var(--brand-soft); color: var(--brand); }
 .kpi-icone svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .icone-session, .icone-certification { background: var(--ok-soft); color: var(--ok); }
-.indicateur .valeur { color: var(--brand-deep); font-size: clamp(30px, 2.35vw, 42px); line-height: 1; font-variant-numeric: tabular-nums; }
+.indicateur .valeur { color: var(--brand-deep); white-space: nowrap; font-size: clamp(30px, 2.35vw, 42px); line-height: 1; font-variant-numeric: tabular-nums; }
 [data-theme="dark"] .indicateur .valeur { color: var(--brand-on); }
-.kpi-valeur-jauge { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.kpi-valeur-jauge { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .jauge-kpi { width: 34px; height: 34px; flex: none; transform: rotate(-90deg); }
 .jauge-fond, .jauge-valeur { fill: none; stroke-width: 5; }
 .jauge-fond { stroke: var(--line); }

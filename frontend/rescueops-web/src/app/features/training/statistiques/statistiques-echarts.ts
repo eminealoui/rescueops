@@ -52,7 +52,8 @@ export function optionsEvolution(
   const maximumObserve = Math.max(0, ...measures.flatMap((measure) => measure.values.filter((value): value is number => value !== null)));
   const unite = measures[0]?.unite;
   const fixedScale = unite === 'score' || (unite === 'taux' && maximumObserve <= 100);
-  const colors = [palette.brand, palette.cyan, palette.violet, palette.ok, palette.warning];
+  // Le bleu et le cyan sont presque identiques : le cyan ne sert qu’à la cinquième série.
+  const colors = [palette.brand, palette.warning, palette.violet, palette.ok, palette.cyan];
   return {
     animation: false,
     textStyle: { fontFamily: palette.police },
