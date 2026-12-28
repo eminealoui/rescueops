@@ -35,3 +35,21 @@ Le formateur est Nadia Mansour, l'apprenant Youssef Chaabane.
 | Triage des victimes lors d'un afflux massif | Inscrit, seconde session annulée |
 
 Les scores, numéros de certificat et statistiques sont calculés par ms-training. Les noms d'autres personnes viennent de ms-user : sans ce service, les écrans du formateur affichent « Identité indisponible ».
+
+## Préparer un autre PC (tout dans Docker)
+
+1. Récupérer la branche `feature/ms-training`.
+2. Copier `.env.example` en `.env` si le fichier n'existe pas, puis choisir dans `GATEWAY_HOST_PORT` un port libre hors 8081-8087, par exemple 8090.
+3. Lancer `docker compose up -d --build`. Flyway met `training_db` à jour au démarrage de ms-training.
+4. Charger le jeu de démonstration. ms-training n'a pas de port publié dans ce mode : l'adresse est celle du load balancer.
+
+   ```powershell
+   node services/ms-training/demo-data/seed-demo.mjs --api http://localhost:8090 --confirmer
+   ```
+
+5. Se connecter une fois avec le compte apprenant et ouvrir « Mon profil » : ms-user crée alors son profil, et son nom apparaît chez le formateur.
+6. Ouvrir https://localhost:8443.
+
+Les identifiants des comptes diffèrent d'un PC à l'autre. Le script les lit dans Keycloak à chaque exécution : il faut donc le lancer sur le PC de la démonstration, et non y copier une sauvegarde de la base.
+
+Le QR code des certificats ouvre une adresse `localhost`. Il fonctionne dans le navigateur du PC, pas depuis un téléphone.

@@ -114,12 +114,17 @@ async function connecter(role) {
   return { jeton, sub: JSON.parse(Buffer.from(jeton.split('.')[1], 'base64url').toString('utf8')).sub };
 }
 
-async function appeler(methode, chemin, compte, corps) {
+async function appeler(methode, chemin, compte, corps, essais = 5) {
   const reponse = await fetch(new URL(`/api/trainings${chemin}`, api), {
     method: methode,
     headers: { Authorization: `Bearer ${compte.jeton}`, ...(corps ? { 'Content-Type': 'application/json' } : {}) },
     body: corps ? JSON.stringify(corps) : undefined,
   });
+  // Le load balancer limite le débit : une requête refusée (429) n'a pas été traitée, on peut la renvoyer.
+  if (reponse.status === 429 && essais > 0) {
+    await new Promise((suite) => setTimeout(suite, 1000));
+    return appeler(methode, chemin, compte, corps, essais - 1);
+  }
   const texte = await reponse.text();
   if (!reponse.ok) {
     let detail = '';
