@@ -56,6 +56,11 @@ spring:
               uri: lb://ms-training
               predicates:
                 - Path=/api/trainings/**
+            # Service Node.js (NestJS + MongoDB) inscrit dans Eureka comme les services Spring
+            - id: ms-notification
+              uri: lb://ms-notification
+              predicates:
+                - Path=/api/notifications/**
             # Documentation OpenAPI de chaque service (public) : UNIQUEMENT /v3/api-docs, jamais le reste du service
             - id: docs-ms-user
               uri: lb://ms-user
@@ -99,6 +104,12 @@ spring:
                 - Path=/docs/ms-training/v3/api-docs,/docs/ms-training/v3/api-docs/**
               filters:
                 - RewritePath=/docs/ms-training/(?<path>v3/api-docs.*), /$\{path}
+            - id: docs-ms-notification
+              uri: lb://ms-notification
+              predicates:
+                - Path=/docs/ms-notification/v3/api-docs,/docs/ms-notification/v3/api-docs/**
+              filters:
+                - RewritePath=/docs/ms-notification/(?<path>v3/api-docs.*), /$\{path}
 
 eureka:
   client:
@@ -134,6 +145,8 @@ springdoc:
         url: /docs/ms-intervention/v3/api-docs
       - name: ms-training
         url: /docs/ms-training/v3/api-docs
+      - name: ms-notification (NestJS)
+        url: /docs/ms-notification/v3/api-docs
 
 management:
   endpoints:

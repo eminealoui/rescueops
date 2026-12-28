@@ -16,8 +16,10 @@ Navigateur ──HTTPS──> Nginx load balancer (8443 ; 8090 -> HTTPS)   rate 
                  │ lb://<service>
    ms-user (8087) · ms-hospital (8085) · ms-emergency (8081) · ms-resource (8082)
    ms-dispatch (8083) · ms-intervention (8084) · ms-training (8086)
+   ms-notification (8088, Node.js NestJS + MongoDB : journal de tous les événements)
                  │                                    │
    MySQL (1 conteneur, 1 base + 1 compte par service)  RabbitMQ (exchange rescueops.events)
+   MongoDB (ms-notification)
 
 Keycloak (8180) : OIDC + PKCE pour Angular, JWT vérifié par la Gateway et chaque service.
 Observabilité (profil "monitoring") : Loki + Alloy (logs), Prometheus + Blackbox (métriques, heartbeat),
@@ -27,7 +29,7 @@ Zipkin (traces), Grafana (3000).
 | Composant | URL | Remarque |
 |---|---|---|
 | API Gateway (socle seul) | http://localhost:8080 | point d'entrée unique ; port réglable par `GATEWAY_HOST_PORT` |
-| Swagger (tous les services) | http://localhost:8080/swagger-ui.html | |
+| Swagger centralisé (tous les services) | https://localhost:8443/swagger-ui.html | liste déroulante : un document par microservice (Java et NestJS) ; « Authorize » pour coller un jeton |
 | Eureka | http://localhost:8761 | services enregistrés |
 | Keycloak (console) | http://localhost:8180 | identifiants dans `.env` |
 | RabbitMQ (console) | http://localhost:15672 | identifiants dans `.env` |
@@ -62,7 +64,7 @@ Cette commande démarre :
 ## Lancer tout le projet dans Docker (démo)
 
 ```bash
-docker compose up -d --build                      # socle + Config Server + 2 Gateways + 7 services + Angular + Nginx
+docker compose up -d --build                      # socle + Config Server + 2 Gateways + 8 services (dont ms-notification + MongoDB) + Angular + Nginx
 docker compose --profile monitoring up -d         # + Loki, Alloy, Prometheus, Blackbox, Zipkin, Grafana
 ```
 
@@ -104,6 +106,7 @@ Besoin de **votre propre** `SecurityFilterChain` ? Terminez-la par `RescueOpsSec
 | ms-dispatch | `/api/dispatch/**` | `dispatch_db` | `dispatch_svc` |
 | ms-intervention | `/api/interventions/**` | `intervention_db` | `intervention_svc` |
 | ms-training | `/api/trainings/**` | `training_db` | `training_svc` |
+| ms-notification (NestJS) | `/api/notifications/**` | MongoDB `notification_db` | `notification_svc` |
 
 ## Comptes de démonstration (données fictives, non sensibles)
 
