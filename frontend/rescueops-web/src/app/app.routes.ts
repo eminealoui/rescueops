@@ -46,7 +46,7 @@ export const routes: Routes = [
       {
         path: 'verification/certifications/:id',
         title: 'Vérification de certification · RescueOps',
-        canActivate: [roleGuard('APPRENANT', 'ADMIN', 'GESTIONNAIRE_RESSOURCES')],
+        canActivate: [roleGuard('FORMATEUR', 'APPRENANT', 'ADMIN', 'GESTIONNAIRE_RESSOURCES')],
         loadComponent: () => import('./features/training/certifications/certification-verification-page')
           .then((m) => m.CertificationVerificationPage),
       },

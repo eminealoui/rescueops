@@ -36,15 +36,15 @@ describe('Route racine de vérification des certificats', () => {
     expect(await (verificationRoute?.loadComponent as () => Promise<unknown>)()).toBe(CertificationVerificationPage);
   });
 
-  it('autorise APPRENANT, ADMIN et GESTIONNAIRE_RESSOURCES, y compris en multirôle', () => {
-    for (const rôles of [['APPRENANT'], ['ADMIN'], ['GESTIONNAIRE_RESSOURCES'], ['FORMATEUR', 'APPRENANT']]) {
+  it('autorise APPRENANT, FORMATEUR, ADMIN et GESTIONNAIRE_RESSOURCES, y compris en multirôle', () => {
+    for (const rôles of [['APPRENANT'], ['FORMATEUR'], ['ADMIN'], ['GESTIONNAIRE_RESSOURCES'], ['FORMATEUR', 'APPRENANT']]) {
       roles = rôles;
       expect(activer()).toBe(true);
     }
   });
 
-  it('refuse FORMATEUR seul sans modifier les guards des autres routes', () => {
-    roles = ['FORMATEUR'];
+  it('refuse un rôle étranger aux formations', () => {
+    roles = ['CITOYEN'];
     const resultat = activer();
     expect(resultat instanceof UrlTree && TestBed.inject(Router).serializeUrl(resultat)).toBe('/acces-refuse');
   });
