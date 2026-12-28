@@ -21,7 +21,6 @@ const { courses, extras } = lireJson('catalogue-demo.json');
 const royaume = lireJson('../../../infrastructure/keycloak/realm-rescueops.json');
 
 const formateur = await connecter('FORMATEUR');
-const apprenant = await connecter('APPRENANT');
 const admin = await connecter('ADMIN');
 
 // Une formation du jeu déjà présente est laissée telle quelle.
@@ -32,18 +31,64 @@ for (let page = 0, derniere = false; !derniere; page++) {
   derniere = lot.last;
 }
 
-// Parcours de l'apprenant, formation par formation : erreurs à chaque passage du QCM, simulation, certification.
-const parcours = [
-  { qcm: [0], simulation: 'complete', certifier: true },
-  { qcm: [2, 0], simulation: 'complete', certifier: true },
-  { qcm: [0], simulation: 'complete', certifier: true, revoquer: 'Date de validité erronée sur le certificat remis' },
-  { qcm: [] },
-  { qcm: [2], simulation: 'en cours' },
-  { qcm: [0], simulation: 'courte', certifier: true },
-  { qcm: [1], simulation: 'courte', certifier: true },
-  { qcm: [2], simulation: 'complete' },
-  { qcm: [] },
-];
+// Parcours de chaque apprenant, dans l'ordre du catalogue (null = non inscrit) :
+// nombre d'erreurs à chaque passage du QCM, simulation, certification.
+const parcours = {
+  'apprenant@rescueops.test': [
+    { qcm: [0], simulation: 'complete', certifier: true },
+    { qcm: [2, 0], simulation: 'complete', certifier: true },
+    { qcm: [0], simulation: 'complete', certifier: true, revoquer: 'Date de validité erronée sur le certificat remis' },
+    { qcm: [] },
+    { qcm: [2], simulation: 'en cours' },
+    { qcm: [0], simulation: 'courte', certifier: true },
+    { qcm: [1], simulation: 'courte', certifier: true },
+    { qcm: [2], simulation: 'complete' },
+    { qcm: [] },
+  ],
+  'apprenant2@rescueops.test': [
+    { qcm: [0], simulation: 'complete', certifier: true },
+    { qcm: [1], simulation: 'complete', certifier: true },
+    null,
+    { qcm: [0], simulation: 'courte', certifier: true },
+    null, null, null, null,
+    { qcm: [0], simulation: 'complete', certifier: true },
+  ],
+  'apprenant3@rescueops.test': [
+    { qcm: [1], simulation: 'courte', certifier: true },
+    null, null, null,
+    { qcm: [0], simulation: 'complete', certifier: true },
+    null,
+    { qcm: [2, 0], simulation: 'complete', certifier: true },
+    null, null,
+  ],
+  'apprenant4@rescueops.test': [
+    { qcm: [2], simulation: 'en cours' },
+    null,
+    { qcm: [1], simulation: 'complete', certifier: true },
+    { qcm: [] },
+    null, null, null,
+    { qcm: [0], simulation: 'complete', certifier: true },
+    null,
+  ],
+  'apprenant5@rescueops.test': [
+    { qcm: [2, 1], simulation: 'complete', certifier: true },
+    { qcm: [] },
+    null, null, null,
+    { qcm: [2], simulation: 'courte' },
+    { qcm: [] },
+    null, null,
+  ],
+  // Initiation réussie sans certificat : le formateur peut le délivrer pendant la démonstration.
+  'apprenant6@rescueops.test': [
+    { qcm: [0], simulation: 'complete' },
+    null, null, null,
+    { qcm: [2] },
+    { qcm: [0], simulation: 'complete', certifier: true },
+    null,
+    { qcm: [1], simulation: 'courte', certifier: true },
+    null,
+  ],
+};
 const creees = [];
 let ajoutees = 0;
 
@@ -55,30 +100,16 @@ for (const [i, cours] of courses.entries()) {
   const formation = await creerFormation(cours, i, cours.requires === undefined ? null : creees[cours.requires].id);
   creees.push(formation);
   ajoutees++;
-  const session = await appeler('POST', `/formations/${formation.id}/sessions`, formateur, creneau(14 + 3 * i, 9, 7, cours.places[0], cours.capacity));
+  await appeler('POST', `/formations/${formation.id}/sessions`, formateur, creneau(14 + 3 * i, 9, 7, cours.places[0], cours.capacity));
   const seconde = await appeler('POST', `/formations/${formation.id}/sessions`, formateur, creneau(45 + 3 * i, 13, 4, cours.places[1], cours.capacity));
   await appeler('POST', `/formations/${formation.id}/publier`, formateur);
   if (cours.annuler) await appeler('POST', `/sessions/${seconde.id}/annuler`, formateur);
-  const qcm = await appeler('POST', `/formations/${formation.id}/evaluations`, formateur, {
+  await appeler('POST', `/formations/${formation.id}/evaluations`, formateur, {
     scoreMinimal: 65, tentativesMax: 3,
     questions: cours.questions.map((q) => ({ enonce: q.prompt, options: q.options.map((o) => ({ texte: o.text, correcte: o.correct })) })),
   });
   const brouillon = await appeler('POST', `/formations/${formation.id}/simulations`, formateur, scenario(cours, i));
-  const simulation = await appeler('POST', `/simulations/${brouillon.scenarioKey}/publier`, formateur);
-
-  await appeler('POST', `/sessions/${session.id}/inscriptions`, apprenant);
-  const etape = parcours[i];
-  let reussi = false;
-  for (const erreurs of etape.qcm) reussi = (await passerQcm(qcm.id, cours, erreurs)).reussie;
-  if (etape.simulation) await simuler(simulation.id, etape.simulation);
-  if (etape.certifier && reussi) {
-    const expiration = new Date();
-    expiration.setUTCFullYear(expiration.getUTCFullYear() + 2);
-    const certification = await appeler('POST', '/certifications', formateur, {
-      evaluationId: qcm.id, titulaireUserId: apprenant.sub, valideJusquAu: expiration.toISOString().slice(0, 10),
-    });
-    if (etape.revoquer) await appeler('POST', `/certifications/${certification.id}/revoquer`, formateur, { motif: etape.revoquer });
-  }
+  await appeler('POST', `/simulations/${brouillon.scenarioKey}/publier`, formateur);
 }
 
 for (const extra of extras) {
@@ -92,6 +123,26 @@ for (const extra of extras) {
 }
 console.log(`${ajoutees} formation(s) ajoutée(s), ${courses.length + extras.length - ajoutees} déjà présente(s) et laissée(s) telle(s) quelle(s).`);
 
+// Une formation où l'apprenant est déjà inscrit est laissée telle quelle.
+let inscriptions = 0;
+for (const [identifiant, etapes] of Object.entries(parcours)) {
+  const compte = royaume.users.find((u) => u.username === identifiant);
+  const apprenant = await ouvrirSession(compte, false);
+  if (!apprenant) {
+    console.warn(`${compte.firstName} ${compte.lastName} est absent de Keycloak : lancez ajouter-apprenants.mjs, puis relancez ce script.`);
+    continue;
+  }
+  await creerProfil(apprenant);
+  const dejaInscrit = new Set((await appeler('GET', '/me/inscriptions?size=100', apprenant)).content.map((x) => x.formationId));
+  for (const [i, etape] of etapes.entries()) {
+    const formation = creees[i];
+    if (!etape || dejaInscrit.has(formation.id)) continue;
+    await suivre(apprenant, courses[i], formation, etape);
+    inscriptions++;
+  }
+}
+console.log(`${inscriptions} inscription(s) ajoutée(s) avec leurs résultats.`);
+
 // ------------------------------------------------------------------
 
 function arreter(message) {
@@ -103,15 +154,50 @@ function arreter(message) {
 async function connecter(role) {
   const compte = royaume.users.find((u) => u.realmRoles?.includes(role) && u.credentials?.length);
   if (!compte) arreter(`Aucun compte de test ${role} dans realm-rescueops.json.`);
+  return ouvrirSession(compte, true);
+}
+
+async function ouvrirSession(compte, obligatoire) {
   const reponse = await fetch(new URL('/realms/rescueops/protocol/openid-connect/token', keycloak), {
     method: 'POST',
     body: new URLSearchParams({
       grant_type: 'password', client_id: 'rescueops-dev-cli', username: compte.username, password: compte.credentials[0].value,
     }),
   });
-  if (!reponse.ok) arreter(`Connexion impossible avec le compte de test ${role} (HTTP ${reponse.status}).`);
+  if (!reponse.ok) {
+    if (obligatoire) arreter(`Connexion impossible avec le compte de test ${compte.username} (HTTP ${reponse.status}).`);
+    return null;
+  }
   const jeton = (await reponse.json()).access_token;
   return { jeton, sub: JSON.parse(Buffer.from(jeton.split('.')[1], 'base64url').toString('utf8')).sub };
+}
+
+/** Première visite dans ms-user : crée le profil dont le formateur lit le nom. Sans effet si l'adresse est celle de ms-training. */
+async function creerProfil(compte) {
+  await fetch(new URL('/api/users/me', api), { headers: { Authorization: `Bearer ${compte.jeton}` } }).catch(() => {});
+}
+
+async function suivre(apprenant, cours, formation, etape) {
+  const session = (await appeler('GET', `/formations/${formation.id}/sessions`, apprenant))
+    .filter((x) => !x.annuleeLe && new Date(x.dateDebut) > new Date())
+    .sort((x, y) => x.dateDebut.localeCompare(y.dateDebut))[0];
+  if (!session) arreter(`Aucune session à venir pour « ${cours.title} ».`);
+  await appeler('POST', `/sessions/${session.id}/inscriptions`, apprenant);
+
+  const [qcm] = await appeler('GET', `/formations/${formation.id}/evaluations`, apprenant);
+  let reussi = false;
+  for (const erreurs of etape.qcm) reussi = (await passerQcm(apprenant, qcm.id, cours, erreurs)).reussie;
+  if (etape.simulation) {
+    const [simulation] = await appeler('GET', `/formations/${formation.id}/simulations`, apprenant);
+    await simuler(apprenant, simulation.id, etape.simulation);
+  }
+  if (!etape.certifier || !reussi) return;
+  const expiration = new Date();
+  expiration.setUTCFullYear(expiration.getUTCFullYear() + 2);
+  const certification = await appeler('POST', '/certifications', formateur, {
+    evaluationId: qcm.id, titulaireUserId: apprenant.sub, valideJusquAu: expiration.toISOString().slice(0, 10),
+  });
+  if (etape.revoquer) await appeler('POST', `/certifications/${certification.id}/revoquer`, formateur, { motif: etape.revoquer });
 }
 
 async function appeler(methode, chemin, compte, corps, essais = 5) {
@@ -151,7 +237,7 @@ function creneau(jours, heure, duree, lieu, capacite) {
 }
 
 /** Répond au QCM avec le nombre d'erreurs voulu, placées sur les dernières questions. */
-async function passerQcm(id, cours, erreurs) {
+async function passerQcm(apprenant, id, cours, erreurs) {
   const qcm = await appeler('GET', `/evaluations/${id}`, apprenant);
   const reponses = qcm.questions.map((question, q) => ({
     questionId: question.id,
@@ -160,7 +246,7 @@ async function passerQcm(id, cours, erreurs) {
   return appeler('POST', `/evaluations/${id}/passer`, apprenant, { reponses });
 }
 
-async function simuler(revisionId, mode) {
+async function simuler(apprenant, revisionId, mode) {
   let etat = await appeler('POST', `/simulations/${revisionId}/executions`, apprenant);
   for (let etape = 0; etat.situationCourante && etape < 8; etape++) {
     const { id, actions } = etat.situationCourante;

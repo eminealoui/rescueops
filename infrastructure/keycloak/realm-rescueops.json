@@ -304,6 +304,101 @@
       ]
     },
     {
+      "username": "apprenant2@rescueops.test",
+      "email": "apprenant2@rescueops.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Amira",
+      "lastName": "Ben Youssef",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-rescueops",
+        "APPRENANT"
+      ]
+    },
+    {
+      "username": "apprenant3@rescueops.test",
+      "email": "apprenant3@rescueops.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mehdi",
+      "lastName": "Khelifi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-rescueops",
+        "APPRENANT"
+      ]
+    },
+    {
+      "username": "apprenant4@rescueops.test",
+      "email": "apprenant4@rescueops.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Salma",
+      "lastName": "Ayari",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-rescueops",
+        "APPRENANT"
+      ]
+    },
+    {
+      "username": "apprenant5@rescueops.test",
+      "email": "apprenant5@rescueops.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Omar",
+      "lastName": "Chebbi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-rescueops",
+        "APPRENANT"
+      ]
+    },
+    {
+      "username": "apprenant6@rescueops.test",
+      "email": "apprenant6@rescueops.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Rania",
+      "lastName": "Zouari",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-rescueops",
+        "APPRENANT"
+      ]
+    },
+    {
       "username": "admin@rescueops.test",
       "email": "admin@rescueops.test",
       "emailVerified": true,

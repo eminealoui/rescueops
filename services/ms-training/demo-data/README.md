@@ -14,41 +14,42 @@ node services/ms-training/demo-data/seed-demo.mjs --api http://localhost:8086 --
 
 - Le script ajoute des données dans la base utilisée par l'adresse indiquée. Sans `--confirmer`, il s'arrête avant tout appel.
 - Il n'accepte que des adresses locales et ne modifie ni ne supprime aucune ligne existante.
-- Une formation du jeu déjà présente (même titre) est laissée telle quelle; seules les formations manquantes sont ajoutées.
-- Il se connecte avec les comptes de test déclarés dans `infrastructure/keycloak/realm-rescueops.json`; il ne crée aucun compte.
+- Une formation du jeu déjà présente (même titre) est laissée telle quelle; seules les formations manquantes sont ajoutées. De même, un apprenant déjà inscrit à une formation n'y reçoit rien de plus.
+- Il se connecte avec les comptes de test déclarés dans `infrastructure/keycloak/realm-rescueops.json`. Les comptes absents de Keycloak sont signalés et ignorés.
 - Une exécution interrompue peut laisser une formation incomplète; une seconde exécution ne la complète pas.
 
 ## Ce qu'on peut montrer
 
-Le formateur est Nadia Mansour, l'apprenant Youssef Chaabane.
+Le formateur est Nadia Mansour. Les six apprenants ont le même mot de passe que les autres comptes de test.
 
-| Formation | Situation de l'apprenant |
-|---|---|
-| Initiation aux premiers secours | QCM réussi, simulation terminée, certifié |
-| Coordination des interventions d'urgence | Exige la certification précédente; échec puis réussite, certifié |
-| Gestion de crise et communication opérationnelle | Certification révoquée avec son motif |
-| Sécurité et prévention des risques | Inscrit, rien de commencé |
-| Communication entre équipes de secours | QCM échoué, simulation à reprendre |
-| Organisation et logistique des interventions | QCM réussi, branche courte de la simulation, certifié |
-| Lutte contre les incendies en milieu urbain | QCM réussi à 75 %, simulation terminée, certifié |
-| Intervention lors d'une inondation | QCM échoué à 50 %, simulation terminée |
-| Triage des victimes lors d'un afflux massif | Inscrit, seconde session annulée |
+| Compte | Apprenant | Situation |
+|---|---|---|
+| `apprenant@rescueops.test` | Youssef Chaabane | Inscrit aux neuf formations : 5 certifications dont une révoquée, un QCM échoué, une simulation à reprendre |
+| `apprenant2@rescueops.test` | Amira Ben Youssef | 4 certifications, dont le triage qui exige celle des premiers secours |
+| `apprenant3@rescueops.test` | Mehdi Khelifi | 3 certifications, dont une après un second passage du QCM |
+| `apprenant4@rescueops.test` | Salma Ayari | Premiers secours à reprendre, 2 autres certifications |
+| `apprenant5@rescueops.test` | Omar Chebbi | 1 certification, un QCM échoué, deux formations à commencer |
+| `apprenant6@rescueops.test` | Rania Zouari | Premiers secours réussis **sans certificat** : le formateur peut le délivrer pendant la démonstration |
 
-Les scores, numéros de certificat et statistiques sont calculés par ms-training. Les noms d'autres personnes viennent de ms-user : sans ce service, les écrans du formateur affichent « Identité indisponible ».
+Les scores, numéros de certificat et statistiques sont calculés par ms-training.
+
+Les noms viennent de ms-user : sans ce service, les écrans du formateur affichent « Identité indisponible ». Quand l'adresse donnée au script est celle de la Gateway ou du load balancer, il ouvre le profil de chaque apprenant dans ms-user, ce qui le crée. Si ms-user était arrêté, le relancer puis relancer le script : il n'ajoute alors que les profils.
 
 ## Préparer un autre PC (tout dans Docker)
 
 1. Récupérer la branche `feature/ms-training`.
 2. Copier `.env.example` en `.env` si le fichier n'existe pas, puis choisir dans `GATEWAY_HOST_PORT` un port libre hors 8081-8087, par exemple 8090.
 3. Lancer `docker compose up -d --build`. Flyway met `training_db` à jour au démarrage de ms-training.
-4. Charger le jeu de démonstration. ms-training n'a pas de port publié dans ce mode : l'adresse est celle du load balancer.
+4. Ajouter les apprenants qui manquent dans Keycloak, puis charger le jeu de démonstration. ms-training n'a pas de port publié dans ce mode : l'adresse est celle du load balancer.
 
    ```powershell
+   node services/ms-training/demo-data/ajouter-apprenants.mjs --confirmer
    node services/ms-training/demo-data/seed-demo.mjs --api http://localhost:8090 --confirmer
    ```
 
-5. Se connecter une fois avec le compte apprenant et ouvrir « Mon profil » : ms-user crée alors son profil, et son nom apparaît chez le formateur.
-6. Ouvrir https://localhost:8443.
+5. Ouvrir https://localhost:8443.
+
+Keycloak ne lit `realm-rescueops.json` qu'à sa première installation. Sur un Keycloak déjà installé, `ajouter-apprenants.mjs` ajoute les comptes manquants avec l'accès administrateur du fichier `.env`, sans modifier ni effacer les comptes existants : inutile de le réinitialiser. Sur un Keycloak neuf, il n'ajoute rien.
 
 Les identifiants des comptes diffèrent d'un PC à l'autre. Le script les lit dans Keycloak à chaque exécution : il faut donc le lancer sur le PC de la démonstration, et non y copier une sauvegarde de la base.
 
