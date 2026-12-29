@@ -33,13 +33,15 @@ class GatewayRoutesTest {
                 Map.entry("ms-dispatch", "lb://ms-dispatch"),
                 Map.entry("ms-intervention", "lb://ms-intervention"),
                 Map.entry("ms-training", "lb://ms-training"),
+                Map.entry("ms-notification", "lb://ms-notification"),
                 Map.entry("docs-ms-user", "lb://ms-user"),
                 Map.entry("docs-ms-hospital", "lb://ms-hospital"),
                 Map.entry("docs-ms-emergency", "lb://ms-emergency"),
                 Map.entry("docs-ms-resource", "lb://ms-resource"),
                 Map.entry("docs-ms-dispatch", "lb://ms-dispatch"),
                 Map.entry("docs-ms-intervention", "lb://ms-intervention"),
-                Map.entry("docs-ms-training", "lb://ms-training")));
+                Map.entry("docs-ms-training", "lb://ms-training"),
+                Map.entry("docs-ms-notification", "lb://ms-notification")));
     }
 
     @Test
