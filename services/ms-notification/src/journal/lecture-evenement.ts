@@ -19,6 +19,7 @@ const SOURCES: Record<string, string> = {
   mission: 'ms-intervention',
   transfert: 'ms-hospital',
   capacite: 'ms-hospital',
+  certification: 'ms-training',
 };
 
 const CLES_SUIVIES: (keyof Cles)[] = ['incidentId', 'missionId', 'transfertId', 'affectationId', 'ambulanceId'];
@@ -36,10 +37,12 @@ export const LIBELLES: Record<string, string> = {
   'mission.reaffectation.refusee': 'Réaffectation refusée',
   'mission.reaffectation.modifiee': 'Réaffectation modifiée',
   'mission.reaffectation.annulee': 'Réaffectation annulée',
+  'transfert.place_retenue': 'Place hospitalière retenue',
   'transfert.confirme': 'Transfert hospitalier confirmé',
   'transfert.refuse': 'Transfert hospitalier refusé',
   'transfert.expire': 'Réservation hospitalière expirée',
   'capacite.maj': 'Capacité hospitalière mise à jour',
+  'certification.maj': 'Certification mise à jour (Formations)',
 };
 
 export function sourceDe(eventType: string): string {

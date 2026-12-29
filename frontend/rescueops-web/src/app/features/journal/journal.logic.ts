@@ -7,6 +7,7 @@ export const SOURCES: { code: string; libelle: string }[] = [
   { code: 'ms-resource', libelle: 'Ressources' },
   { code: 'ms-intervention', libelle: 'Interventions' },
   { code: 'ms-hospital', libelle: 'Hôpitaux' },
+  { code: 'ms-training', libelle: 'Formations' },
 ];
 
 export function libelleSource(code: string): string {
