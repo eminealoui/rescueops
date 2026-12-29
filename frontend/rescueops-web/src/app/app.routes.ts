@@ -80,6 +80,12 @@ export const routes: Routes = [
         loadChildren: () => import('./features/dispatch/dispatch.routes').then((m) => m.DISPATCH_ROUTES),
       },
       {
+        path: 'journal',
+        title: 'Journal d\'activité · RescueOps',
+        canActivate: [roleGuard('OPERATEUR', 'COORDINATEUR_HOSPITALIER', 'ADMIN')],
+        loadComponent: () => import('./features/journal/journal').then((m) => m.Journal),
+      },
+      {
         path: 'modules/:code',
         title: 'Module · RescueOps',
         loadComponent: () => import('./features/modules/module-placeholder').then((m) => m.ModulePlaceholder),

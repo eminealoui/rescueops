@@ -19,5 +19,6 @@ export const NAVIGATION: readonly EntreeNav[] = [
   { label: 'Interventions', path: '/interventions', roles: ['OPERATEUR', 'AMBULANCIER', 'ADMIN'] },
   { label: 'Hôpitaux', path: '/hopitaux', roles: ['OPERATEUR', 'AMBULANCIER', 'COORDINATEUR_HOSPITALIER', 'ADMIN'] },
   { label: 'Formations', path: '/formations', roles: ['FORMATEUR', 'APPRENANT', 'ADMIN', 'GESTIONNAIRE_RESSOURCES'] },
+  { label: 'Journal', path: '/journal', roles: ['OPERATEUR', 'COORDINATEUR_HOSPITALIER', 'ADMIN'] },
   { label: 'Administration', path: '/admin/utilisateurs', roles: ['ADMIN'] },
 ];
