@@ -5,7 +5,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import tn.esprit.rescueops.emergency.repository.EvenementTraiteRepository;
+import tn.esprit.rescueops.emergency.repository.HistoriqueIncidentRepository;
+import tn.esprit.rescueops.emergency.repository.IncidentRepository;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Vérifie que le squelette démarre avec la sécurité RescueOps.
  * Base, Flyway, Eureka et RabbitMQ sont désactivés ici : ce test tourne sans Docker.
+ * La base étant désactivée, les repositories JPA du service sont remplacés par des mocks.
  */
 @SpringBootTest(properties = {
         "spring.autoconfigure.exclude="
@@ -28,6 +33,13 @@ class PingControllerTest {
 
     @Autowired
     MockMvc mvc;
+
+    @MockitoBean
+    IncidentRepository incidentRepository;
+    @MockitoBean
+    HistoriqueIncidentRepository historiqueIncidentRepository;
+    @MockitoBean
+    EvenementTraiteRepository evenementTraiteRepository;
 
     @Test
     void sansTokenLaRequeteEstRefusee() throws Exception {
