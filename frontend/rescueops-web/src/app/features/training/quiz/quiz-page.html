@@ -1,0 +1,214 @@
+<section class="hero rise" aria-labelledby="quiz-title">
+  <div class="eyebrow">MODULE 06 · FORMATIONS</div>
+  <h1 id="quiz-title">Évaluer, <em>progresser</em>.</h1>
+  <p>Préparez les QCM de vos formations ou passez ceux des formations auxquelles vous êtes inscrit.</p>
+  <div class="indicators" aria-label="Résumé des formations et des évaluations">
+    @for (item of indicateurs(); track item.titre) {
+      <div class="indicator"><div class="indicator-title">{{ item.titre }}</div><div class="num value">{{ item.valeur }}</div><div class="indicator-detail">{{ item.detail }}</div></div>
+    }
+  </div>
+</section>
+
+@if (peutGerer() && estApprenant()) {
+  <div class="mode-switch" role="group" aria-label="Choisir l’espace d’évaluation">
+    <button type="button" class="chip" [class.on]="mode() === 'gestion'" [attr.aria-pressed]="mode() === 'gestion'" (click)="changerMode('gestion')">Gestion QCM</button>
+    <button type="button" class="chip" [class.on]="mode() === 'apprenant'" [attr.aria-pressed]="mode() === 'apprenant'" (click)="changerMode('apprenant')">Passer un QCM</button>
+  </div>
+}
+
+@if (mode() === 'gestion' && peutGerer()) {
+  <section class="section-head rise" aria-labelledby="quiz-management-title">
+    <div><div class="eyebrow">Espace formateur</div><h2 id="quiz-management-title">Gérer les <em>évaluations</em></h2></div>
+    <p>Créez, corrigez ou retirez les QCM de vos formations et suivez les résultats.</p>
+  </section>
+
+  @if (chargementFormationsGestion()) {
+    <div class="card state" role="status" aria-live="polite">Chargement des formations…</div>
+  } @else if (erreurFormationsGestion()) {
+    <div class="card state" role="alert"><p>{{ erreurFormationsGestion() }}</p><button type="button" class="btn btn-outline" (click)="chargerFormationsGestion(formationsGestion()?.page ?? 0)">Réessayer</button></div>
+  } @else if (formationsGestion(); as page) {
+    @if (page.totalElements === 0) {
+      <div class="card state">Vous n’avez pas encore de formation.</div>
+    } @else {
+      <section class="selector-panel card" aria-label="Sélection d’une formation">
+        <div class="field">
+          <label for="quiz-management-formation">Formation</label>
+          <select id="quiz-management-formation" class="input" (change)="selectionnerFormationGestion($event)">
+            @for (formation of page.content; track formation.id) {
+              <option [value]="formation.id" [selected]="formation.id === formationGestionId()">{{ titreFormation(formation.titre) }} · {{ libelleStatut(formation.statut) }}</option>
+            }
+          </select>
+        </div>
+        @if (formationChoisieGestion(); as formation) {
+          <div class="selected-formation">
+            <span class="eyebrow">Formation sélectionnée</span><h3>{{ titreFormation(formation.titre) }}</h3>
+            <span class="tag" [class.tag-ok]="formation.statut === 'PUBLIEE'" [class.tag-warn]="formation.statut === 'BROUILLON'" [class.tag-danger]="formation.statut === 'ARCHIVEE'">{{ libelleStatut(formation.statut) }}</span>
+          </div>
+        }
+        @if (page.totalPages > 1) {
+          <nav class="pagination" aria-label="Pagination des formations accessibles">
+            <button type="button" class="btn btn-outline" (click)="pageGestionPrecedente()" [disabled]="page.first || chargementFormationsGestion()">Page précédente</button>
+            <span class="mono page-summary">Page {{ page.page + 1 }} sur {{ page.totalPages }} · {{ page.totalElements }} formation(s)</span>
+            <button type="button" class="btn btn-outline" (click)="pageGestionSuivante()" [disabled]="page.last || chargementFormationsGestion()">Page suivante</button>
+          </nav>
+        }
+      </section>
+
+      @if (formationChoisieGestion(); as formation) {
+        <section class="section-head" aria-labelledby="evaluation-list-title">
+          <div><div class="eyebrow">QCM associés</div><h2 id="evaluation-list-title">Évaluations <em>de la formation</em></h2></div>
+          <button type="button" class="btn btn-primary" (click)="basculerCreation()" [attr.aria-expanded]="afficherCreation()" aria-controls="evaluation-create-region">
+            {{ afficherCreation() ? 'Fermer le formulaire' : 'Créer un QCM' }}
+          </button>
+        </section>
+
+        @if (afficherCreation()) {
+          <div id="evaluation-create-region" class="create-region rise">
+            <app-training-evaluation-create-form [formation]="formation" (created)="apresCreation()" (annuler)="fermerCreation()" />
+          </div>
+        }
+
+        @if (edition(); as editee) {
+          <div class="create-region rise">
+            @for (q of [editee]; track q.id) {
+              <app-training-evaluation-create-form [formation]="formation" [edition]="q" (created)="apresCreation()" (annuler)="fermerCreation()" />
+            }
+          </div>
+        }
+
+        @if (chargementEvaluationsGestion()) {
+          <div class="card state" role="status" aria-live="polite">Chargement des évaluations…</div>
+        } @else if (erreurEvaluationsGestion()) {
+          <div class="card state" role="alert"><p>{{ erreurEvaluationsGestion() }}</p><button type="button" class="btn btn-outline" (click)="selectionnerFormationGestionId(formation.id)">Réessayer</button></div>
+        } @else if (evaluationsGestion()?.length === 0) {
+          <div class="card state">Aucun QCM n’est associé à cette formation.</div>
+        } @else {
+          <section class="evaluation-grid" aria-label="Évaluations de la formation">
+            @for (evaluation of evaluationsGestion() ?? []; track evaluation.id) {
+              @let selectionne = selectionResultats()?.evaluation.id === evaluation.id;
+              <article class="card evaluation-card" [attr.aria-current]="selectionne ? 'true' : null">
+                <div class="card-top">
+                  <span class="eyebrow">QCM {{ $index + 1 }}{{ selectionne ? ' · Sélectionné' : '' }}</span>
+                  <span class="mono date">{{ evaluation.creeLe | date: 'd MMM y · HH:mm' }}</span>
+                </div>
+                <h3>Évaluation du {{ evaluation.creeLe | date: 'd MMM y' }}</h3>
+                <p>{{ resumeQcm(evaluation) }}{{ evaluation.tentativesMax ? ' · ' + evaluation.tentativesMax + ' tentative(s) max' : '' }}</p>
+                @if (evaluation.active === false) { <span class="tag tag-warn">Désactivé</span> }
+                <div class="card-actions">
+                  <button type="button" class="btn btn-outline" (click)="ouvrirDetail(evaluation)">Consulter le QCM</button>
+                  <button type="button" class="btn" [class.btn-primary]="selectionne" [class.btn-outline]="!selectionne"
+                    [attr.aria-label]="'Voir les résultats du QCM ' + ($index + 1)"
+                    data-action="resultats" [attr.aria-controls]="selectionne ? 'quiz-results' : null"
+                    (click)="ouvrirResultats(evaluation, $index + 1)">Voir les résultats</button>
+                  <button type="button" class="btn btn-outline" [attr.aria-label]="'Modifier le QCM ' + ($index + 1)" [disabled]="actionEnCours() !== null" (click)="modifier(evaluation)">Modifier</button>
+                  <button type="button" class="btn btn-outline" [attr.aria-label]="(evaluation.active === false ? 'Réactiver' : 'Désactiver') + ' le QCM ' + ($index + 1)" [disabled]="actionEnCours() !== null" (click)="changerActivation(evaluation)">{{ evaluation.active === false ? 'Réactiver' : 'Désactiver' }}</button>
+                </div>
+              </article>
+            }
+          </section>
+        }
+      }
+    }
+  }
+
+  @if (selectionResultats(); as selection) {
+    <section id="quiz-results" class="results-section" aria-labelledby="quiz-results-title" [attr.aria-busy]="chargementResultats()">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Suivi de réussite</div>
+          <h2 #titreResultats id="quiz-results-title" tabindex="-1" aria-describedby="quiz-results-summary">
+            Résultats <em>du QCM {{ selection.numero }}</em>
+          </h2>
+          <p class="selected-evaluation" id="quiz-results-summary">{{ resumeQcm(selection.evaluation) }} · {{ selection.evaluation.creeLe | date: 'd MMM y · HH:mm' }}</p>
+        </div>
+      </div>
+      @if (chargementResultats()) {
+        <div class="card state" role="status" aria-live="polite">Chargement des résultats…</div>
+      } @else if (erreurResultats()) {
+        <div class="card state" role="alert"><p>{{ erreurResultats() }}</p><button type="button" class="btn btn-outline" (click)="chargerResultatsPage(resultats()?.page ?? 0)">Réessayer</button></div>
+      } @else if (resultats(); as page) {
+        @if (page.totalElements === 0) {
+          <div class="card state">Aucune tentative enregistrée pour ce QCM.</div>
+        } @else {
+          <div class="results-grid" aria-label="Résultats paginés des tentatives">
+            @for (resultat of page.content; track resultat.id) {
+              <article class="card result-card">
+                <div class="card-top"><span class="tag" [class.tag-ok]="resultat.reussie" [class.tag-danger]="!resultat.reussie">{{ resultat.reussie ? 'RÉUSSITE' : 'ÉCHEC' }}</span><time class="mono date" [attr.datetime]="resultat.soumiseLe">{{ resultat.soumiseLe | date: 'd MMM y · HH:mm' }}</time></div>
+                <div class="score-line"><span class="eyebrow">Score</span><strong class="num">{{ resultat.scoreSur100 | number: '1.2-2' }}</strong><span class="mono">/ 100</span></div>
+                <p class="result-learner">{{ resultat.apprenantDisplayName?.trim() || 'Identité indisponible' }}</p>
+              </article>
+            }
+          </div>
+          @if (page.totalPages > 1) {
+            <nav class="pagination" aria-label="Pagination des résultats">
+              <button type="button" class="btn btn-outline" (click)="chargerResultatsPage(page.page - 1)" [disabled]="page.first || chargementResultats()">Page précédente</button>
+              <span class="mono page-summary">Page {{ page.page + 1 }} sur {{ page.totalPages }} · {{ page.totalElements }} tentative(s)</span>
+              <button type="button" class="btn btn-outline" (click)="chargerResultatsPage(page.page + 1)" [disabled]="page.last || chargementResultats()">Page suivante</button>
+            </nav>
+          }
+        }
+      }
+    </section>
+  }
+}
+
+@if (mode() === 'apprenant' && estApprenant()) {
+  <section class="section-head rise" aria-labelledby="learner-quiz-title">
+    <div><div class="eyebrow">Espace apprenant</div><h2 id="learner-quiz-title">Vos évaluations <em>accessibles</em></h2></div>
+    <a class="btn btn-outline" routerLink="/formations/mon-espace">Consulter mon historique</a>
+  </section>
+
+  @if (chargementInscriptions()) {
+    <div class="card state" role="status" aria-live="polite">Chargement de vos inscriptions…</div>
+  } @else if (erreurInscriptions()) {
+    <div class="card state" role="alert"><p>{{ erreurInscriptions() }}</p><button type="button" class="btn btn-outline" (click)="chargerInscriptions(inscriptions()?.page ?? 0)">Réessayer</button></div>
+  } @else if (inscriptions(); as page) {
+    @if (page.totalElements === 0) {
+      <div class="card state">Aucune inscription ne permet de sélectionner une évaluation pour le moment.</div>
+    } @else if (page.content.length === 0) {
+      <div class="card state">Aucune inscription ne figure sur cette page.</div>
+    } @else {
+      <section class="selector-panel card" aria-label="Sélection d’une formation inscrite">
+        <div class="field">
+          <label for="quiz-learner-formation">Formation avec inscription</label>
+          <select id="quiz-learner-formation" class="input" (change)="selectionnerFormationApprenant($event)">
+            @for (inscription of formationsInscrites(); track inscription.formationId) { <option [value]="inscription.formationId" [selected]="inscription.formationId === formationApprenantId()">{{ titreFormation(inscription.formationTitre) }}</option> }
+          </select>
+        </div>
+        @if (page.totalPages > 1) {
+          <nav class="pagination" aria-label="Pagination de mes inscriptions">
+            <button type="button" class="btn btn-outline" (click)="pageInscriptionsPrecedente()" [disabled]="page.first || chargementInscriptions()">Page précédente</button>
+            <span class="mono page-summary">Page {{ page.page + 1 }} sur {{ page.totalPages }} · {{ page.totalElements }} inscription(s)</span>
+            <button type="button" class="btn btn-outline" (click)="pageInscriptionsSuivante()" [disabled]="page.last || chargementInscriptions()">Page suivante</button>
+          </nav>
+        }
+      </section>
+
+      @if (formationChoisieApprenant(); as inscription) {
+        <div class="selected-course"><span class="eyebrow">Formation</span><h3>{{ titreFormation(inscription.formationTitre) }}</h3></div>
+        @if (chargementEvaluationsApprenant()) {
+          <div class="card state" role="status" aria-live="polite">Chargement des évaluations…</div>
+        } @else if (erreurEvaluationsApprenant()) {
+          <div class="card state" role="alert"><p>{{ erreurEvaluationsApprenant() }}</p><button type="button" class="btn btn-outline" (click)="selectionnerFormationApprenantId(inscription.formationId)">Réessayer</button></div>
+        } @else if (evaluationsApprenant()?.length === 0) {
+          <div class="card state">Aucune évaluation accessible n’est associée à cette formation.</div>
+        } @else {
+          <section class="evaluation-grid" aria-label="Évaluations de la formation inscrite">
+            @for (evaluation of evaluationsApprenant() ?? []; track evaluation.id) {
+              <article class="card evaluation-card">
+                <div class="card-top"><span class="eyebrow">QCM disponible</span><span class="mono date">{{ evaluation.creeLe | date: 'd MMM y · HH:mm' }}</span></div>
+                <h3>Évaluation du {{ evaluation.creeLe | date: 'd MMM y' }}</h3>
+                <p>{{ evaluation.questions.length }} question{{ evaluation.questions.length === 1 ? '' : 's' }} · seuil {{ evaluation.scoreMinimal === null ? 'non renseigné' : evaluation.scoreMinimal + ' / 100' }}</p>
+                <p>{{ libelleTentatives(evaluation) }}</p>
+                <div class="card-actions">
+                  <button type="button" class="btn btn-outline" (click)="ouvrirDetail(evaluation)">Consulter le QCM</button>
+                  <button type="button" class="btn btn-primary" [disabled]="!peutPasser(evaluation)" (click)="passer(evaluation)">Passer cette évaluation</button>
+                </div>
+              </article>
+            }
+          </section>
+        }
+      }
+    }
+  }
+}

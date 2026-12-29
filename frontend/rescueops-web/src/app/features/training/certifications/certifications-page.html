@@ -1,0 +1,181 @@
+@let espace = mode();
+@let choix = formation();
+@let donnees = liste();
+@if (espace) {
+  <section class="hero rise" aria-labelledby="certifications-titre">
+    <div>
+      <div class="eyebrow">Module 06 · Formations</div>
+      <h1 id="certifications-titre"><em>Certifications</em></h1>
+      @switch (espace) {
+        @case ('gestion') { <p>Retrouvez les certifications d’une formation et délivrez-en une après la réussite d’un QCM.</p> }
+        @case ('personnel') { <p>Consultez les certifications obtenues et leurs dates de validité.</p> }
+        @case ('verification') { <p>Contrôlez un certificat à partir du numéro imprimé sur le document.</p> }
+      }
+    </div>
+    @if (donnees && espace !== 'verification' && !certifications.isLoading()) {
+      @let total = donnees.page?.totalElements ?? donnees.certificats.length;
+      <div class="compteur" aria-live="polite">
+        <strong class="num">{{ total }}</strong>
+        <span>Certification{{ total > 1 ? 's' : '' }} au total</span>
+      </div>
+    }
+  </section>
+
+  @if (espaces().length > 1) {
+    <div class="modes" role="group" aria-label="Choisir l’espace de certification">
+      @for (m of espaces(); track m.id) {
+        <button type="button" class="chip" [class.on]="espace === m.id" [attr.aria-pressed]="espace === m.id"
+          (click)="changerMode(m.id)">{{ m.libelle }}</button>
+      }
+    </div>
+  }
+
+  @if (espace === 'gestion') {
+    <section class="card panneau" aria-labelledby="choix-formation">
+      <h2 id="choix-formation" #titreFormation tabindex="-1">Choisir une <em>formation</em></h2>
+      @if (formations.isLoading()) {
+        <p role="status">Chargement des formations…</p>
+      } @else if (formations.error(); as e) {
+        <p role="alert">{{ erreur(e) }}</p>
+        <button type="button" class="btn btn-outline" (click)="formations.reload()">Réessayer</button>
+      } @else if (formations.hasValue()) {
+        @let page = formations.value();
+        @if (page.content.length) {
+          <div class="ligne">
+            <div class="field">
+              <label class="sr-only" for="certification-formation">Formation</label>
+              <select id="certification-formation" class="input" #selecteur (change)="choisirFormation(selecteur.value)">
+                @for (f of page.content; track f.id) {
+                  <option [value]="f.id" [selected]="choix?.id === f.id">{{ f.titre?.trim() || 'Formation sans titre' }}</option>
+                }
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary" aria-haspopup="dialog" (click)="ouvrirDelivrance()">
+              Délivrer une certification
+            </button>
+          </div>
+        } @else { <p role="status">Aucune formation à gérer sur cette page.</p> }
+        <app-training-pagination [page]="page" libelle="Pagination des formations"
+          (changer)="titreFormation.focus(); pageCertificats.set(0); pageFormations.set($event)" />
+      }
+    </section>
+  } @else if (espace === 'verification') {
+    <form class="card panneau" (submit)="$event.preventDefault(); rechercher()" novalidate aria-labelledby="verification-titre">
+      <h2 id="verification-titre">Vérifier un <em>certificat</em></h2>
+      <div class="ligne">
+        <div class="field">
+          <label for="certification-titulaire">Numéro du certificat</label>
+          <input class="input mono" id="certification-titulaire" type="text" [formControl]="saisieNumero"
+            required autocomplete="off" spellcheck="false" autocapitalize="none"
+            aria-describedby="aide-titulaire" [attr.aria-invalid]="saisieNumero.touched && saisieNumero.invalid"
+            placeholder="CERT-2026-00042" />
+        </div>
+        <button type="submit" class="btn btn-primary" [disabled]="certifications.isLoading()">Vérifier</button>
+      </div>
+      <div id="aide-titulaire">
+        @if (saisieNumero.touched && saisieNumero.invalid) {
+          <p role="alert">Le numéro ressemble à CERT-2026-00042.</p>
+        } @else {
+          <p class="aide">Il figure en bas du certificat PDF. Le QR code du document ouvre directement la vérification.</p>
+        }
+      </div>
+    </form>
+  }
+
+  @if (consultation()) {
+    <section class="registre" aria-labelledby="registre-titre" [attr.aria-busy]="certifications.isLoading()">
+      <div class="entete">
+        <h2 #titreListe id="registre-titre" tabindex="-1">
+          @switch (espace) {
+            @case ('gestion') { Certifications <em>délivrées</em> }
+            @case ('personnel') { Mes <em>certifications</em> }
+            @case ('verification') { Résultat de la <em>vérification</em> }
+          }
+        </h2>
+        @if (donnees && espace !== 'verification' && donnees.certificats.length && !certifications.isLoading()) {
+          @let expirees = donnees.certificats.length - valides();
+          <p class="aide">Sur cette page · {{ valides() }} valide{{ valides() > 1 ? 's' : '' }} · {{ expirees }} expirée{{ expirees > 1 ? 's' : '' }} ou révoquée{{ expirees > 1 ? 's' : '' }}</p>
+        }
+      </div>
+      @if (certifications.isLoading()) {
+        <div class="card etat" role="status">Chargement des certifications…</div>
+      } @else if (certifications.error(); as e) {
+        <div class="card etat" role="alert">
+          <p>{{ erreur(e) }}</p>
+          <button type="button" class="btn btn-outline" (click)="certifications.reload()">Réessayer</button>
+        </div>
+      } @else if (donnees?.verification; as v) {
+        <article class="card certificat">
+          <div class="entete">
+            <div class="eyebrow">{{ v.numero }}</div>
+            <span class="tag" [class.tag-ok]="v.valide" [class.tag-danger]="!v.valide">{{ v.revoquee ? 'Révoqué' : v.valide ? 'Valide' : 'Expiré' }}</span>
+          </div>
+          <h3>{{ v.formation }}</h3>
+          <div class="titulaire"><span>Titulaire</span><strong>{{ v.titulaire }}</strong></div>
+          <dl>
+            <div><dt>Délivré le</dt><dd><time [attr.datetime]="v.dateDelivrance">{{ v.dateDelivrance | date:'dd/MM/yyyy' : 'UTC' }}</time></dd></div>
+            <div><dt>Valide jusqu’au</dt><dd><time [attr.datetime]="v.valideJusquAu">{{ dateCivile(v.valideJusquAu) }}</time></dd></div>
+          </dl>
+        </article>
+      } @else if (donnees) {
+        <div class="grille">
+          @for (c of donnees.certificats; track c.id) {
+            <article class="card certificat">
+              <div class="entete">
+                <div class="eyebrow">{{ c.numero || 'Certification' }}</div>
+                <span class="tag" [class.tag-ok]="c.valide" [class.tag-danger]="!c.valide">
+                  {{ etat(c) }}
+                </span>
+              </div>
+              <h3>{{ titre(c) }}</h3>
+              @if (espace === 'gestion') {
+                <div class="titulaire"><span>Titulaire</span><strong>{{ c.titulaireDisplayName?.trim() || 'Identité indisponible' }}</strong></div>
+              }
+              <dl>
+                <div>
+                  <dt>Délivrée le</dt>
+                  <dd><time [attr.datetime]="c.dateDelivrance">{{ c.dateDelivrance | date:'dd/MM/yyyy HH:mm' }}</time></dd>
+                </div>
+                <div>
+                  <dt>Valide jusqu’au</dt>
+                  <dd><time [attr.datetime]="c.valideJusquAu">{{ dateCivile(c.valideJusquAu) }}</time></dd>
+                </div>
+              </dl>
+              @if (c.revoqueeLe) {
+                <p class="aide">Révoquée le {{ c.revoqueeLe | date:'dd/MM/yyyy' }}{{ c.motifRevocation ? ' · ' + c.motifRevocation : '' }}</p>
+              } @else if (espace === 'gestion') {
+                <button type="button" class="btn btn-outline" [disabled]="revocationEnCours() !== null"
+                  [attr.aria-label]="'Révoquer la certification ' + (c.numero || '')" (click)="revoquer(c)">Révoquer</button>
+              }
+              @if (espace === 'personnel' && !c.revoqueeLe) {
+                <button type="button" class="btn btn-outline certification-pdf-button"
+                  [disabled]="telechargementPdf() !== null"
+                  [attr.aria-busy]="telechargementPdf() === c.id"
+                  [attr.aria-label]="'Télécharger le PDF pour ' + titre(c)"
+                  (click)="telechargerCertification(c)">
+                  {{ telechargementPdf() === c.id ? 'Préparation du PDF…' : 'Télécharger le PDF' }}
+                </button>
+                @if (erreurPdf()?.id === c.id) {
+                  <p class="pdf-error" role="alert">{{ erreurPdf()?.message }}</p>
+                }
+              }
+            </article>
+          } @empty {
+            <div class="card etat" role="status">
+              @switch (espace) {
+                @case ('gestion') { Aucune certification délivrée pour cette formation. }
+                @case ('personnel') { Vous n’avez encore reçu aucune certification. }
+              }
+            </div>
+          }
+        </div>
+        @if (donnees.page; as page) {
+          <app-training-pagination [page]="page" libelle="Pagination des certifications"
+            (changer)="titreListe.focus(); pageCertificats.set($event)" />
+        }
+      }
+    </section>
+  }
+} @else {
+  <p role="alert">Votre compte ne permet pas d’accéder aux certifications.</p>
+}

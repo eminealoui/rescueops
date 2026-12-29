@@ -1,0 +1,97 @@
+<main class="verification-page" aria-labelledby="verification-title" [attr.aria-busy]="etat() === 'chargement'">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">RESCUEOPS · CERTIFICATION</div>
+      <h1 id="verification-title">Vérification du certificat</h1>
+      <p>Contrôle sécurisé de l’authenticité et de la validité du document.</p>
+    </div>
+    <span class="verification-mark" aria-hidden="true">RO</span>
+  </header>
+
+  @switch (etat()) {
+    @case ('chargement') {
+      <section class="card verification-state" role="status" aria-live="polite">
+        <span class="state-symbol" aria-hidden="true">…</span>
+        <h2>Vérification en cours</h2>
+        <p>Les informations du certificat sont en cours de contrôle.</p>
+      </section>
+    }
+    @case ('valide') {
+      @if (certification(); as cert) {
+        <section class="card verification-result" aria-labelledby="result-title">
+          <div class="result-heading">
+            <span class="status-tag valid" aria-label="Statut : valide">VALIDE</span>
+            <span class="state-symbol valid-symbol" aria-hidden="true">✓</span>
+          </div>
+          <h2 id="result-title">Certificat authentique et valide</h2>
+          <dl class="certificate-facts">
+            @if (cert.numero) { <div><dt>Numéro</dt><dd>{{ cert.numero }}</dd></div> }
+            <div><dt>Titulaire</dt><dd>{{ cert.titulaire }}</dd></div>
+            <div><dt>Formation</dt><dd>{{ cert.formation }}</dd></div>
+            <div><dt>Délivré le</dt><dd><time [attr.datetime]="cert.dateDelivrance">{{ cert.dateDelivrance | date: 'dd/MM/yyyy' : 'UTC' }}</time></dd></div>
+            <div><dt>Valide jusqu’au</dt><dd><time [attr.datetime]="cert.valideJusquAu">{{ dateCivile(cert.valideJusquAu) }}</time></dd></div>
+          </dl>
+          <p class="privacy-note">Vérification effectuée par RescueOps. Aucune donnée de compte n’est affichée.</p>
+        </section>
+      }
+    }
+    @case ('expire') {
+      @if (certification(); as cert) {
+        <section class="card verification-result" aria-labelledby="result-title">
+          <div class="result-heading">
+            <span class="status-tag expired" aria-label="Statut : expiré">EXPIRÉ</span>
+            <span class="state-symbol expired-symbol" aria-hidden="true">!</span>
+          </div>
+          <h2 id="result-title">Certificat expiré</h2>
+          <dl class="certificate-facts">
+            @if (cert.numero) { <div><dt>Numéro</dt><dd>{{ cert.numero }}</dd></div> }
+            <div><dt>Titulaire</dt><dd>{{ cert.titulaire }}</dd></div>
+            <div><dt>Formation</dt><dd>{{ cert.formation }}</dd></div>
+            <div><dt>Délivré le</dt><dd><time [attr.datetime]="cert.dateDelivrance">{{ cert.dateDelivrance | date: 'dd/MM/yyyy' : 'UTC' }}</time></dd></div>
+            <div><dt>Valide jusqu’au</dt><dd><time [attr.datetime]="cert.valideJusquAu">{{ dateCivile(cert.valideJusquAu) }}</time></dd></div>
+          </dl>
+        </section>
+      }
+    }
+    @case ('revoque') {
+      @if (certification(); as cert) {
+        <section class="card verification-result" aria-labelledby="result-title">
+          <div class="result-heading">
+            <span class="status-tag expired" aria-label="Statut : révoqué">RÉVOQUÉ</span>
+            <span class="state-symbol expired-symbol" aria-hidden="true">!</span>
+          </div>
+          <h2 id="result-title">Certificat révoqué</h2>
+          <dl class="certificate-facts">
+            @if (cert.numero) { <div><dt>Numéro</dt><dd>{{ cert.numero }}</dd></div> }
+            <div><dt>Titulaire</dt><dd>{{ cert.titulaire }}</dd></div>
+            <div><dt>Formation</dt><dd>{{ cert.formation }}</dd></div>
+            <div><dt>Délivré le</dt><dd><time [attr.datetime]="cert.dateDelivrance">{{ cert.dateDelivrance | date: 'dd/MM/yyyy' : 'UTC' }}</time></dd></div>
+            <div><dt>Valide jusqu’au</dt><dd><time [attr.datetime]="cert.valideJusquAu">{{ dateCivile(cert.valideJusquAu) }}</time></dd></div>
+          </dl>
+        </section>
+      }
+    }
+    @case ('inconnu') {
+      <section class="card verification-state" role="status" aria-live="polite">
+        <span class="state-symbol muted-symbol" aria-hidden="true">?</span>
+        <h2>Certificat inconnu ou inaccessible</h2>
+        <p>Aucun certificat consultable ne correspond à ce lien.</p>
+      </section>
+    }
+    @case ('inaccessible') {
+      <section class="card verification-state" role="status" aria-live="polite">
+        <span class="state-symbol muted-symbol" aria-hidden="true">—</span>
+        <h2>Vérification inaccessible</h2>
+        <p>Votre session ou vos autorisations ne permettent pas cette vérification.</p>
+      </section>
+    }
+    @case ('indisponible') {
+      <section class="card verification-state" role="alert">
+        <span class="state-symbol muted-symbol" aria-hidden="true">!</span>
+        <h2>Vérification momentanément indisponible</h2>
+        <p>Aucune conclusion ne peut être affichée pour le moment. Réessayez ultérieurement.</p>
+        <button type="button" class="btn btn-outline" (click)="reessayer()">Réessayer</button>
+      </section>
+    }
+  }
+</main>

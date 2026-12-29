@@ -1,0 +1,151 @@
+@let attente = ecriture.attente();
+@let bloque = ecriture.verificationRequise();
+@let tentative = historique.valeur();
+@let retour = progression();
+<header>
+  <div>
+    <div class="eyebrow">{{ vue() === 'historique' ? 'Détail de l’exécution' : 'Simulation' }}</div>
+    <h2 id="simulation-drawer-title">{{ titre }}</h2>
+  </div>
+  <button type="button" class="close" aria-label="Fermer la simulation" (click)="ref.close()">×</button>
+</header>
+
+<div class="body" #contenu tabindex="-1">
+  @if (!autorise()) {
+    <p role="alert">Votre compte ne permet pas d’accéder à cette exécution.</p>
+  } @else if (vue() === 'presentation' && data.mode === 'demarrage') {
+    <div class="line">
+      <span class="tag tag-ok">Publiée</span>
+      <span>Révision {{ data.scenario.revision }}</span>
+      @if (data.scenario.niveau !== null) { <span>Niveau {{ data.scenario.niveau }}</span> }
+    </div>
+    <p class="muted">{{ data.formationTitre }}</p>
+    @if (data.scenario.description) { <p class="prose">{{ data.scenario.description }}</p> }
+    <section class="step">
+      <h3>Votre mise en situation</h3>
+      <p>Le parcours s’adapte à vos décisions. À chaque étape, choisissez une action, validez-la puis consultez le retour pédagogique.</p>
+      <p>Aucune étape ni aucun score ne sont annoncés à l’avance. Une réponse validée est définitive.</p>
+    </section>
+  } @else if (vue() === 'parcours') {
+    @if (retour && retour.pointsObtenusPourEtapePrecedente !== null) {
+      <section class="notice feedback" role="status" data-etape tabindex="-1">
+        <strong>Retour sur votre choix · {{ retour.pointsObtenusPourEtapePrecedente }} pts</strong>
+        <p class="prose">{{ retour.feedbackEtapePrecedente }}</p>
+      </section>
+    }
+    @if (situation(); as s) {
+      <section class="question">
+        <div class="line"><span class="eyebrow">{{ parcoursLabel() }}</span><span class="tag">Décisions enregistrées · {{ reponsesDejaEnregistrees() }}</span></div>
+        <h3 tabindex="-1" data-etape>{{ s.titre }}</h3>
+        <p class="prose" id="simulation-consigne">{{ s.consigne }}</p>
+      </section>
+      <fieldset [disabled]="attente || bloque" aria-describedby="simulation-consigne">
+        <legend>Quelle action choisissez-vous ?</legend>
+        @for (a of s.actions; track a.id) {
+          <label class="option" [class.active]="choix() === a.id">
+            <input type="radio" name="choix" [value]="a.id" [checked]="choix() === a.id" (change)="choix.set(a.id)" />
+            <span>{{ a.libelle }}</span>
+          </label>
+        }
+      </fieldset>
+      <p class="muted">La prochaine situation dépend de votre choix. Chaque réponse validée est définitive.</p>
+    } @else if (retour?.statut === 'TERMINEE') {
+      <section class="step result">
+        <h3>Simulation terminée</h3>
+        <p>Score final</p>
+        <p><strong class="num score">{{ retour?.scoreSur100 | number:'1.2-2' }}</strong> / 100</p>
+        <p class="muted mono">Terminée le {{ retour?.termineeLe | date:'d MMM y · HH:mm' }}</p>
+      </section>
+    }
+  } @else if (vue() === 'historique') {
+    @if (retour?.statut === 'TERMINEE' && !tentative) {
+      <section class="step result" aria-label="Score final">
+        <span class="tag tag-ok">Terminée</span>
+        <h3>Simulation terminée</h3>
+        <p>Score final</p>
+        <p><strong class="num score">{{ retour?.scoreSur100 | number:'1.2-2' }}</strong> / 100</p>
+        <p class="muted mono">Terminée le {{ retour?.termineeLe | date:'d MMM y · HH:mm' }}</p>
+      </section>
+    }
+    @if (historique.attente()) {
+      <p role="status">Lecture de l’exécution…</p>
+    } @else if (historique.erreur(); as erreur) {
+      <p role="alert">{{ erreur }}</p>
+      <button type="button" class="btn btn-outline" (click)="consulter()">Réessayer</button>
+    } @else if (tentative) {
+      <div class="line">
+        <span class="tag" [class.tag-ok]="tentative.statut === 'TERMINEE'" [class.tag-warn]="tentative.statut === 'EN_COURS'">
+          {{ tentative.statut === 'TERMINEE' ? 'Terminée' : 'En cours' }}
+        </span>
+        <span>Révision {{ tentative.revision }}</span>
+        <span class="mono">{{ tentative.commenceeLe | date:'d MMM y · HH:mm' }}</span>
+      </div>
+      @if (tentative.statut === 'TERMINEE' && tentative.scoreSur100 !== null) {
+        <h3>Simulation terminée</h3>
+        <div class="line">
+          <span>Score final</span>
+          <strong class="num score">{{ tentative.scoreSur100 | number:'1.2-2' }}</strong> / 100
+        </div>
+        <p class="mono">Terminée le {{ tentative.termineeLe | date:'d MMM y · HH:mm' }}</p>
+      }
+      <section class="debrief" aria-labelledby="debrief-title">
+        <div class="line">
+          <h3 id="debrief-title">{{ tentative.statut === 'TERMINEE' ? 'Parcours réellement effectué' : 'Décisions déjà enregistrées' }}</h3>
+          <span class="tag">{{ tentative.reponses.length }} décision{{ tentative.reponses.length > 1 ? 's' : '' }}</span>
+        </div>
+        <p class="muted">Vos situations et vos choix, dans l’ordre.</p>
+        <ol class="decision-list">
+          @for (item of tentative.reponses; track item.situationId) {
+            <li class="decision">
+              <div class="line">
+                <span class="eyebrow">Décision {{ $index + 1 }}</span>
+                <span class="mono">{{ item.repondueLe | date:'d MMM y · HH:mm' }}</span>
+              </div>
+              <h4>{{ item.situationTitre }}</h4>
+              <div class="choice-result"><span class="muted">Votre choix</span><strong>{{ item.actionChoisie }}</strong></div>
+              <div class="answer">
+                <strong>{{ item.pointsObtenus }} pts obtenus</strong>
+                <p class="prose">{{ item.feedback }}</p>
+              </div>
+            </li>
+          } @empty { <li class="muted">Aucune décision enregistrée pour cette tentative.</li> }
+        </ol>
+      </section>
+        <p>Apprenant · {{ tentative.apprenantDisplayName?.trim() || 'Identité indisponible' }}</p>
+    }
+  }
+</div>
+
+@if (autorise()) {
+  <footer>
+    @if (ecriture.erreur(); as erreur) { <p role="alert">{{ erreur }}</p> }
+    @if (vue() === 'historique') {
+      @if (reprise.erreur(); as erreur) {
+        <p role="alert">{{ erreur }} Reprise impossible sans la révision d’origine et les réponses correspondantes.</p>
+      }
+      <button type="button" class="btn btn-outline" (click)="ref.close()">Fermer</button>
+      @if (personnel && tentative?.statut === 'TERMINEE') {
+        <button type="button" class="btn btn-primary" (click)="ref.close('historique')">Mon historique</button>
+      }
+      @if (personnel && tentative?.statut === 'EN_COURS') {
+        <button type="button" class="btn btn-primary" [disabled]="reprise.attente()" (click)="reprendre()">
+          {{ reprise.attente() ? 'Vérification…' : reprise.erreur() ? 'Réessayer la reprise' : 'Reprendre' }}
+        </button>
+      }
+    } @else if (vue() === 'presentation') {
+      <button type="button" class="btn btn-outline" [disabled]="attente" (click)="ref.close('historique')">Mon historique</button>
+      @if (!bloque) {
+        <button type="button" class="btn btn-primary" [attr.aria-disabled]="attente" (click)="demarrer()">Démarrer</button>
+      } @else { <p>Consultez votre historique pour vérifier si la tentative existe.</p> }
+    } @else if (bloque) {
+      <button type="button" class="btn btn-outline" (click)="consulter()">Vérifier l’exécution</button>
+    } @else if (situation()) {
+      <button type="button" class="btn btn-primary" [disabled]="attente || !choix()" (click)="repondre()">
+        {{ attente ? 'Envoi…' : 'Valider mon choix' }}
+      </button>
+    } @else if (retour?.statut === 'TERMINEE') {
+      <button type="button" class="btn btn-outline" (click)="consulter()">Voir mes réponses</button>
+      <button type="button" class="btn btn-primary" (click)="ref.close('historique')">Mon historique</button>
+    }
+  </footer>
+}

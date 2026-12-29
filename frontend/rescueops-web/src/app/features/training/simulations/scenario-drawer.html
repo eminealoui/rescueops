@@ -1,0 +1,92 @@
+@let detail = revision.valeur();
+@let attente = ecriture.attente();
+@let bloque = ecriture.verificationRequise();
+<header>
+  <div>
+    <div class="eyebrow">Scénario · Gestion</div>
+    <h2 id="simulation-drawer-title">
+      @if (edition()) {
+        {{ !detail ? 'Nouveau scénario' : detail.statut === 'BROUILLON' ? 'Modifier le brouillon' : 'Nouvelle révision' }}
+      } @else { {{ detail?.titre ?? data.resume?.titre }} }
+    </h2>
+  </div>
+  <button type="button" class="close" aria-label="Fermer le scénario" (click)="ref.close()">×</button>
+</header>
+
+<div class="body" #contenu tabindex="-1">
+  <p class="muted">{{ data.formationTitre }}</p>
+  @if (!gestion()) {
+    <p role="alert">Votre compte ne permet pas de gérer les scénarios.</p>
+  } @else if (revision.attente()) {
+    <p role="status">Chargement de la révision…</p>
+  } @else if (revision.erreur(); as erreur) {
+    <p role="alert">{{ erreur }}</p>
+    <button type="button" class="btn btn-outline" (click)="charger()">Réessayer</button>
+  } @else if (edition()) {
+    @if (detail?.statut === 'PUBLIEE') {
+      <p class="notice">Vous partez d’une copie de la révision {{ detail?.revision }}. Elle reste disponible jusqu’à la publication du nouveau brouillon.</p>
+    }
+    <app-scenario-editor [source]="detail" [desactive]="attente || bloque" (enregistrer)="enregistrer($event)" />
+  } @else if (detail) {
+    <div class="line">
+      <span class="tag" [class.tag-ok]="detail.statut === 'PUBLIEE'" [class.tag-warn]="detail.statut === 'BROUILLON'">
+        {{ detail.statut === 'BROUILLON' ? 'Brouillon' : detail.statut === 'PUBLIEE' ? 'Publiée' : 'Archivée' }}
+      </span>
+      <span>Révision {{ detail.revision }}</span>
+      @if (detail.niveau !== null) { <span>Niveau {{ detail.niveau }}</span> }
+    </div>
+    @if (detail.description) { <p class="prose">{{ detail.description }}</p> }
+    <p class="muted mono">
+      Créée le {{ detail.creeLe | date:'d MMM y · HH:mm' }}
+      @if (detail.publieLe) { · Publiée le {{ detail.publieLe | date:'d MMM y · HH:mm' }} }
+    </p>
+    @if (obstacle(); as probleme) {
+      <p class="notice" id="publication-aide">{{ probleme }}</p>
+    } @else if (detail.statut === 'PUBLIEE' && !peutReviser()) {
+      <p class="notice">Un brouillon existe déjà pour ce scénario. Ouvrez-le depuis la liste des révisions.</p>
+    } @else if (detail.statut !== 'BROUILLON') {
+      <p class="notice">Cette révision est en lecture seule.</p>
+    }
+    @for (s of detail.situations; track s.id) {
+      <section class="step">
+        <div class="line">
+          <span class="eyebrow">Situation {{ s.ordre }}</span>
+          <span class="mono">{{ s.pointsMax }} pts max.</span>
+        </div>
+        <h3>{{ s.titre }}</h3>
+        <p class="prose">{{ s.consigne }}</p>
+        @for (a of s.actions; track a.id) {
+          <div class="answer">
+            <strong>{{ a.ordre }}. {{ a.libelle }}</strong>
+            <p class="mono">{{ a.points }} pts</p>
+            <p class="muted prose">{{ a.feedback }}</p>
+            <p class="route-preview"><span aria-hidden="true">→</span> {{ destination(a, s.ordre, detail.situations.length, detail.situations) }}</p>
+          </div>
+        } @empty { <p class="muted">Aucune action pour le moment.</p> }
+      </section>
+    } @empty { <p class="muted">Aucune situation dans ce brouillon.</p> }
+      <p>Créé par · {{ detail.creeParDisplayName?.trim() || 'Identité indisponible' }}</p>
+  }
+</div>
+
+@if (gestion() && (detail || edition())) {
+  <footer>
+    @if (ecriture.erreur(); as erreur) { <p role="alert">{{ erreur }}</p> }
+    @if (bloque) {
+      <button type="button" class="btn btn-outline" (click)="ref.close()">Recharger les révisions</button>
+    } @else if (edition()) {
+      <button type="button" class="btn btn-outline" [disabled]="attente" (click)="detail ? editer(false) : ref.close()">Annuler</button>
+      <button type="submit" class="btn btn-primary" form="scenario-form" [disabled]="attente">
+        {{ attente ? 'Enregistrement…' : 'Enregistrer le brouillon' }}
+      </button>
+    } @else if (detail?.statut === 'BROUILLON') {
+      <button type="button" class="btn btn-outline" [disabled]="attente" (click)="editer(true)">Modifier le brouillon</button>
+      <button type="button" class="btn btn-primary" [disabled]="!!obstacle()" [attr.aria-disabled]="attente || !!obstacle()"
+        [attr.aria-describedby]="obstacle() ? 'publication-aide' : null" (click)="publier()">Publier</button>
+    } @else if (peutReviser()) {
+      <button type="button" class="btn btn-primary" (click)="editer(true)">Créer une nouvelle révision</button>
+    } @else {
+      <button type="button" class="btn btn-outline" (click)="ref.close()">Fermer</button>
+    }
+  </footer>
+}

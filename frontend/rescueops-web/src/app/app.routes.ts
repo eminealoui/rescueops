@@ -38,6 +38,19 @@ export const routes: Routes = [
         loadChildren: () => import('./features/hospital/hospital.routes').then((m) => m.HOSPITAL_ROUTES),
       },
       {
+        path: 'formations',
+        title: 'Formations · RescueOps',
+        canActivate: [roleGuard('FORMATEUR', 'APPRENANT', 'ADMIN', 'GESTIONNAIRE_RESSOURCES')],
+        loadChildren: () => import('./features/training/training.routes').then((m) => m.TRAINING_ROUTES),
+      },
+      {
+        path: 'verification/certifications/:id',
+        title: 'Vérification de certification · RescueOps',
+        canActivate: [roleGuard('FORMATEUR', 'APPRENANT', 'ADMIN', 'GESTIONNAIRE_RESSOURCES')],
+        loadComponent: () => import('./features/training/certifications/certification-verification-page')
+          .then((m) => m.CertificationVerificationPage),
+      },
+      {
         path: 'ressources',
         canActivate: [roleGuard('GESTIONNAIRE_RESSOURCES', 'OPERATEUR', 'AMBULANCIER', 'ADMIN')],
         loadChildren: () => import('./features/resources/resources.routes').then((m) => m.RESOURCES_ROUTES),

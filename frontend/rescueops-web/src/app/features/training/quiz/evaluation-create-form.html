@@ -1,0 +1,68 @@
+<form class="card create-form" [formGroup]="form" (ngSubmit)="soumettre()" novalidate aria-labelledby="create-evaluation-title">
+  <header class="form-head">
+    <div><div class="eyebrow">{{ edition() ? 'Modification' : 'Nouvelle évaluation' }}</div><h3 id="create-evaluation-title">{{ edition() ? 'Modifier le QCM' : 'Créer un QCM' }}</h3></div>
+    <button type="button" class="btn btn-outline" (click)="annuler.emit()" [disabled]="enCours()">Fermer</button>
+  </header>
+  <p class="help">Chaque question a une seule bonne réponse. Le contenu reste modifiable tant qu’aucun apprenant n’a passé le QCM.</p>
+
+  <div class="field threshold-field">
+    <label for="quiz-min-score">Seuil de réussite <span class="help-inline">score entier sur 100</span></label>
+    <input id="quiz-min-score" class="input" type="number" min="1" max="100" step="1" formControlName="scoreMinimal" required />
+    @if (form.controls.scoreMinimal.touched && form.controls.scoreMinimal.invalid) {
+      <small class="field-error">Saisissez un entier compris entre 1 et 100.</small>
+    }
+  </div>
+  <div class="field threshold-field">
+    <label for="quiz-max-attempts">Tentatives autorisées <span class="help-inline">vide = illimité</span></label>
+    <input id="quiz-max-attempts" class="input" type="number" min="1" max="100" step="1" formControlName="tentativesMax" />
+    @if (form.controls.tentativesMax.touched && form.controls.tentativesMax.invalid) {
+      <small class="field-error">Saisissez un entier compris entre 1 et 100, ou laissez vide.</small>
+    }
+  </div>
+
+  <div formArrayName="questions" class="question-list">
+    @for (question of questions.controls; track question; let questionIndex = $index) {
+      <fieldset class="question card" [formGroupName]="questionIndex">
+        <legend>Question {{ questionIndex + 1 }}</legend>
+        <div class="field">
+          <label [for]="'quiz-question-' + questionIndex">Énoncé</label>
+          <textarea class="input" rows="3" maxlength="1000" [id]="'quiz-question-' + questionIndex" formControlName="enonce" required></textarea>
+          <small class="help-inline">1 à 1 000 caractères.</small>
+          @if (question.controls.enonce.touched && question.controls.enonce.invalid) { <small class="field-error">Saisissez un énoncé non vide de 1 000 caractères maximum.</small> }
+        </div>
+
+        <div formArrayName="options" class="options-list">
+          <div class="options-heading"><span class="eyebrow">Propositions</span><span class="help-inline">Sélectionnez une seule bonne réponse.</span></div>
+          @for (option of options(question).controls; track option; let optionIndex = $index) {
+            <div class="option-row" [formGroupName]="optionIndex">
+              <div class="field option-text-field">
+                <label [for]="'quiz-option-' + questionIndex + '-' + optionIndex">Proposition {{ optionIndex + 1 }}</label>
+                <input class="input" type="text" maxlength="500" [id]="'quiz-option-' + questionIndex + '-' + optionIndex" formControlName="texte" required />
+                @if (option.controls.texte.touched && option.controls.texte.invalid) { <small class="field-error">Saisissez une proposition non vide de 500 caractères maximum.</small> }
+              </div>
+              <label class="correct-choice" [for]="'quiz-correct-' + questionIndex + '-' + optionIndex">
+                <input type="radio" [name]="'bonne-reponse-' + questionIndex" [id]="'quiz-correct-' + questionIndex + '-' + optionIndex" [checked]="option.controls.correcte.value" (change)="choisirBonneReponse(question, optionIndex)" />
+                Bonne réponse
+              </label>
+              <button type="button" class="btn btn-outline remove-option" (click)="retirerOption(question, optionIndex)" [disabled]="options(question).length <= 2 || enCours()" [attr.aria-label]="'Retirer la proposition ' + (optionIndex + 1) + ' de la question ' + (questionIndex + 1)">Retirer</button>
+            </div>
+          }
+        </div>
+
+        @if (question.controls.options.touched && question.controls.options.invalid) { <small class="field-error">Chaque question nécessite au moins deux propositions.</small> }
+        @if (question.touched && question.hasError('uneBonneReponse')) { <small class="field-error">Choisissez exactement une bonne réponse.</small> }
+        <div class="question-actions">
+          <button type="button" class="btn btn-outline" (click)="ajouterOption(question)" [disabled]="enCours()">Ajouter une proposition</button>
+          <button type="button" class="btn btn-outline" (click)="retirerQuestion(questionIndex)" [disabled]="questions.length <= 1 || enCours()">Retirer la question</button>
+        </div>
+      </fieldset>
+    }
+  </div>
+  <button type="button" class="btn btn-outline add-question" (click)="ajouterQuestion()" [disabled]="enCours()">Ajouter une question</button>
+
+  @if (questions.invalid && questions.touched) { <p class="field-error" role="alert">Ajoutez au moins une question valide.</p> }
+  @if (erreur()) { <p class="error-message" role="alert">{{ erreur() }}</p> }
+  <div class="submit-row">
+    <button class="btn btn-primary" type="submit" [disabled]="enCours()" [attr.aria-busy]="enCours()">{{ enCours() ? 'Enregistrement…' : edition() ? 'Enregistrer' : 'Créer le QCM' }}</button>
+  </div>
+</form>

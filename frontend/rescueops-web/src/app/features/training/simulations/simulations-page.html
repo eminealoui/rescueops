@@ -1,0 +1,180 @@
+@let manager = gestion();
+@let formation = selection();
+@let liste = scenarios.valeur();
+@let historique = executions.valeur();
+
+@if (manager ? peutGerer() : apprenant()) {
+  <section class="hero rise" aria-labelledby="simulations-title">
+    <div class="eyebrow">MODULE 06 · FORMATIONS</div>
+    <h1 id="simulations-title">Simuler, <em>décider</em>.</h1>
+    <p>{{ manager ? 'Préparez des mises en situation et suivez les choix des apprenants.' : 'Entraînez-vous pas à pas et retrouvez vos décisions dans votre historique.' }}</p>
+    <div class="indicators">
+      @for (item of indicateurs(); track item.titre) {
+        <div class="indicator">
+          <div>{{ item.titre }}</div>
+          <div class="num value">{{ item.valeur ?? '—' }}</div>
+          <div class="indicator-detail">{{ item.detail }}</div>
+        </div>
+      }
+    </div>
+  </section>
+
+  @if (peutGerer() && apprenant()) {
+    <div class="switch mode" role="group" aria-label="Choisir l’espace de simulation">
+      <button class="chip" type="button" [class.on]="manager" [attr.aria-pressed]="manager" (click)="changerMode(true)">Gestion des simulations</button>
+      <button class="chip" type="button" [class.on]="!manager" [attr.aria-pressed]="!manager" (click)="changerMode(false)">Espace apprenant</button>
+    </div>
+  }
+
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">{{ manager ? 'Espace formateur' : 'Espace apprenant' }}</div>
+      <h2>Mises en <em>situation</em></h2>
+    </div>
+    <div class="switch" role="group" aria-label="Afficher les simulations ou les exécutions">
+      <button class="chip" type="button" [class.on]="!resultats()" [attr.aria-pressed]="!resultats()" (click)="resultats.set(false)">
+        {{ manager ? 'Scénarios' : 'Disponibles' }}
+      </button>
+      <button class="chip" type="button" [class.on]="resultats()" [attr.aria-pressed]="resultats()" (click)="resultats.set(true)">
+        {{ manager ? 'Résultats' : 'Mon historique' }}
+      </button>
+    </div>
+  </div>
+
+  @if (manager || !resultats()) {
+    @if (formations.attente()) {
+      <div class="card state" role="status">Chargement des formations…</div>
+    } @else if (formations.erreur(); as erreur) {
+      <div class="card state" role="alert">
+        <p>{{ erreur }}</p>
+        <button type="button" class="btn btn-outline" (click)="chargerFormations(pageFormations, true)">Réessayer</button>
+      </div>
+    } @else if (formations.valeur(); as page) {
+      @if (!page.content.length) {
+        <div class="card state">{{ manager ? 'Aucune formation à gérer.' : 'Aucune inscription sur cette page. Votre historique reste disponible.' }}</div>
+      } @else {
+        <section class="card selector-panel" aria-label="Sélection de la formation">
+          <div class="selector">
+            <div class="field">
+              <label for="simulation-formation">{{ manager ? 'Formation' : 'Formation de mes inscriptions' }}</label>
+              <select class="input" #selecteur id="simulation-formation" [value]="formation?.id ?? ''" (change)="choisir(selecteur.value)">
+                @for (f of page.content; track f.id) {
+                  <option [value]="f.id" [selected]="formation?.id === f.id">{{ f.titre }}</option>
+                }
+              </select>
+            </div>
+            @if (formation) {
+              <div class="selected">
+                <span class="eyebrow">Formation sélectionnée</span>
+                <h3>{{ formation.titre }}</h3>
+                @if (formation.statut; as statut) {
+                  <span class="tag" [class.tag-ok]="statut === 'PUBLIEE'" [class.tag-warn]="statut === 'BROUILLON'">
+                    {{ statut === 'PUBLIEE' ? 'Publiée' : statut === 'BROUILLON' ? 'Brouillon' : 'Archivée' }}
+                  </span>
+                }
+              </div>
+            }
+          </div>
+          <app-training-pagination [page]="page" [libelle]="manager ? 'Pagination des formations' : 'Pagination des inscriptions'"
+            (changer)="chargerFormations($event, true)" />
+        </section>
+      }
+    }
+  }
+
+  @if ((resultats() && !manager) || formation) {
+    <section aria-labelledby="simulation-list-title">
+      <div class="section-head">
+        <h2 id="simulation-list-title" tabindex="-1" #titreListe>
+          @if (resultats()) {
+            {{ manager ? 'Exécutions de la formation' : 'Mon historique' }}
+          } @else { {{ manager ? 'Scénarios et révisions' : 'Simulations disponibles' }} }
+        </h2>
+        @if (manager && !resultats() && liste) {
+          <button type="button" class="btn btn-primary" aria-haspopup="dialog" (click)="ouvrirScenario(null)">Créer un scénario</button>
+        }
+      </div>
+      @if (!resultats()) {
+        @if (scenarios.attente()) {
+          <div class="card state" role="status">Chargement des simulations…</div>
+        } @else if (scenarios.erreur(); as erreur) {
+          <div class="card state" role="alert">
+            <p>{{ erreur }}</p>
+            <button type="button" class="btn btn-outline" (click)="chargerScenarios()">Réessayer</button>
+          </div>
+        } @else if (liste && !liste.length) {
+          <div class="card state">{{ manager ? 'Aucun scénario pour cette formation.' : 'Aucune simulation publiée accessible pour cette formation.' }}</div>
+        } @else {
+          <div class="grid">
+            @for (versions of groupes(); track versions[0].scenarioKey) {
+              @let derniere = versions[0];
+              <article class="card item">
+                <div class="line">
+                  <span class="eyebrow">Scénario {{ $index + 1 }}</span>
+                  @if (derniere.niveau !== null) { <span class="mono">Niveau {{ derniere.niveau }}</span> }
+                </div>
+                <h3>{{ derniere.titre }}</h3>
+                @if (derniere.description) { <p class="description">{{ derniere.description }}</p> }
+                <div class="revisions">
+                  @for (s of versions; track s.id) {
+                    <div class="revision">
+                      <div>
+                        @if (s.titre !== derniere.titre) { <strong>{{ s.titre }}</strong> }
+                        <div class="line">
+                          <span class="mono">Révision {{ s.revision }}</span>
+                          <span class="tag" [class.tag-ok]="s.statut === 'PUBLIEE'" [class.tag-warn]="s.statut === 'BROUILLON'">
+                            {{ s.statut === 'PUBLIEE' ? 'Publiée' : s.statut === 'BROUILLON' ? 'Brouillon' : 'Archivée' }}
+                          </span>
+                        </div>
+                      </div>
+                      <button type="button" class="btn btn-outline" aria-haspopup="dialog" (click)="ouvrirScenario(s)">
+                        {{ manager ? 'Ouvrir' : 'Découvrir' }}<span class="sr-only"> {{ s.titre }}, révision {{ s.revision }}</span>
+                      </button>
+                    </div>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      } @else if (executions.attente()) {
+        <div class="card state" role="status">Chargement des exécutions…</div>
+      } @else if (executions.erreur(); as erreur) {
+        <div class="card state" role="alert">
+          <p>{{ erreur }}</p>
+          <button type="button" class="btn btn-outline" (click)="chargerExecutions(pageExecutions, true)">Réessayer</button>
+        </div>
+      } @else if (historique) {
+        @if (!historique.content.length) {
+          <div class="card state">{{ manager ? 'Aucune exécution enregistrée pour cette formation.' : 'Vous n’avez encore commencé aucune simulation.' }}</div>
+        } @else {
+          <div class="grid">
+            @for (e of historique.content; track e.id) {
+              <article class="card item">
+                <div class="line">
+                  <span class="tag" [class.tag-ok]="e.statut === 'TERMINEE'" [class.tag-warn]="e.statut === 'EN_COURS'">
+                    {{ e.statut === 'TERMINEE' ? 'Terminée' : 'En cours' }}
+                  </span>
+                  <span class="mono">Révision {{ e.revision }}</span>
+                </div>
+                <h3>{{ e.scenarioTitre }}</h3>
+                <p class="mono">Début · {{ e.commenceeLe | date:'d MMM y · HH:mm' }}</p>
+                @if (e.statut === 'TERMINEE' && e.scoreSur100 !== null) {
+                  <p class="score">Score final <strong class="num">{{ e.scoreSur100 | number:'1.2-2' }}</strong> / 100</p>
+                } @else { <p>{{ e.reponses.length }} réponse{{ e.reponses.length > 1 ? 's' : '' }} enregistrée{{ e.reponses.length > 1 ? 's' : '' }}</p> }
+                  @if (manager) { <p class="learner-name">Apprenant · {{ e.apprenantDisplayName?.trim() || 'Identité indisponible' }}</p> }
+                <button type="button" class="btn btn-outline" aria-haspopup="dialog" (click)="ouvrirResultat(e)">
+                  {{ !manager && e.statut === 'EN_COURS' ? 'Voir et reprendre' : 'Voir le détail' }}
+                  <span class="sr-only"> {{ e.scenarioTitre }}, tentative du {{ e.commenceeLe | date:'d MMM y · HH:mm' }}</span>
+                </button>
+              </article>
+            }
+          </div>
+        }
+        <app-training-pagination [page]="historique" libelle="Pagination des exécutions" (changer)="chargerExecutions($event, true)" />
+      }
+    </section>
+  }
+} @else {
+  <p role="alert">Votre compte ne permet pas d’accéder au simulateur.</p>
+}

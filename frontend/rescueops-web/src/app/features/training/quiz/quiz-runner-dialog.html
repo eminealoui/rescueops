@@ -1,0 +1,79 @@
+<section class="runner" aria-labelledby="runner-title" [attr.aria-busy]="chargement() || soumissionEnCours()">
+  <header class="runner-head">
+    <div><div class="eyebrow">MODULE 06 · ÉVALUATION</div><h2 id="runner-title">Passer un QCM</h2></div>
+    <button type="button" class="close" aria-label="Fermer le QCM" (click)="fermer()" [disabled]="soumissionEnCours()">×</button>
+  </header>
+
+  @if (chargement()) {
+    <div class="state card" role="status" aria-live="polite">Chargement du QCM…</div>
+  } @else if (erreurChargement()) {
+    <div class="state card" role="alert"><p>{{ erreurChargement() }}</p><button type="button" class="btn btn-outline" (click)="charger()">Réessayer</button></div>
+  } @else if (evaluation(); as qcm) {
+    @if (resultat(); as reponse) {
+      <section class="result card" aria-live="polite" aria-labelledby="result-title">
+        <div class="eyebrow">Votre résultat</div>
+        <h3 id="result-title">{{ reponse.reussie ? 'Évaluation réussie' : 'Évaluation non réussie' }}</h3>
+        <span class="tag" [class.tag-ok]="reponse.reussie" [class.tag-danger]="!reponse.reussie">{{ reponse.reussie ? 'RÉUSSIE' : 'ÉCHEC' }}</span>
+        <dl class="result-facts">
+          <div><dt>Score</dt><dd class="num">{{ reponse.scoreSur100 | number: '1.2-2' }} / 100</dd></div>
+          <div><dt>Seuil minimal</dt><dd>{{ qcm.scoreMinimal === null ? 'Non renseigné' : qcm.scoreMinimal + ' / 100' }}</dd></div>
+          <div><dt>Soumise le</dt><dd><time class="mono" [attr.datetime]="reponse.soumiseLe">{{ reponse.soumiseLe | date: 'd MMM y · HH:mm' }}</time></dd></div>
+        </dl>
+        <p>Ce résultat est enregistré dans votre historique.</p>
+        <div class="result-actions">
+          <a class="btn btn-outline" routerLink="/formations/mon-espace" (click)="fermer()">Voir mon historique</a>
+          <button type="button" class="btn btn-primary" (click)="fermer()">Retour aux évaluations</button>
+        </div>
+      </section>
+    } @else if (reponseIncertaine()) {
+      <div class="state card" role="alert">
+        <h3>Résultat de l’envoi incertain</h3>
+        <p>{{ erreurSoumission() }}</p>
+        <p>La tentative n’est pas renvoyée automatiquement. Consultez votre historique avant toute nouvelle tentative.</p>
+        <a class="btn btn-outline" routerLink="/formations/mon-espace" (click)="fermer()">Ouvrir Mon espace</a>
+      </div>
+    } @else {
+      <div class="quiz-meta">
+        <span>{{ questions().length }} question{{ questions().length === 1 ? '' : 's' }}</span>
+        <span>Seuil : {{ qcm.scoreMinimal === null ? 'non renseigné' : qcm.scoreMinimal + ' / 100' }}</span>
+      </div>
+      <div class="progress-block">
+        <label for="quiz-progress">Progression : {{ nombreRepondues() }} sur {{ questions().length }} répondues</label>
+        <progress id="quiz-progress" [value]="nombreRepondues()" [max]="questions().length"></progress>
+      </div>
+
+      <nav class="question-nav" aria-label="Naviguer entre les questions">
+        @for (question of questions(); track question.id; let index = $index) {
+          <button type="button" class="chip" [class.on]="indexQuestion() === index" [class.answered]="choix()[question.id]" [attr.aria-current]="indexQuestion() === index ? 'step' : null" [attr.aria-label]="'Question ' + (index + 1) + (choix()[question.id] ? ', répondue' : ', non répondue')" (click)="allerA(index)">Question {{ index + 1 }}</button>
+        }
+      </nav>
+
+      @if (questionCourante(); as question) {
+        <article class="question-card card" aria-live="polite">
+          <div class="eyebrow">Question {{ indexQuestion() + 1 }} / {{ questions().length }}</div>
+          <h3>{{ question.enonce }}</h3>
+          <fieldset class="answer-list" [attr.aria-labelledby]="'question-label-' + question.id">
+            <legend class="sr-only" [id]="'question-label-' + question.id">Choisissez une proposition</legend>
+            @for (option of question.options; track option.id; let optionIndex = $index) {
+              <label class="answer-option" [class.selected]="optionChoisie(question.id, option.id)">
+                <input type="radio" [name]="'answer-' + question.id" [value]="option.id" [checked]="optionChoisie(question.id, option.id)" [disabled]="verrouille()" (change)="choisir(question.id, option.id)" />
+                <span>{{ option.texte }}</span>
+              </label>
+            }
+          </fieldset>
+        </article>
+      }
+
+      @if (erreurSoumission()) { <p class="error-message" role="alert">{{ erreurSoumission() }}</p> }
+      @if (!toutesRepondues()) { <p class="help">Répondez à chaque question avant de pouvoir soumettre.</p> }
+      <footer class="runner-actions">
+        <button type="button" class="btn btn-outline" (click)="precedent()" [disabled]="indexQuestion() === 0">Précédente</button>
+        @if (indexQuestion() < questions().length - 1) {
+          <button type="button" class="btn btn-primary" (click)="suivant()">Question suivante</button>
+        } @else {
+          <button type="button" class="btn btn-primary" (click)="confirmerSoumission()" [disabled]="!toutesRepondues() || verrouille()" [attr.aria-busy]="confirmationOuverte() || soumissionEnCours()">{{ soumissionEnCours() ? 'Envoi…' : confirmationOuverte() ? 'Confirmation…' : 'Vérifier et soumettre' }}</button>
+        }
+      </footer>
+    }
+  }
+</section>
