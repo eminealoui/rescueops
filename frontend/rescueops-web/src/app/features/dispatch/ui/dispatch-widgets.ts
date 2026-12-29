@@ -8,7 +8,7 @@ export function libelleAmbulance(l: LigneDisponibilite): string {
   return l.disponible ? nom : `${nom} (${l.motifs.map((m) => m.message).join(', ')})`;
 }
 
-/** Badge coloré pour les statuts d'affectation (PROPOSEE, CONFIRMEE, ANNULEE). */
+/** Badge coloré pour les statuts d'affectation (PROPOSEE, CONFIRMEE, ANNULEE, TERMINEE). */
 @Component({
   selector: 'app-statut-affectation',
   changeDetection: ChangeDetectionStrategy.OnPush,

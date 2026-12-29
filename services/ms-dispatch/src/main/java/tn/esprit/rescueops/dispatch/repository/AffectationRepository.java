@@ -20,4 +20,7 @@ public interface AffectationRepository extends JpaRepository<Affectation, Long> 
 
     /** Vérifier si une ressource a déjà une affectation active (PROPOSEE ou CONFIRMEE). */
     boolean existsByRessourceIdAndStatutIn(String ressourceId, List<StatutAffectation> statuts);
+
+    /** Affectations d'une ressource dans un statut donné (ex. CONFIRMEE à terminer en fin de mission). */
+    List<Affectation> findByRessourceIdAndStatut(String ressourceId, StatutAffectation statut);
 }

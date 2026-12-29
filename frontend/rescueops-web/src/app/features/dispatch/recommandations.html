@@ -41,12 +41,12 @@
     <h3>Algorithme de Dispatching Intelligent</h3>
     <p>Le calcul applique une pondération multicritère pour optimiser le temps de réponse opérationnel :</p>
     <ul class="liste-criteres">
-      <li><strong>Proximité géographique (60%) :</strong> Calcul de distance réelle à vol d'oiseau (formule de Haversine).</li>
-      <li><strong>Disponibilité immédiate (30%) :</strong> Bonus accordé aux unités prêtes au déploiement immédiat.</li>
-      <li><strong>Adéquation compétence (10%) :</strong> Conformité exacte avec le type d'intervention demandé.</li>
+      <li><strong>Proximité géographique (40%) :</strong> Calcul de distance réelle à vol d'oiseau (formule de Haversine).</li>
+      <li><strong>Disponibilité immédiate (40%) :</strong> Bonus accordé aux unités prêtes au déploiement immédiat.</li>
+      <li><strong>Adéquation compétence (20%) :</strong> Conformité exacte avec le type d'intervention demandé.</li>
     </ul>
     <div class="formule-note">
-      <code>Score = (Distance_norm × 0.60) + (Disponibilité × 0.30) + (Compétence × 0.10)</code>
+      <code>Score = (Distance_norm × 0.40) + (Disponibilité × 0.40) + (Compétence × 0.20)</code>
     </div>
   </div>
 </div>
@@ -105,6 +105,18 @@
       <div class="card vide">
         Aucune ressource disponible pour ces critères.
         <a class="lien" routerLink="/ressources/disponibilites">Voir pourquoi dans Disponibilités</a>
+      </div>
+    }
+
+    @if (nonProposees().length) {
+      <div class="card absentes">
+        <div class="eyebrow">Ambulances non proposées ({{ nonProposees().length }})</div>
+        <ul>
+          @for (l of nonProposees(); track l.ambulance.id) {
+            <li><strong>{{ l.ambulance.immatriculation }}</strong> : {{ motifsDe(l) }}</li>
+          }
+        </ul>
+        <a class="lien" routerLink="/ressources/disponibilites">Compléter dans Ressources → Disponibilités</a>
       </div>
     }
   </section>

@@ -178,6 +178,9 @@ public class AffectationService {
         if (affectation.getStatut() == StatutAffectation.ANNULEE) {
             throw new ConflictException("DEJA_ANNULEE", "L'affectation " + id + " est déjà annulée.");
         }
+        if (affectation.getStatut() == StatutAffectation.TERMINEE) {
+            throw new ConflictException("DEJA_TERMINEE", "L'affectation " + id + " est terminée : la mission est finie.");
+        }
 
         // Libérer la ressource si elle était confirmée (et donc réservée)
         if (affectation.getStatut() == StatutAffectation.CONFIRMEE) {
@@ -219,6 +222,21 @@ public class AffectationService {
         log.info("[dispatch] Affectation alternative proposée id={} ressourceId={}",
                 savedAlternative.getId(), savedAlternative.getRessourceId());
         return toResponse(savedAlternative);
+    }
+
+    /**
+     * Fin de mission (événement mission.terminee) : les affectations CONFIRMEE de la ressource passent à TERMINEE.
+     * Sans cela, la ressource restait « déjà affectée » et ne pouvait plus repartir. Rejouer l'événement ne change rien.
+     *
+     * @return le nombre d'affectations terminées
+     */
+    @Transactional
+    public int terminerPourRessource(String ressourceId) {
+        List<Affectation> actives = affectationRepository.findByRessourceIdAndStatut(ressourceId, StatutAffectation.CONFIRMEE);
+        actives.forEach(a -> a.setStatut(StatutAffectation.TERMINEE));
+        affectationRepository.saveAll(actives);
+        log.info("[dispatch] Fin de mission : {} affectation(s) terminée(s) pour ressourceId={}", actives.size(), ressourceId);
+        return actives.size();
     }
 
     // ─────────────────────────────────────────────────────────────────────────

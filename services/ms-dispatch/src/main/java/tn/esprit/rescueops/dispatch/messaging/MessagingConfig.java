@@ -38,6 +38,34 @@ public class MessagingConfig {
                 .with("incident.priorise");
     }
 
+    // ── mission.terminee (ms-intervention) : termine l'affectation, la ressource redevient affectable ──
+
+    public static final String QUEUE_MISSION_TERMINEE = "ms-dispatch.mission-terminee";
+    public static final String QUEUE_MISSION_TERMINEE_DLQ = QUEUE_MISSION_TERMINEE + ".dlq";
+
+    @Bean
+    Queue queueMissionTerminee() {
+        return QueueBuilder.durable(QUEUE_MISSION_TERMINEE)
+                .deadLetterExchange(RescueOpsAmqpAutoConfiguration.DEAD_LETTER_EXCHANGE)
+                .deadLetterRoutingKey(QUEUE_MISSION_TERMINEE_DLQ)
+                .build();
+    }
+
+    @Bean
+    Queue queueDlqMissionTerminee() {
+        return QueueBuilder.durable(QUEUE_MISSION_TERMINEE_DLQ).build();
+    }
+
+    @Bean
+    Binding bindingMissionTerminee(Queue queueMissionTerminee, TopicExchange rescueOpsEventsExchange) {
+        return BindingBuilder.bind(queueMissionTerminee).to(rescueOpsEventsExchange).with("mission.terminee");
+    }
+
+    @Bean
+    Binding bindingDlqMissionTerminee(Queue queueDlqMissionTerminee, DirectExchange rescueOpsEventsDlx) {
+        return BindingBuilder.bind(queueDlqMissionTerminee).to(rescueOpsEventsDlx).with(QUEUE_MISSION_TERMINEE_DLQ);
+    }
+
     @Bean
     Binding bindingDlqIncidentPriorise(Queue queueDlqIncidentPriorise, DirectExchange rescueOpsEventsDlx) {
         return BindingBuilder.bind(queueDlqIncidentPriorise)

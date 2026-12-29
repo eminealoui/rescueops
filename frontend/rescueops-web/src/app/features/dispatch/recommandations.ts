@@ -5,6 +5,8 @@ import { finalize } from 'rxjs';
 import { DispatchApi } from '../../core/api/dispatch.api';
 import { Incident } from '../../core/api/emergency.models';
 import { RecommandationResponse, codeCourt } from '../../core/api/models';
+import { ResourceApi } from '../../core/api/resource.api';
+import { LigneDisponibilite } from '../../core/api/resource.models';
 import { ToastService } from '../../core/ui/toast.service';
 import { ScoreRing } from '../hospital/ui/widgets';
 import { ChoixIncident } from './ui/choix-incident';
@@ -18,6 +20,7 @@ import { ChoixIncident } from './ui/choix-incident';
 })
 export class Recommandations {
   private readonly api = inject(DispatchApi);
+  private readonly ressources = inject(ResourceApi);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -40,6 +43,8 @@ export class Recommandations {
   protected readonly affectationEnCours = signal<string | null>(null);
   protected readonly recommandations = signal<RecommandationResponse[] | null>(null);
   protected readonly modeConsulte = signal(false);
+  /** Ambulances du parc absentes du classement, avec la raison donnée par ms-resource (ex. nouvelle ambulance hors garde). */
+  protected readonly nonProposees = signal<LigneDisponibilite[]>([]);
 
   /** Reprend la position de l'incident choisi et efface le résultat du précédent. */
   protected surIncident(incident: Incident | null): void {
@@ -47,6 +52,7 @@ export class Recommandations {
       this.form.patchValue({ latitudeIncident: incident.latitude, longitudeIncident: incident.longitude });
     }
     this.recommandations.set(null);
+    this.nonProposees.set([]);
     this.modeConsulte.set(false);
   }
 
@@ -70,6 +76,7 @@ export class Recommandations {
       .subscribe({
         next: (res) => {
           this.recommandations.set(res);
+          this.expliquerAbsentes(res);
           this.toast.ok(`${res.length} recommandation(s) calculée(s) pour cet incident.`);
         },
         // Les erreurs HTTP sont déjà traduites en toast par errorInterceptor (401/403/404/409...).
@@ -89,6 +96,7 @@ export class Recommandations {
       .subscribe({
         next: (res) => {
           this.recommandations.set(res);
+          this.expliquerAbsentes(res);
           this.modeConsulte.set(true);
           this.toast.ok(`${res.length} recommandation(s) enregistrée(s) trouvée(s).`);
         },
@@ -113,6 +121,19 @@ export class Recommandations {
           void this.router.navigate(['/dispatch/affectations'], { queryParams: { id: aff.id } });
         },
       });
+  }
+
+  /** Lit les disponibilités du parc et garde les ambulances absentes du classement. Sans droit de lecture : rien. */
+  private expliquerAbsentes(classement: RecommandationResponse[]): void {
+    const proposees = new Set(classement.map((r) => r.ressourceId));
+    this.ressources.disponibilites().subscribe({
+      next: (parc) => this.nonProposees.set(parc.filter((l) => !proposees.has(l.ambulance.id))),
+      error: () => this.nonProposees.set([]),
+    });
+  }
+
+  protected motifsDe(l: LigneDisponibilite): string {
+    return l.motifs.length ? l.motifs.map((m) => m.message).join(' · ') : 'Disponible depuis le calcul : relancez « Calculer ».';
   }
 
   protected codeRessource(id: string): string {
