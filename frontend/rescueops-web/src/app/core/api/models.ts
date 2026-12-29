@@ -195,12 +195,13 @@ export function codeCourt(prefixe: string, id: string | number): string {
 }
 
 // ---------- ms-dispatch ----------
-export const STATUTS_AFFECTATION = ['PROPOSEE', 'CONFIRMEE', 'ANNULEE'] as const;
+export const STATUTS_AFFECTATION = ['PROPOSEE', 'CONFIRMEE', 'ANNULEE', 'TERMINEE'] as const;
 export type StatutAffectation = (typeof STATUTS_AFFECTATION)[number];
 export const LIBELLES_STATUT_AFFECTATION: Record<StatutAffectation, string> = {
   PROPOSEE: 'Proposée',
   CONFIRMEE: 'Confirmée',
   ANNULEE: 'Annulée',
+  TERMINEE: 'Terminée',
 };
 
 /** Corps envoyé à ms-dispatch. Le score reste exprimé en 0–100 côté UI, DispatchApi le convertit en 0–1 pour l'API. */

@@ -27,6 +27,7 @@ export class Affectations {
     { libelle: 'Proposées', statut: 'PROPOSEE' },
     { libelle: 'Confirmées', statut: 'CONFIRMEE' },
     { libelle: 'Annulées', statut: 'ANNULEE' },
+    { libelle: 'Terminées', statut: 'TERMINEE' },
   ];
 
   protected readonly statutSelectionne = signal<StatutAffectation | null>(null);
