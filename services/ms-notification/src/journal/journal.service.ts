@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model } from 'mongoose';
 import { Evenement, EvenementDocument } from './evenement.schema';
-import { EvenementLu, LIBELLES } from './lecture-evenement';
+import { EvenementLu, LIBELLES, sourceDe } from './lecture-evenement';
 
 export interface FiltresJournal {
   type?: string;
@@ -90,7 +90,8 @@ function versEntree(d: Evenement): EntreeJournal {
     eventId: d.eventId,
     eventType: d.eventType,
     libelle: LIBELLES[d.eventType] ?? d.eventType,
-    source: d.source,
+    // Événements enregistrés avant qu'un préfixe soit connu : service déduit à la lecture.
+    source: d.source === 'inconnue' ? sourceDe(d.eventType) : d.source,
     occurredAt: d.occurredAt,
     cles: d.cles ?? {},
     payload: d.payload ?? {},

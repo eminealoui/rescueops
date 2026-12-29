@@ -43,6 +43,7 @@ describe('Lecture des événements RabbitMQ', () => {
 
   it('déduit le service émetteur du type', () => {
     expect(sourceDe('mission.reaffectation.confirmee')).toBe('ms-intervention');
+    expect(sourceDe('certification.maj')).toBe('ms-training');
     expect(sourceDe('inconnu.truc')).toBe('inconnue');
   });
 });
