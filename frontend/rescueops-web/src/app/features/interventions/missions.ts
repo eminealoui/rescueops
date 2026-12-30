@@ -57,8 +57,6 @@ export class Missions {
   protected readonly sectionErreur = signal<string | null>(null);
   private sequenceSection = 0;
 
-  protected readonly formulaireVisible = signal(false);
-  protected readonly nouveauCommentaire = signal('');
   protected readonly commentaireModifie = signal('');
   protected readonly editionCommentaire = signal(false);
   protected readonly routeForm = signal<FormGPS>({
@@ -153,7 +151,6 @@ export class Missions {
 private utilisateurId(): string | null {
   return this.auth.utilisateur()?.sub || null;
 }
-  protected peutCreer(): boolean { return this.auth.hasRole('AMBULANCIER') || this.auth.hasRole('ADMIN'); }
   protected peutModifier(m: Mission): boolean {
   if (this.auth.hasRole('ADMIN')) return true;
 
@@ -244,19 +241,6 @@ private utilisateurId(): string | null {
     }
   }
 
-  protected creerMission(): void {
-    const commentaire = this.nouveauCommentaire().trim();
-    if (!this.peutCreer() || !commentaire || commentaire.length > 500 || this.actionEnCours()) return;
-    this.executer(() => this.api.creer(commentaire), (mission) => {
-      this.nouveauCommentaire.set('');
-      this.formulaireVisible.set(false);
-      this.page.set(0);
-      this.filtre.set('TOUS');
-      this.charger();
-      this.ouvrirDetail(mission);
-      this.succes('Mission de test créée. Elle n’a pas encore d’affectation Dispatch.');
-    });
-  }
   protected enregistrerCommentaire(m: Mission): void {
     const commentaire = this.commentaireModifie().trim();
     if (!this.peutModifier(m) || m.statut === 'TERMINEE' || !commentaire || commentaire.length > 500) return;
