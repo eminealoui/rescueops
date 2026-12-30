@@ -21,27 +21,8 @@
         <div><div class="eyebrow">Vue opérationnelle</div><h2>Missions d'intervention</h2></div>
         <div class="actions-liste">
           <button type="button" class="btn btn-outline" (click)="charger()" [disabled]="chargement() || !auth.isAuthenticated()">Actualiser</button>
-          @if (peutCreer()) {
-            <button type="button" class="btn btn-primary" [attr.aria-expanded]="formulaireVisible()" (click)="formulaireVisible.set(!formulaireVisible())">
-              {{ formulaireVisible() ? 'Masquer le formulaire' : 'Mission de test +' }}
-            </button>
-          }
         </div>
       </div>
-
-      @if (formulaireVisible() && peutCreer()) {
-        <form class="card creation" (ngSubmit)="creerMission()">
-          <div class="eyebrow">Mode démonstration</div>
-          <h3>Créer une mission manuelle</h3>
-          <p class="note">Une mission créée ici n'a ni incident, ni ambulance, ni ambulancier affecté. Les vraies affectations viennent de Dispatch.</p>
-          <label for="nouveau-commentaire">Commentaire de mission</label>
-          <div class="ligne-formulaire">
-            <input id="nouveau-commentaire" name="nouveau-commentaire" class="input" type="text" required maxlength="500"
-                   [ngModel]="nouveauCommentaire()" (ngModelChange)="nouveauCommentaire.set($event)" placeholder="Ex. Exercice d'intervention à Tunis" />
-            <button type="submit" class="btn btn-primary" [disabled]="actionEnCours() || !nouveauCommentaire().trim()">Créer</button>
-          </div>
-        </form>
-      }
 
       @if (erreurAction() && !selection()) {
         <div class="alerte alerte-erreur" role="alert">{{ erreurAction() }}</div>
