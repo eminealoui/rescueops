@@ -24,6 +24,10 @@ x-java-service: &java-service
 x-java-env: &java-env
   SPRING_PROFILES_ACTIVE: docker
   CONFIG_SERVER_URL: http://config-server:8888
+  # Dans Docker, le Config Server est OBLIGATOIRE (pas de "optional:") : un service qui ne le
+  # trouve pas s'arrête, puis "restart: on-failure" le relance jusqu'à ce qu'il soit prêt.
+  # Sinon il démarrerait sans la config commune (chemins publics...) et Prometheus recevrait 401.
+  SPRING_CONFIG_IMPORT: classpath:rescueops-logging.properties,configserver:http://config-server:8888
   RABBITMQ_USER: ${RABBITMQ_USER}
   RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
 
